@@ -1,0 +1,259 @@
+"""Step 1 (v2): collect every number for the daily review into data.json.
+
+Rules: every value comes from a named source with a fetch time. Missing data -> the section is
+left out (None), never estimated.
+"""
+import datetime as dt
+import json
+import re
+import urllib.parse
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+
+from local_prices import cbe_rates
+
+H = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/120 Safari/537.36"}
+CAIRO = ZoneInfo("Africa/Cairo")
+TV = "TradingView"
+INDEX_TICKERS = {"EGX30": "EGX:EGX30", "EGX70 EWI": "EGX:EGX70EWI", "EGX100 EWI": "EGX:EGX100EWI"}
+IDX_COLS = ["name", "close", "change", "change_abs", "open", "high", "low",
+            "Perf.W", "Perf.1M", "Perf.YTD", "price_52_week_high", "price_52_week_low"]
+STK_COLS = ["name", "description", "close", "change", "change_abs", "volume", "Value.Traded",
+            "market_cap_basic", "sector", "Perf.W", "earnings_release_next_date",
+            "dividend_ex_date_upcoming"]
+
+
+class NoNewSession(Exception):
+    pass
+
+
+def now_cairo():
+    return dt.datetime.now(CAIRO)
+
+
+def _tv(market, payload):
+    r = requests.post(f"https://scanner.tradingview.com/{market}/scan", json=payload, headers=H, timeout=30)
+    r.raise_for_status()
+    return r.json().get("data", [])
+
+
+def _safe(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:  # a failed source only removes its own section
+        print(f"[collect] {fn.__name__} failed: {e!r}")
+        return None
+
+
+def indices():
+    rows = _tv("egypt", {"symbols": {"tickers": list(INDEX_TICKERS.values())}, "columns": IDX_COLS})
+    by = {x["s"]: dict(zip(IDX_COLS, x["d"])) for x in rows}
+    return {k: by[t] for k, t in INDEX_TICKERS.items() if t in by and by[t].get("close") is not None}
+
+
+def stocks(lang="en"):
+    rows = _tv("egypt", {"filter": [{"left": "type", "operation": "equal", "right": "stock"}],
+                         "columns": STK_COLS, "sort": {"sortBy": "Value.Traded", "sortOrder": "desc"},
+                         "range": [0, 500], "options": {"lang": lang}})
+    out = []
+    for x in rows:
+        r = dict(zip(STK_COLS, x["d"]))
+        r["symbol"] = x["s"]
+        out.append(r)
+    return out
+
+
+def fx():
+    rows = _tv("forex", {"symbols": {"tickers": ["FX_IDC:USDEGP", "FX_IDC:EUREGP"]},
+                         "columns": ["name", "close", "change", "change_abs", "Perf.1M"]})
+    out = {}
+    for x in rows:
+        d = dict(zip(["name", "close", "change", "change_abs", "perf_1m"], x["d"]))
+        if d["close"]:
+            out[d["name"]] = d
+    return out or None
+
+
+def metals_global():
+    rows = _tv("cfd", {"symbols": {"tickers": ["TVC:GOLD", "TVC:SILVER"]},
+                       "columns": ["name", "close", "change", "change_abs"]})
+    out = {}
+    for x in rows:
+        d = dict(zip(["name", "close", "change", "change_abs"], x["d"]))
+        if d["close"]:
+            out[d["name"].lower()] = d
+    return out or None
+
+
+def _num(s):
+    s = s.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,")).replace(",", "")
+    return float(s)
+
+
+def gold_local():
+    """Egypt retail gold/silver per gram in EGP. Source 1: egypt.gold-price-today.com, cross-check: isagha.com."""
+    from local_prices import parse_gold_price_today, parse_isagha
+    a = _safe(parse_gold_price_today)
+    b = _safe(parse_isagha)
+    if not a:
+        return None
+    out = {"source": "egypt.gold-price-today.com", **a}
+    if b and b.get("k21"):
+        out["check_source"] = "isagha.com"
+        out["check_k21"] = b["k21"]
+        out["check_diff_pct"] = abs(a["k21"] - b["k21"]) / a["k21"] * 100
+        if out["check_diff_pct"] > 3:  # sources disagree: don't show local gold
+            print(f"[collect] local gold sources disagree by {out['check_diff_pct']:.1f}%; dropping")
+            return None
+    if b and b.get("silver999"):
+        out["silver999"], out["silver_source"] = b["silver999"], "isagha.com"
+    return out
+
+
+def _rss(q, lang):
+    hl, gl, ceid = ("ar", "EG", "EG:ar") if lang == "ar" else ("en-US", "US", "US:en")
+    url = (f"https://news.google.com/rss/search?q={urllib.parse.quote(q + ' when:1d')}"
+           f"&hl={hl}&gl={gl}&ceid={ceid}")
+    r = requests.get(url, headers=H, timeout=30)
+    r.raise_for_status()
+    out = []
+    for it in ET.fromstring(r.content).iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src = (it.findtext("source") or "").strip()
+        if src and title.endswith(" - " + src):
+            title = title[: -len(src) - 3].strip()
+        out.append({"title": title, "source": src, "link": it.findtext("link"), "pub": it.findtext("pubDate")})
+    return out
+
+
+EG_WORDS = ["egypt", "egx", "cairo", "cbe", "egyptian", "pound", "مصر", "البورصة", "المصري", "المركزي", "الجنيه"]
+SKIP_WORDS = ["football", "match", "سعر الذهب", "اسعار الذهب", "أسعار الذهب", "horoscope", "boeing", "flightradar",
+              "sgx:", "guide", "roadmap", "students develop", "مباراة", "الدوري"]
+SKIP_SOURCES = ["Global Advisory Experts", "Simply Wall St", "Flightradar24", "ad-hoc-news.de"]
+
+
+def news(lang):
+    qs = (["EGX Egypt stocks", "Egyptian Exchange", "Central Bank of Egypt", "Egypt IMF economy", "Egyptian pound"]
+          if lang == "en" else ["البورصة المصرية", "البنك المركزي المصري", "الجنيه المصري الدولار", "صندوق النقد مصر"])
+    seen, out = set(), []
+    for q in qs:
+        for h in _safe(_rss, q, lang) or []:
+            t = h["title"]
+            key = re.sub(r"\W+", "", t.lower())[:60]
+            if key in seen or len(t) < 25 or len(t) > 140:
+                continue
+            low = t.lower()
+            if (not any(w in low for w in EG_WORDS) or any(w in low for w in SKIP_WORDS)
+                    or h["source"] in SKIP_SOURCES):
+                continue
+            seen.add(key)
+            out.append(h)
+    return out[:12]
+
+
+def news_for(stock_en, lang):
+    """A same-day headline that names the company, or None."""
+    name = (stock_en.get("description") if lang == "en" else stock_en.get("name_ar")) or ""
+    stop = {"egypt", "egyptian", "company", "co", "for", "and", "the", "group", "holding", "holdings",
+            "investment", "investments", "s.a.e", "sae", "of", "مصر", "المصرية", "شركة", "للاستثمار", "القابضة", "و"}
+    keys = [w for w in re.split(r"[\s\-\.,()]+", name.lower()) if len(w) > 2 and w not in stop][:2]
+    if not keys:
+        return None
+    q = f'"{keys[0]}" ' + ("EGX" if lang == "en" else "البورصة")
+    for h in _safe(_rss, q, lang) or []:
+        if any(k in h["title"].lower() for k in keys):
+            return h
+    return None
+
+
+def build(cfg, state_dir: Path, force=False):
+    now = now_cairo()
+    if now.weekday() in (4, 5) and not force:
+        raise NoNewSession(f"{now:%A} is not an EGX trading day.")
+    t = now.strftime("%Y-%m-%d %H:%M Cairo")
+
+    idx = indices()
+    if "EGX30" not in idx:
+        raise RuntimeError("EGX30 missing from TradingView. No video with missing data.")
+    st = stocks("en")
+    ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
+    for s in st:
+        s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+
+    fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
+    sf = state_dir / "last_snapshot.json"
+    if sf.exists() and not force:
+        if json.loads(sf.read_text()).get("fingerprint") == fp:
+            raise NoNewSession("Data unchanged since the last run (holiday / no session).")
+
+    traded = [s for s in st if s.get("change") is not None and s.get("close")]
+    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
+    gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
+    losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
+    most = sorted(traded, key=lambda s: -(s.get("Value.Traded") or 0))[:5]
+
+    caps = [s for s in traded if s.get("market_cap_basic")]
+    mcap = sum(s["market_cap_basic"] for s in caps)
+    mcap_prev = sum(s["market_cap_basic"] / (1 + s["change"] / 100) for s in caps)
+
+    sec = {}
+    for s in caps:
+        if not s.get("sector"):
+            continue
+        a = sec.setdefault(s["sector"], {"w": 0.0, "wc": 0.0, "n": 0})
+        a["w"] += s["market_cap_basic"]
+        a["wc"] += s["market_cap_basic"] * s["change"]
+        a["n"] += 1
+    sectors = sorted([{"sector": k, "change": v["wc"] / v["w"], "count": v["n"]}
+                      for k, v in sec.items() if v["n"] >= 3 and v["w"] > 0], key=lambda x: -x["change"])
+    heat = sorted(caps, key=lambda s: -s["market_cap_basic"])[:40]
+
+    # Scheduled items in the next 7 days (TradingView calendar fields).
+    horizon = (now + dt.timedelta(days=7)).timestamp()
+    upcoming = []
+    for s in traded:
+        for field, kind in (("earnings_release_next_date", "earnings"), ("dividend_ex_date_upcoming", "ex-dividend")):
+            ts = s.get(field)
+            if ts and now.timestamp() < ts <= horizon:
+                upcoming.append({"symbol": s["name"], "name": s.get("description"), "name_ar": s.get("name_ar"),
+                                 "kind": kind, "date": dt.datetime.fromtimestamp(ts, CAIRO).strftime("%Y-%m-%d")})
+    upcoming.sort(key=lambda u: u["date"])
+
+    movers_news = {}
+    for s in gainers[:2] + losers[:2]:
+        movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
+
+    hist_file = state_dir / "history.json"
+    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
+    today = now.strftime("%Y-%m-%d")
+    h30 = [r for r in hist.get("EGX30", []) if r["date"] != today]
+    h30.append({"date": today, "close": idx["EGX30"]["close"], "source": TV})
+    hist["EGX30"] = h30[-120:]
+
+    data = {
+        "session_date": today,
+        "fetched_at": t,
+        "sources": {"market": "TradingView EGX scanner", "fx": "TradingView (FX_IDC)", "metals_global": "TradingView (TVC)",
+                    "news": "Google News (last 24h)", "history": "Halan Borsa / TradingView daily closes"},
+        "indices": idx,
+        "breadth": {"up": sum(s["change"] > 0 for s in traded), "down": sum(s["change"] < 0 for s in traded),
+                    "flat": sum(s["change"] == 0 for s in traded)},
+        "value_traded": sum((s.get("Value.Traded") or 0) for s in traded),
+        "market_cap": mcap, "market_cap_change": mcap - mcap_prev,
+        "gainers": gainers, "losers": losers, "most_traded": most,
+        "sectors": sectors, "heatmap": [{"name": s["name"], "cap": s["market_cap_basic"], "change": s["change"]} for s in heat],
+        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + st[5:15]],
+        "fx": _safe(fx), "cbe": _safe(cbe_rates), "metals": _safe(metals_global), "gold_local": _safe(gold_local),
+        "news_en": _safe(news, "en") or [], "news_ar": _safe(news, "ar") or [],
+        "movers_news": movers_news, "upcoming": upcoming[:6],
+        "egx30_history": hist["EGX30"][-30:],
+        "min_value_traded": cfg["min_value_traded_egp"],
+    }
+    state_dir.mkdir(parents=True, exist_ok=True)
+    hist_file.write_text(json.dumps(hist, indent=0))
+    sf.write_text(json.dumps({"fingerprint": fp, "date": today}))
+    return data

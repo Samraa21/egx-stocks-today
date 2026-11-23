@@ -1,0 +1,327 @@
+"""Step 2 (v2): turn data.json into ~14 scenes. Each scene = narration (EN + AR) + the visual payload.
+
+Every number goes through the F registry, so the checker can prove that each number spoken or shown
+exists in data.json. Sections with missing data are dropped, never guessed.
+"""
+import datetime as dt
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from script_writer import SECTOR_AR, short_name, AR_MONTHS, AR_DAYS  # noqa: E402
+
+IDX_AR = {"EGX30": "إيجي إكس 30", "EGX70 EWI": "إيجي إكس 70 متساوي الأوزان", "EGX100 EWI": "إيجي إكس 100 متساوي الأوزان"}
+
+
+class Reg:
+    """Every number that leaves this module is formatted here and remembered for the checker."""
+
+    def __init__(self):
+        self.vals = set()
+        self.quotes = []
+
+    def q(self, s):                 # quoted third-party text (headlines, names): not our numbers
+        if s:
+            self.quotes.append(s)
+        return s
+
+    def _r(self, s):
+        self.vals.add(norm(s))
+        return s
+
+    def n(self, x, d=0):            # 50,712
+        return self._r(f"{x:,.{d}f}")
+
+    def p(self, x, signed=True):    # +1.44%
+        s = f"{abs(x):.2f}"
+        self._r(s)
+        return (("+" if x > 0 else "−" if x < 0 else "") if signed else "") + s + "%"
+
+    def pw(self, x):                # 1.44 (for speech)
+        return self._r(f"{abs(x):.2f}")
+
+    def bn(self, x):                # 4.21 (billions)
+        return self._r(f"{x / 1e9:,.2f}")
+
+    def tn(self, x):                # 2.31 (trillions)
+        return self._r(f"{x / 1e12:,.2f}")
+
+    def raw(self, s):
+        return self._r(str(s))
+
+
+def norm(s):
+    return re.sub(r"[,+−\-%]", "", str(s)).strip()
+
+
+ALLOWED = {"5", "3", "30", "70", "100", "21", "24", "999", "1", "7", "0"}
+
+
+def check_numbers(texts, reg):
+    bad = []
+    for t in texts:
+        for qt in sorted(reg.quotes, key=len, reverse=True):
+            t = t.replace(qt, " ")
+        for m in re.finditer(r"(?<![A-Za-z\d])\d[\d,]*(?:\.\d+)?", t):
+            v = norm(m.group(0))
+            if v not in reg.vals and v not in ALLOWED:
+                bad.append((v, t[max(0, m.start() - 40): m.end() + 20]))
+    return bad
+
+
+def dlabel(iso, lang):
+    d = dt.date.fromisoformat(iso)
+    if lang == "en":
+        return d.strftime("%A %-d %B %Y")
+    return f"{AR_DAYS[d.weekday()]} {d.day} {AR_MONTHS[d.month - 1]} {d.year}"
+
+
+_REG = None
+
+
+def sname(s, lang, w=3):
+    n = short_name(s, lang, w)
+    if _REG is not None:
+        _REG.q(n)
+    return n
+
+
+def updown(x, en, up="rose", down="fell", flat="was unchanged", up_ar="ارتفع", down_ar="تراجع", flat_ar="استقر"):
+    if en:
+        return up if x > 0 else down if x < 0 else flat
+    return up_ar if x > 0 else down_ar if x < 0 else flat_ar
+
+
+def build(D):
+    global _REG
+    R = Reg()
+    _REG = R
+    for y in ("2026", "2027"):
+        R.raw(y)
+    sc = []
+    e = D["indices"]["EGX30"]
+    c = e["change"]
+    date = D["session_date"]
+    d_day = dt.date.fromisoformat(date)
+    R.raw(str(d_day.day)); R.raw(str(d_day.year))
+
+    def add(kind, en, ar, segment, **vis):
+        sc.append({"kind": kind, "segment": segment, "en": en, "ar": ar, "vis": vis})
+
+    tone_en = "green" if c > 0 else "red" if c < 0 else "flat"
+    b = D["breadth"]
+    # 1 Hook
+    add("hook",
+        f"Welcome to EGX Stocks Today, your daily review of the Egyptian Exchange for {dlabel(date, 'en')}. "
+        f"It was a {tone_en} session. The EGX30 {updown(c, True)} {R.pw(c)} percent to close at {R.n(e['close'])} points, "
+        f"and {R.n(b['up'])} stocks rose while {R.n(b['down'])} fell. Here is everything that moved the market today.",
+        f"أهلاً بيكم في البورصة المصرية اليوم، المراجعة اليومية للبورصة المصرية ليوم {dlabel(date, 'ar')}. "
+        f"الجلسة النهاردة كانت {'خضرا' if c > 0 else 'حمرا' if c < 0 else 'مستقرة'}. المؤشر الرئيسي إيجي إكس 30 "
+        f"{updown(c, False)} بنسبة {R.pw(c)} في المية وقفل عند {R.n(e['close'])} نقطة، "
+        f"و{R.n(b['up'])} سهم ارتفعوا قصاد {R.n(b['down'])} سهم تراجعوا. يلا نشوف كل اللي حرك السوق النهاردة.",
+        "hook", close=R.n(e["close"]), change=R.p(c), pts=R.n(e["change_abs"]), raw_change=c,
+        headline=f"{'GREEN' if c > 0 else 'RED' if c < 0 else 'FLAT'} SESSION · {R.n(b['up'])} UP · {R.n(b['down'])} DOWN")
+
+    # 2 EGX30 day + 30-day context
+    hist = D.get("egx30_history") or []
+    en2 = (f"Let's start with the main index. The EGX30 opened at {R.n(e['open'])} points. "
+           f"During the session it reached a high of {R.n(e['high'])} and a low of {R.n(e['low'])}, "
+           f"before closing at {R.n(e['close'])}, a move of {R.n(abs(e['change_abs']))} points.")
+    ar2 = (f"نبدأ بالمؤشر الرئيسي. إيجي إكس 30 فتح عند {R.n(e['open'])} نقطة، "
+           f"وخلال الجلسة وصل لأعلى مستوى {R.n(e['high'])} وأقل مستوى {R.n(e['low'])}، "
+           f"وقفل عند {R.n(e['close'])}، بحركة {R.n(abs(e['change_abs']))} نقطة.")
+    perf = [(k, e.get(k)) for k in ("Perf.W", "Perf.1M", "Perf.YTD") if e.get(k) is not None]
+    if perf:
+        lab_en = {"Perf.W": "over the past week", "Perf.1M": "over the past month", "Perf.YTD": "since the start of the year"}
+        lab_ar = {"Perf.W": "على مدار الأسبوع", "Perf.1M": "على مدار الشهر", "Perf.YTD": "من أول السنة"}
+        en2 += " For context, the index is " + ", ".join(
+            f"{'up' if v > 0 else 'down'} {R.pw(v)} percent {lab_en[k]}" for k, v in perf) + "."
+        ar2 += " وللمقارنة، المؤشر " + "، و".join(
+            f"{'طالع' if v > 0 else 'نازل'} {R.pw(v)} في المية {lab_ar[k]}" for k, v in perf) + "."
+    if e.get("price_52_week_high"):
+        en2 += f" Its 52-week high is {R.n(e['price_52_week_high'])} points."
+        ar2 += f" وأعلى مستوى ليه في 52 أسبوع هو {R.n(e['price_52_week_high'])} نقطة."
+    R.raw("52")
+    add("egx30", en2, ar2, "overview",
+        hist=[(h["date"], h["close"]) for h in hist], open=R.n(e["open"]), high=R.n(e["high"]), low=R.n(e["low"]),
+        close=R.n(e["close"]), change=R.p(c), raw_change=c,
+        perf=[({"Perf.W": "1 week", "Perf.1M": "1 month", "Perf.YTD": "Year to date"}[k], R.p(v), v) for k, v in perf])
+
+    # 3 Other indices + breadth + liquidity
+    others = [(k, D["indices"][k]) for k in ("EGX70 EWI", "EGX100 EWI") if k in D["indices"]]
+    en3 = "Now the wider market. " + " ".join(
+        f"The {k.replace(' EWI', ' equal-weighted index')} {updown(v['change'], True)} {R.pw(v['change'])} percent to {R.n(v['close'])} points."
+        for k, v in others)
+    ar3 = "ننتقل للسوق الأوسع. " + " ".join(
+        f"مؤشر {IDX_AR[k]} {updown(v['change'], False)} {R.pw(v['change'])} في المية لمستوى {R.n(v['close'])} نقطة."
+        for k, v in others)
+    en3 += (f" Market breadth: {R.n(b['up'])} stocks went up, {R.n(b['down'])} went down and {R.n(b['flat'])} were unchanged. "
+            f"Total value traded across all stocks was about {R.bn(D['value_traded'])} billion pounds.")
+    ar3 += (f" اتساع السوق: {R.n(b['up'])} سهم طلعوا، و{R.n(b['down'])} نزلوا، و{R.n(b['flat'])} ثابتين. "
+            f"وإجمالي قيمة التداول على الأسهم حوالي {R.bn(D['value_traded'])} مليار جنيه.")
+    if D.get("market_cap"):
+        mc, mcc = D["market_cap"], D["market_cap_change"]
+        en3 += (f" The total market value of listed stocks is around {R.tn(mc)} trillion pounds, "
+                f"{'gaining' if mcc > 0 else 'losing'} about {R.bn(abs(mcc))} billion today.")
+        ar3 += (f" والقيمة السوقية للأسهم المقيدة حوالي {R.tn(mc)} تريليون جنيه، "
+                f"{'كسبت' if mcc > 0 else 'خسرت'} النهاردة حوالي {R.bn(abs(mcc))} مليار.")
+    add("market", en3, ar3, "overview",
+        cards=[(k, R.n(v["close"]), R.p(v["change"]), v["change"]) for k, v in [("EGX30", e)] + others],
+        breadth=(b["up"], b["flat"], b["down"]), breadth_txt=(R.n(b["up"]), R.n(b["flat"]), R.n(b["down"])),
+        value=R.bn(D["value_traded"]), mcap=R.tn(D["market_cap"]) if D.get("market_cap") else None,
+        mcap_chg=(R.bn(abs(D["market_cap_change"])), D["market_cap_change"]) if D.get("market_cap") else None)
+
+    # 4 Drivers (Egypt-only headlines)
+    ne, na = D.get("news_en") or [], D.get("news_ar") or []
+    if ne or na:
+        top_en, top_ar = ne[:4], na[:4]
+        en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
+               "Headlines show what was in the news, not proof of what caused the move. ")
+        en4 += " ".join(f"{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}." for h in top_en)
+        ar4 = ("إيه اللي حرك السوق المصري النهاردة؟ دي أهم العناوين الخاصة بمصر في آخر 24 ساعة، "
+               "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. ")
+        ar4 += " ".join(f"{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}." for h in top_ar)
+        R.raw("24")
+        add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en])
+
+    # 5/6 Gainers & losers
+    for key, title_en, title_ar, vkind in (("gainers", "top gainers", "أكتر الأسهم ارتفاعاً", "gainers"),
+                                           ("losers", "biggest losers", "أكتر الأسهم تراجعاً", "losers")):
+        L = D.get(key) or []
+        if not L:
+            continue
+        lim = R.n(D["min_value_traded"] / 1e6)
+        en5 = (f"Here are today's {title_en}, counting only stocks with at least {lim} million pounds traded. "
+               + " ".join(f"{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds."
+                          for s in L))
+        ar5 = (f"ودي {title_ar} النهاردة، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل. "
+               + " ".join(f"{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه."
+                          for s in L))
+        add(vkind, en5, ar5, "movers",
+            bars=[(s["name"], sname(s, "en", 3), R.n(s["close"], 2), R.p(s["change"]), s["change"]) for s in L])
+
+    # 7 Why (only real headlines)
+    mn = D.get("movers_news") or {}
+    picks = (D.get("gainers") or [])[:2] + (D.get("losers") or [])[:2]
+    if picks:
+        en7, ar7, items = ["Why did the biggest movers move?"], ["طب ليه الأسهم دي اتحركت؟"], []
+        for s in picks:
+            h = (mn.get(s["name"]) or {})
+            he, ha = h.get("en"), h.get("ar")
+            if he:
+                en7.append(f"For {sname(s, 'en')}, today's news: {R.q(he['title'])}, from {R.q(he['source'])}.")
+            else:
+                en7.append(f"For {sname(s, 'en')}, we found no company news today.")
+            if ha:
+                ar7.append(f"بالنسبة لـ{sname(s, 'ar')}، من أخبار النهاردة: {R.q(ha['title'])}، من {R.q(ha['source'])}.")
+            else:
+                ar7.append(f"بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة.")
+            items.append((s["name"], sname(s, "en", 3), R.p(s["change"]), s["change"],
+                          (he["title"], he["source"]) if he else None))
+        add("why", " ".join(en7), " ".join(ar7), "movers", items=items)
+
+    # 8 Most traded
+    M = D.get("most_traded") or []
+    if M:
+        en8 = ("Where was the money? The most traded stocks by value were " + "; ".join(
+            f"{sname(s, 'en')} with {R.n(s['Value.Traded'] / 1e6)} million pounds, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent"
+            for s in M) + ".")
+        ar8 = ("الفلوس راحت فين؟ أكتر الأسهم تداولاً بالقيمة كانت " + "، و".join(
+            f"{sname(s, 'ar')} بـ{R.n(s['Value.Traded'] / 1e6)} مليون جنيه و{'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية"
+            for s in M) + ".")
+        add("most", en8, ar8, "liquidity",
+            bars=[(s["name"], sname(s, "en", 3), R.n(s["Value.Traded"] / 1e6), R.p(s["change"]), s["change"], s["Value.Traded"]) for s in M])
+
+    # 9 Sectors
+    S = D.get("sectors") or []
+    if len(S) >= 2:
+        best, worst = S[:3], S[-3:][::-1]
+        en9 = ("By sector, weighted by company size, the strongest were " + ", ".join(
+            f"{x['sector']} at {R.p(x['change'])}" for x in best) + ". The weakest were " + ", ".join(
+            f"{x['sector']} at {R.p(x['change'])}" for x in worst) + ".")
+        ar9 = ("وعلى مستوى القطاعات، وبالوزن حسب حجم الشركات، الأقوى كان " + "، و".join(
+            f"{SECTOR_AR.get(x['sector'], x['sector'])} {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}" for x in best)
+            + ". والأضعف " + "، و".join(
+            f"{SECTOR_AR.get(x['sector'], x['sector'])} {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}" for x in worst) + ".")
+        en9 = en9.replace("+", "plus ").replace("−", "minus ").replace("%", " percent")
+        add("sectors", en9, ar9, "liquidity",
+            bars=[(x["sector"], R.p(x["change"]), x["change"]) for x in S[:12]])
+
+    # 10 Heatmap
+    hm = D.get("heatmap") or []
+    if hm:
+        big = sorted(hm[:10], key=lambda x: -abs(x["change"]))[:2]
+        en10 = ("Here is the whole market at a glance: the forty largest companies, sized by market value and coloured by today's move. "
+                + " ".join(f"Among the giants, {R.q(x['name'])} moved {R.p(x['change'])}." for x in big))
+        ar10 = ("ودي خريطة السوق كله في نظرة واحدة: أكبر أربعين شركة، الحجم حسب القيمة السوقية واللون حسب حركة النهاردة. "
+                + " ".join(f"ومن الشركات الكبيرة، {R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big))
+        en10 = en10.replace("+", "plus ").replace("−", "minus ").replace("%", " percent")
+        add("heatmap", en10, ar10, "liquidity", cells=[(x["name"], x["cap"], R.p(x["change"]), x["change"]) for x in hm])
+
+    # 11 EGP
+    fx, cbe = D.get("fx") or {}, D.get("cbe") or {}
+    if fx or cbe:
+        en11, ar11, cards = ["Now the Egyptian pound."], ["ننتقل للجنيه المصري."], []
+        for k, lab_en, lab_ar in (("USD", "US dollar", "الدولار"), ("EUR", "euro", "اليورو")):
+            m = fx.get(k + "EGP")
+            o = cbe.get(k)
+            parts_en, parts_ar = [], []
+            if o:
+                parts_en.append(f"the Central Bank's official rate for the {lab_en} is {R.n(o['buy'], 2)} to buy and {R.n(o['sell'], 2)} to sell")
+                parts_ar.append(f"سعر {lab_ar} الرسمي في البنك المركزي {R.n(o['buy'], 2)} للشراء و{R.n(o['sell'], 2)} للبيع")
+            if m:
+                parts_en.append(f"on the market feed the {lab_en} is at {R.n(m['close'], 2)} pounds, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent on the day")
+                parts_ar.append(f"وعلى بيانات السوق {lab_ar} عند {R.n(m['close'], 2)} جنيه، {'طالع' if m['change'] > 0 else 'نازل'} {R.pw(m['change'])} في المية في اليوم")
+            if parts_en:
+                en11.append(parts_en[0][0].upper() + "; ".join(parts_en)[1:] + ".")
+                ar11.append("، ".join(parts_ar) + ".")
+                cards.append((f"{k} / EGP", R.n(o["sell"], 2) if o else R.n(m["close"], 2),
+                              "CBE official (sell)" if o else "Market rate",
+                              R.p(m["change"]) if m else None, m["change"] if m else 0,
+                              R.n(m["close"], 2) if (m and o) else None))
+        add("fx", " ".join(en11), " ".join(ar11), "egp", cards=cards)
+
+    # 12 Gold & silver
+    g, mt = D.get("gold_local"), D.get("metals") or {}
+    if g or mt:
+        en12, ar12 = ["And gold and silver."], ["ونختم الأسعار بالدهب والفضة."]
+        if g:
+            en12.append(f"In Egypt, 21 karat gold is at {R.n(g['k21'])} pounds per gram and 24 karat at {R.n(g['k24'])}, according to {R.q(g['source'])}.")
+            ar12.append(f"في مصر، جرام الدهب عيار 21 بـ{R.n(g['k21'])} جنيه، وعيار 24 بـ{R.n(g['k24'])} جنيه، حسب موقع {R.q(g['source'])}.")
+            if g.get("silver999"):
+                en12.append(f"Pure silver is about {R.n(g['silver999'], 2)} pounds per gram, according to {g['silver_source']}.")
+                ar12.append(f"والفضة النقية حوالي {R.n(g['silver999'], 2)} جنيه للجرام، حسب {g['silver_source']}.")
+        for k, lab_en, lab_ar in (("gold", "gold", "الدهب"), ("silver", "silver", "الفضة")):
+            m = mt.get(k)
+            if m:
+                en12.append(f"Globally, {lab_en} is at {R.n(m['close'], 2)} dollars an ounce, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent.")
+                ar12.append(f"وعالمياً، أونصة {lab_ar} بـ{R.n(m['close'], 2)} دولار، {'طالعة' if m['change'] > 0 else 'نازلة'} {R.pw(m['change'])} في المية.")
+        add("gold", " ".join(en12), " ".join(ar12), "gold",
+            local=(R.n(g["k21"]), R.n(g["k24"]), R.n(g["silver999"], 2) if g.get("silver999") else None, g["source"]) if g else None,
+            glob=[(k.upper(), R.n(v["close"], 2), R.p(v["change"]), v["change"]) for k, v in mt.items()])
+
+    # 13 Watch tomorrow
+    U = D.get("upcoming") or []
+    if U:
+        def dd(iso, lang):
+            x = dt.date.fromisoformat(iso)
+            R.raw(str(x.day))
+            return x.strftime("%A %-d %B") if lang == "en" else f"{AR_DAYS[x.weekday()]} {x.day} {AR_MONTHS[x.month - 1]}"
+        en13 = "What to watch in the coming days, from the scheduled company calendar: " + "; ".join(
+            f"{R.q(u['name']) or u['symbol']} has its {u['kind']} date on {dd(u['date'], 'en')}" for u in U) + "."
+        ar13 = "إيه اللي نتابعه الأيام الجاية حسب جدول الشركات: " + "؛ ".join(
+            f"{R.q(u['name_ar']) or u['symbol']} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
+        add("watch", en13, ar13, "watch", items=[(u["symbol"], u["kind"], dd(u["date"], "en")) for u in U])
+    else:
+        add("watch", "For the coming days, the company calendar shows no scheduled earnings or dividend dates for listed stocks in the next week.",
+            "وللأيام الجاية، جدول الشركات مافيهوش مواعيد نتايج أعمال أو توزيعات مسجلة الأسبوع الجاي.", "watch", items=[])
+
+    # 14 Outro
+    add("outro",
+        "That's the Egyptian market for today. Remember, this video shows data only and is not investment advice, "
+        "and the voice is AI generated. Subscribe to EGX Stocks Today so you get the review after every trading session.",
+        "ده كان ملخص البورصة المصرية النهاردة. خلي بالك، الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، "
+        "والصوت معمول بالذكاء الاصطناعي. اشترك في قناة البورصة المصرية اليوم عشان توصلك المراجعة بعد كل جلسة.",
+        "outro", close=R.n(e["close"]), change=R.p(c), raw_change=c)
+    return sc, R

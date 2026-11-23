@@ -1,8 +1,13 @@
 name: probe
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests && python tools/probe2.py
+      - run: pip install -q requests && python tools/collect_debug.py
+      - run: |
+          git config user.name egx-bot; git config user.email egx-bot@users.noreply.github.com
+          git checkout -b debug; git add -f debug/data.json; git commit -qm debug; git push -f origin debug
