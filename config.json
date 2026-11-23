@@ -1,0 +1,16 @@
+{
+  "channel_name_en": "EGX Stocks Today",
+  "channel_name_ar": "البورصة المصرية اليوم",
+  "tts_engine": "edge",
+  "voices": {
+    "en": "en-US-AndrewNeural",
+    "ar": "ar-EG-ShakirNeural"
+  },
+  "voice_rate": "+6%",
+  "elevenlabs_api_key": "",
+  "elevenlabs_voice_ids": { "en": "", "ar": "" },
+  "min_value_traded_egp": 1000000,
+  "movers_count": 5,
+  "include_news": true,
+  "languages": ["ar", "en"]
+}

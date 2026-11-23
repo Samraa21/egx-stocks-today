@@ -1,0 +1,247 @@
+{
+ "session_date": "2026-11-22",
+ "fetched_at_cairo": "2026-11-22 15:15",
+ "source": "SAMPLE TEST DATA (not real)",
+ "indices": {
+  "EGX30": {
+   "name": "EGX30",
+   "close": 49989.0,
+   "change": -2.85,
+   "change_abs": -1466.0
+  },
+  "EGX70": {
+   "name": "EGX70EWI",
+   "close": 17700.0,
+   "change": -5.55,
+   "change_abs": -1040
+  },
+  "EGX100": {
+   "name": "EGX100EWI",
+   "close": 23100.0,
+   "change": -4.97,
+   "change_abs": -1208
+  }
+ },
+ "breadth": {
+  "up": 5,
+  "down": 215,
+  "unchanged": 15
+ },
+ "value_traded_total": 6600000000.0,
+ "gainers": [
+  {
+   "symbol": "EGX:SMPA",
+   "name": "SMPA",
+   "description": "Sample Alpha Holding",
+   "name_ar": "شركة ألفا التجريبية",
+   "close": 3.1,
+   "change": 9.4,
+   "change_abs": 0.2914,
+   "volume": 1,
+   "Value.Traded": 42000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPB",
+   "name": "SMPB",
+   "description": "Sample Beta Real Estate Development",
+   "name_ar": "شركة بيتا للتطوير العقاري التجريبية",
+   "close": 12.4,
+   "change": 6.8,
+   "change_abs": 0.8432,
+   "volume": 1,
+   "Value.Traded": 21000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPC",
+   "name": "SMPC",
+   "description": "Sample Gamma Foods",
+   "name_ar": "جاما للأغذية التجريبية",
+   "close": 22.0,
+   "change": 4.1,
+   "change_abs": 0.9019999999999999,
+   "volume": 1,
+   "Value.Traded": 9000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPD",
+   "name": "SMPD",
+   "description": "Sample Delta Steel",
+   "name_ar": "دلتا للصلب التجريبية",
+   "close": 40.5,
+   "change": 3.2,
+   "change_abs": 1.296,
+   "volume": 1,
+   "Value.Traded": 5000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPE",
+   "name": "SMPE",
+   "description": "Sample Epsilon Pharma",
+   "name_ar": "إبسيلون للأدوية التجريبية",
+   "close": 88.0,
+   "change": 2.9,
+   "change_abs": 2.552,
+   "volume": 1,
+   "Value.Traded": 3000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  }
+ ],
+ "losers": [
+  {
+   "symbol": "EGX:SMPF",
+   "name": "SMPF",
+   "description": "Sample Foxtrot Metals",
+   "name_ar": "فوكستروت للمعادن التجريبية",
+   "close": 1.8,
+   "change": -12.4,
+   "change_abs": -0.2232,
+   "volume": 1,
+   "Value.Traded": 15000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPG",
+   "name": "SMPG",
+   "description": "Sample Golf Contracting",
+   "name_ar": "جولف للمقاولات التجريبية",
+   "close": 0.9,
+   "change": -8.1,
+   "change_abs": -0.0729,
+   "volume": 1,
+   "Value.Traded": 8000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPH",
+   "name": "SMPH",
+   "description": "Sample Hotel Tourism",
+   "name_ar": "هوتيل للسياحة التجريبية",
+   "close": 14.2,
+   "change": -6.6,
+   "change_abs": -0.9371999999999998,
+   "volume": 1,
+   "Value.Traded": 6000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPI",
+   "name": "SMPI",
+   "description": "Sample India Textiles",
+   "name_ar": "إنديا للمنسوجات التجريبية",
+   "close": 7.7,
+   "change": -5.9,
+   "change_abs": -0.4543000000000001,
+   "volume": 1,
+   "Value.Traded": 4000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPJ",
+   "name": "SMPJ",
+   "description": "Sample Juliet Chemicals",
+   "name_ar": "جولييت للكيماويات التجريبية",
+   "close": 30.1,
+   "change": -5.2,
+   "change_abs": -1.5652000000000001,
+   "volume": 1,
+   "Value.Traded": 2000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  }
+ ],
+ "most_traded": [
+  {
+   "symbol": "EGX:SMPK",
+   "name": "SMPK",
+   "description": "Sample Kilo Bank",
+   "name_ar": "بنك كيلو التجريبي",
+   "close": 98.5,
+   "change": -1.8,
+   "change_abs": -1.7730000000000001,
+   "volume": 1,
+   "Value.Traded": 910000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPL",
+   "name": "SMPL",
+   "description": "Sample Lima Telecom",
+   "name_ar": "ليما للاتصالات التجريبية",
+   "close": 55.0,
+   "change": -2.3,
+   "change_abs": -1.265,
+   "volume": 1,
+   "Value.Traded": 400000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPA",
+   "name": "SMPA",
+   "description": "Sample Alpha Holding",
+   "name_ar": "شركة ألفا التجريبية",
+   "close": 3.1,
+   "change": 9.4,
+   "change_abs": 0.2914,
+   "volume": 1,
+   "Value.Traded": 42000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPM",
+   "name": "SMPM",
+   "description": "Sample Mike Fintech",
+   "name_ar": "مايك للتكنولوجيا المالية التجريبية",
+   "close": 12.0,
+   "change": -3.4,
+   "change_abs": -0.408,
+   "volume": 1,
+   "Value.Traded": 260000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  },
+  {
+   "symbol": "EGX:SMPF",
+   "name": "SMPF",
+   "description": "Sample Foxtrot Metals",
+   "name_ar": "فوكستروت للمعادن التجريبية",
+   "close": 1.8,
+   "change": -12.4,
+   "change_abs": -0.2232,
+   "volume": 1,
+   "Value.Traded": 15000000.0,
+   "market_cap_basic": 50000000000.0,
+   "sector": "Finance"
+  }
+ ],
+ "sector_best": [
+  {
+   "sector": "Consumer Durables",
+   "change": -0.66,
+   "count": 6
+  }
+ ],
+ "sector_worst": [
+  {
+   "sector": "Real Estate",
+   "change": -4.8,
+   "count": 20
+  }
+ ],
+ "min_value_traded_for_movers": 1000000.0
+}

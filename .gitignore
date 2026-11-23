@@ -1,0 +1,7 @@
+.venv/
+videos/
+voice_samples/
+logs/
+__pycache__/
+.DS_Store
+state/check.mp3
