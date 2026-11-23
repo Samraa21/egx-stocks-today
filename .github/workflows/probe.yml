@@ -1,4 +1,4 @@
-name: probe data sources
+name: probe
 on: workflow_dispatch
 jobs:
   probe:
