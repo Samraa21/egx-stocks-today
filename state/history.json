@@ -299,6 +299,11 @@
 "date": "2026-11-22",
 "close": 49989.79,
 "source": "Halan Borsa (EGX)"
+},
+{
+"date": "2026-11-24",
+"close": 50885.3,
+"source": "TradingView"
 }
 ]
 }
