@@ -27,7 +27,7 @@ INTRO = 54          # frames of entrance animation per scene
 BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
 VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
-RATE = {"en": "+0%", "ar": "+0%"}
+RATE = {"en": "+4%", "ar": "+12%"}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
@@ -164,7 +164,7 @@ def encode(lst, audio, ticker_png, ticker_w, out, total):
     run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
          "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio),
          "-filter_complex", flt, "-map", "[v]", "-map", "2:a", "-t", f"{total:.3f}",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", str(FPS),
+         "-c:v", "libx264", "-preset", "superfast", "-crf", "21", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
 
 
@@ -352,6 +352,14 @@ def main():
     for lang in ("en", "ar"):
         t0 = time.time()
         durs = [tts(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3", silent) for i, s in enumerate(scenes)]
+        est = sum(d + PAD for d in durs) + len(scenes) * INTRO / FPS * 0
+        if not silent and not (300 <= est <= 415):
+            # keep the review inside 5-7 min by adjusting speaking speed (content stays the same)
+            base = int(RATE[lang].strip("%+"))
+            new = max(-10, min(25, round(base + (est / 395 - 1) * 100)))
+            print(f"[{lang}] {est:.0f}s outside 5-7 min, re-voicing at {new:+d}%")
+            RATE[lang] = f"{new:+d}%"
+            durs = [tts(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for i, s in enumerate(scenes)]
         lst, total, starts = timeline(scenes, lang, work, durs)
         audio = build_audio(lang, work, durs)
         video = out / f"review_{lang.upper()}.mp4"

@@ -175,7 +175,7 @@ def build(D):
     # 4 Drivers (Egypt-only headlines)
     ne, na = D.get("news_en") or [], D.get("news_ar") or []
     if ne or na:
-        top_en, top_ar = ne[:4], na[:4]
+        top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
                "Headlines show what was in the news, not proof of what caused the move. ")
         en4 += " ".join(f"¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}." for h in top_en)
@@ -302,7 +302,7 @@ def build(D):
             glob=[(k.upper(), R.n(v["close"], 2), R.p(v["change"]), v["change"]) for k, v in mt.items()])
 
     # 13 Watch tomorrow
-    U = D.get("upcoming") or []
+    U = (D.get("upcoming") or [])[:4]
     if U:
         def dd(iso, lang):
             x = dt.date.fromisoformat(iso)
