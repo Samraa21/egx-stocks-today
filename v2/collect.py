@@ -150,6 +150,8 @@ def news(lang):
             if (not any(w in low for w in EG_WORDS) or any(w in low for w in SKIP_WORDS)
                     or h["source"] in SKIP_SOURCES):
                 continue
+            if lang == "en" and not (h["source"] or "").isascii():
+                continue
             seen.add(key)
             out.append(h)
     return out[:12]
@@ -229,7 +231,13 @@ def build(cfg, state_dir: Path, force=False):
 
     hist_file = state_dir / "history.json"
     hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
-    today = now.strftime("%Y-%m-%d")
+    # Before the 10:00 Cairo open, the feed still shows the previous session's close.
+    sess = now
+    if now.hour < 10:
+        sess = now - dt.timedelta(days=1)
+        while sess.weekday() in (4, 5):
+            sess -= dt.timedelta(days=1)
+    today = sess.strftime("%Y-%m-%d")
     h30 = [r for r in hist.get("EGX30", []) if r["date"] != today]
     h30.append({"date": today, "close": idx["EGX30"]["close"], "source": TV})
     hist["EGX30"] = h30[-120:]

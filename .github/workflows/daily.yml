@@ -2,9 +2,9 @@ name: EGX daily video
 
 on:
   schedule:
-    # Sunday-Thursday 13:05 UTC = 14:05 Barcelona (winter), ~35 min after the EGX close.
-    # GitHub can start scheduled runs 5-30 min late, so videos are usually ready 14:15-14:45.
-    - cron: "5 13 * * 0-4"
+    # Sunday-Thursday 13:50 UTC = 14:50 Barcelona (winter). Render takes ~10-15 min,
+    # GitHub may start up to ~30 min late -> ready by 16:00 Barcelona.
+    - cron: "50 13 * * 0-4"
   workflow_dispatch:
     inputs:
       force:
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   make-video:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -36,13 +36,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q -r requirements.txt
 
-      - name: Make today's videos from real data
-        env:
-          TZ: Europe/Madrid
+      - name: Make today's review video, Shorts and thumbnail from real data
         run: |
           mkdir -p logs
           if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAG=--force; else FLAG=; fi
-          python run.py $FLAG 2>&1 | tee logs/run.log
+          python v2/make.py $FLAG 2>&1 | tee logs/run.log
           exit ${PIPESTATUS[0]}
 
       - name: Find output folder
@@ -51,7 +49,7 @@ jobs:
           D=$(ls -d videos/20* 2>/dev/null | sort | tail -1 || true)
           echo "dir=$D" >> "$GITHUB_OUTPUT"
           echo "date=$(basename "$D")" >> "$GITHUB_OUTPUT"
-          if [ -n "$D" ]; then rm -rf "$D/_work"; ls -la "$D"; else echo "No video today (see log)."; fi
+          if [ -n "$D" ]; then ls -laR "$D"; cat "$D/report.json"; else echo "No video today (see log)."; fi
 
       - name: Upload videos (download from this run's page)
         if: steps.out.outputs.dir != ''
@@ -61,11 +59,12 @@ jobs:
           path: ${{ steps.out.outputs.dir }}
           retention-days: 14
 
-      - name: Save "last session" memory (stops duplicate videos on holidays)
+      - name: Save state + EGX30 history (stops duplicate videos on holidays)
         if: steps.out.outputs.dir != ''
         run: |
           git config user.name "egx-bot"
           git config user.email "egx-bot@users.noreply.github.com"
-          git add state/last_snapshot.json
+          git add state/last_snapshot.json state/history.json
           git diff --cached --quiet || git commit -m "state: ${{ steps.out.outputs.date }}"
+          git pull --rebase -q || true
           git push

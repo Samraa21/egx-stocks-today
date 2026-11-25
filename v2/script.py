@@ -120,7 +120,7 @@ def build(D):
         f"الجلسة النهاردة كانت {'خضرا' if c > 0 else 'حمرا' if c < 0 else 'مستقرة'}. المؤشر الرئيسي إيجي إكس 30 "
         f"{updown(c, False)} بنسبة {R.pw(c)} في المية وقفل عند {R.n(e['close'])} نقطة، "
         f"و{R.n(b['up'])} سهم ارتفعوا قصاد {R.n(b['down'])} سهم تراجعوا. يلا نشوف كل اللي حرك السوق النهاردة.",
-        "hook", close=R.n(e["close"]), change=R.p(c), pts=R.n(e["change_abs"]), raw_change=c,
+        "hook", close=R.n(e["close"]), change=R.p(c), pts=R.n(abs(e["change_abs"])), raw_change=c,
         headline=f"{'GREEN' if c > 0 else 'RED' if c < 0 else 'FLAT'} SESSION · {R.n(b['up'])} UP · {R.n(b['down'])} DOWN")
 
     # 2 EGX30 day + 30-day context
@@ -178,10 +178,10 @@ def build(D):
         top_en, top_ar = ne[:4], na[:4]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
                "Headlines show what was in the news, not proof of what caused the move. ")
-        en4 += " ".join(f"{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}." for h in top_en)
+        en4 += " ".join(f"¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}." for h in top_en)
         ar4 = ("إيه اللي حرك السوق المصري النهاردة؟ دي أهم العناوين الخاصة بمصر في آخر 24 ساعة، "
                "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. ")
-        ar4 += " ".join(f"{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}." for h in top_ar)
+        ar4 += " ".join(f"¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}." for h in top_ar)
         R.raw("24")
         add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en])
 
@@ -193,10 +193,10 @@ def build(D):
             continue
         lim = R.n(D["min_value_traded"] / 1e6)
         en5 = (f"Here are today's {title_en}, counting only stocks with at least {lim} million pounds traded. "
-               + " ".join(f"{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds."
+               + " ".join(f"¦{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds."
                           for s in L))
         ar5 = (f"ودي {title_ar} النهاردة، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل. "
-               + " ".join(f"{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه."
+               + " ".join(f"¦{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه."
                           for s in L))
         add(vkind, en5, ar5, "movers",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["close"], 2), R.p(s["change"]), s["change"]) for s in L])
@@ -210,13 +210,13 @@ def build(D):
             h = (mn.get(s["name"]) or {})
             he, ha = h.get("en"), h.get("ar")
             if he:
-                en7.append(f"For {sname(s, 'en')}, today's news: {R.q(he['title'])}, from {R.q(he['source'])}.")
+                en7.append(f"¦For {sname(s, 'en')}, today's news: {R.q(he['title'])}, from {R.q(he['source'])}.")
             else:
-                en7.append(f"For {sname(s, 'en')}, we found no company news today.")
+                en7.append(f"¦For {sname(s, 'en')}, we found no company news today.")
             if ha:
-                ar7.append(f"بالنسبة لـ{sname(s, 'ar')}، من أخبار النهاردة: {R.q(ha['title'])}، من {R.q(ha['source'])}.")
+                ar7.append(f"¦بالنسبة لـ{sname(s, 'ar')}، من أخبار النهاردة: {R.q(ha['title'])}، من {R.q(ha['source'])}.")
             else:
-                ar7.append(f"بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة.")
+                ar7.append(f"¦بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة.")
             items.append((s["name"], sname(s, "en", 3), R.p(s["change"]), s["change"],
                           (he["title"], he["source"]) if he else None))
         add("why", " ".join(en7), " ".join(ar7), "movers", items=items)
@@ -225,10 +225,10 @@ def build(D):
     M = D.get("most_traded") or []
     if M:
         en8 = ("Where was the money? The most traded stocks by value were " + "; ".join(
-            f"{sname(s, 'en')} with {R.n(s['Value.Traded'] / 1e6)} million pounds, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent"
+            f"¦{sname(s, 'en')} with {R.n(s['Value.Traded'] / 1e6)} million pounds, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent"
             for s in M) + ".")
         ar8 = ("الفلوس راحت فين؟ أكتر الأسهم تداولاً بالقيمة كانت " + "، و".join(
-            f"{sname(s, 'ar')} بـ{R.n(s['Value.Traded'] / 1e6)} مليون جنيه و{'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية"
+            f"¦{sname(s, 'ar')} بـ{R.n(s['Value.Traded'] / 1e6)} مليون جنيه و{'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية"
             for s in M) + ".")
         add("most", en8, ar8, "liquidity",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["Value.Traded"] / 1e6), R.p(s["change"]), s["change"], s["Value.Traded"]) for s in M])
@@ -309,10 +309,10 @@ def build(D):
             R.raw(str(x.day))
             return x.strftime("%A %-d %B") if lang == "en" else f"{AR_DAYS[x.weekday()]} {x.day} {AR_MONTHS[x.month - 1]}"
         en13 = "What to watch in the coming days, from the scheduled company calendar: " + "; ".join(
-            f"{R.q(u['name']) or u['symbol']} has its {u['kind']} date on {dd(u['date'], 'en')}" for u in U) + "."
+            f"¦{R.q(u['name']) or u['symbol']} has its {u['kind']} date on {dd(u['date'], 'en')}" for u in U) + "."
         ar13 = "إيه اللي نتابعه الأيام الجاية حسب جدول الشركات: " + "؛ ".join(
-            f"{R.q(u['name_ar']) or u['symbol']} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
-        add("watch", en13, ar13, "watch", items=[(u["symbol"], u["kind"], dd(u["date"], "en")) for u in U])
+            f"¦{R.q(u['name_ar']) or u['symbol']} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
+        add("watch", en13, ar13, "watch", items=[(u["symbol"], u["kind"], dd(u["date"], "en"), u.get("name")) for u in U])
     else:
         add("watch", "For the coming days, the company calendar shows no scheduled earnings or dividend dates for listed stocks in the next week.",
             "وللأيام الجاية، جدول الشركات مافيهوش مواعيد نتايج أعمال أو توزيعات مسجلة الأسبوع الجاي.", "watch", items=[])
