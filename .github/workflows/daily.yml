@@ -2,9 +2,9 @@ name: EGX daily video
 
 on:
   schedule:
-    # Sunday-Thursday 13:40 UTC = 14:40 Barcelona (winter). Render takes ~10-15 min,
+    # Sunday-Thursday 13:35 UTC = 14:35 Barcelona (winter). Render takes ~10-15 min,
     # GitHub may start up to ~30 min late -> ready by 16:00 Barcelona.
-    - cron: "40 13 * * 0-4"
+    - cron: "35 13 * * 0-4"
   workflow_dispatch:
     inputs:
       force:

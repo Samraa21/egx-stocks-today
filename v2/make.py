@@ -27,7 +27,7 @@ INTRO = 54          # frames of entrance animation per scene
 BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
 VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
-RATE = {"en": "+4%", "ar": "+12%"}
+RATE = {"en": "+4%", "ar": "+20%"}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
