@@ -64,7 +64,7 @@ def count_str(s, p):
     except ValueError:
         return s
     dec = len(core.split(".")[1]) if "." in core else 0
-    cur = v * (0.82 + 0.18 * ease(p)) if v else 0
+    cur = v * ease(p) if v else 0
     out = f"{cur:,.{dec}f}"
     return s[: len(s) - len(s.lstrip("+−-"))] + out + ("%" if s.endswith("%") else "")
 
@@ -97,7 +97,33 @@ def background():
     return _bg
 
 
+CHAPTERS = [("OVERVIEW", ("hook", "egx30", "market")), ("NEWS", ("drivers",)), ("MOVERS", ("gainers", "losers", "why")),
+            ("MONEY & SECTORS", ("most", "sectors", "heatmap")), ("EGP", ("fx",)), ("GOLD", ("gold",)), ("AHEAD", ("watch",))]
+
+
 class Canvas:
+    def chapters(self, kind):
+        """small chapter bar above the ticker: where we are in today's review"""
+        if kind in (None, "outro"):
+            return
+        d, x, y = self.d, 60, 981
+        for name, kinds in CHAPTERS:
+            on = kind in kinds
+            w = d.textlength(name, font=F(17, "b")) + 30
+            if on:
+                d.rounded_rectangle([x, y - 13, x + w, y + 13], 13, fill=A(ACC, 1))
+            d.text((x + w / 2, y), name, font=F(17, "b"), fill=(12, 12, 24) if on else A(MUTED, 0.75), anchor="mm")
+            x += w + 10
+
+    def title(self, s, sub, p, size=50):
+        """section title: slides in, with a yellow bar that grows beside it"""
+        a = stag(p, 0, 6)
+        h = 54 * ease(p / 0.35)
+        self.d.rounded_rectangle([60, 152, 68, 152 + max(h, 1)], 4, fill=A(ACC, a))
+        self.t((88 - 30 * (1 - a), 150), s, size, "x", WHITE, a)
+        if sub:
+            self.t((88 - 30 * (1 - a), 214), sub, 24, "r", MUTED, a)
+
     def __init__(self, date_label, section):
         self.base = background().copy()
         self.ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -208,18 +234,46 @@ def line_chart(C, box, pts, p, color, show_axis=True, last_label=None):
 
 def s_hook(C, v, p, beat, bp):
     ch = v["raw_change"]
-    a = stag(p, 0, 4)
-    C.t((W / 2, 250 - 20 * (1 - a)), "EGX30", 54, "b", MUTED, a, "mm")
-    C.t((W / 2, 400), count_str(v["close"], p), 190, "x", WHITE, stag(p, 1, 4), "mm")
-    b = stag(p, 2, 4)
+    c = col(ch)
+    # the last 30 sessions drawn faintly across the whole screen
+    hist = v.get("hist") or []
+    if len(hist) >= 3:
+        vals = [x for _, x in hist]
+        lo, hi = min(vals), max(vals)
+        pad = (hi - lo) * 0.15 or 1
+        lo, hi = lo - pad, hi + pad
+        n = len(vals)
+        k = max(2, int(round(1 + (n - 1) * ease(p / 0.9))))
+        x0, x1, y0, y1 = 60, 1860, 640, 955
+        pts = [(x0 + (x1 - x0) * i / (n - 1), y1 - (y1 - y0) * (vals[i] - lo) / (hi - lo)) for i in range(k)]
+        C.d.polygon(pts + [(pts[-1][0], y1), (pts[0][0], y1)], fill=A(c, 0.07))
+        C.d.line(pts, fill=A(c, 0.35), width=4, joint="curve")
+        ex, ey = pts[-1]
+        C.d.ellipse([ex - 8, ey - 8, ex + 8, ey + 8], fill=A(c, 0.8))
+    a = stag(p, 0, 6)
+    C.t((100 - 40 * (1 - a), 170), "EGX30 · CLOSE", 40, "b", MUTED, a)
+    C.t((92, 214), count_str(v["close"], stag(p, 1, 6)), 210, "x", WHITE, stag(p, 1, 6))
+    b = stag(p, 2, 6)
     if b > 0:
-        C.pill(W / 2, 580 + 30 * (1 - b), pct_label(v["change"], ch), 64, col(ch), b)
-        C.t((W / 2, 680 + 30 * (1 - b)), f"{'+' if ch > 0 else '−'}{v['pts']} points", 40, "b", col(ch), b, "mm")
-    c = stag(p, 3, 4)
-    if c > 0:
-        w = C.tl(v["headline"], 32, "b") + 80
-        C.card([W / 2 - w / 2, 780, W / 2 + w / 2, 860], c)
-        C.t((W / 2, 820), v["headline"], 32, "b", ACC, c, "mm")
+        w = C.pill(100, 520 + 30 * (1 - b), pct_label(v["change"], ch), 60, c, b, anchor="l")
+        C.t((100 + w + 30, 520 + 30 * (1 - b)), f"{'+' if ch > 0 else '−'}{v['pts']} points", 44, "b", c, b, "lm")
+    hb = stag(p, 5, 6)
+    if hb > 0:
+        tw = C.tl(v["headline"], 30, "b") + 70
+        C.card([100, 630, 100 + tw, 700], hb, dy=20 * (1 - hb))
+        C.t((135, 665 + 20 * (1 - hb)), v["headline"], 30, "b", ACC, hb, "lm")
+    side = [x for x in (v.get("top_g"), v.get("top_l")) if x]
+    if v.get("value"):
+        side.append(("VALUE TRADED", f"EGP {v['value']} bn", None, None))
+    for i, (lab, big, pct, raw) in enumerate(side):
+        e = stag(p, 2 + i, 6)
+        dx = 160 * (1 - e)
+        y = 160 + i * 140
+        C.card([1300 + dx, y, 1860 + dx, y + 120], e)
+        C.t((1334 + dx, y + 30), lab, 22, "b", MUTED, e, "lm")
+        C.t((1334 + dx, y + 78), count_str(big, e) if pct is None else big, 44, "x", WHITE, e, "lm")
+        if pct is not None:
+            C.t((1826 + dx, y + 78), pct_label(pct, raw), 36, "d", col(raw), e, "rm")
 
 
 def s_egx30(C, v, p, beat, bp):
@@ -293,9 +347,7 @@ def s_market(C, v, p, beat, bp):
 
 
 def s_drivers(C, v, p, beat, bp):
-    C.t((60, 150), "WHAT MOVED THE EGYPTIAN MARKET TODAY", 46, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 210), "Egypt-related headlines from the last 24 hours. News is context, not proof of cause.",
-        24, "r", MUTED, stag(p, 0, 6))
+    C.title("WHAT MOVED THE EGYPTIAN MARKET TODAY", "Egypt-related headlines from the last 24 hours. News is context, not proof of cause.", p, 46)
     items = v["items"]
     n = max(1, len(items))
     hgt = min(170, (960 - 270 - 20 * (n - 1)) / n)
@@ -315,8 +367,7 @@ def s_drivers(C, v, p, beat, bp):
 
 
 def bars(C, rows, p, beat, bp, title, sub, kind):
-    C.t((60, 150), title, 50, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 214), sub, 24, "r", MUTED, stag(p, 0, 6))
+    C.title(title, sub, p)
     n = max(1, len(rows))
     top, rh = 280, min(132, (960 - 280) / n)
     mx = max(abs(r["val"]) for r in rows) or 1
@@ -325,15 +376,18 @@ def bars(C, rows, p, beat, bp, title, sub, kind):
         y = top + i * rh
         hl = ease(bp) if i == beat else (0.35 if 0 <= beat and i < beat else 0)
         C.card([60, y, 1860, y + rh - 16], e, hl=ease(bp) if i == beat else 0)
-        C.t((96, y + (rh - 16) / 2 - 18), r["tic"], 34, "x", WHITE, e, "lm")
-        C.t((96, y + (rh - 16) / 2 + 20), C.fit(r["name"], 22, "r", 330), 22, "r", MUTED, e, "lm")
+        cy0 = y + (rh - 16) / 2
+        C.d.ellipse([84, cy0 - 20, 124, cy0 + 20], fill=A(ACC if i == beat else (255, 255, 255), e * (1 if i == beat else 0.14)))
+        C.t((104, cy0), str(i + 1), 22, "x", (12, 12, 24) if i == beat else WHITE, e, "mm")
+        C.t((146, cy0 - 18), r["tic"], 34, "x", WHITE, e, "lm")
+        C.t((146, cy0 + 20), C.fit(r["name"], 22, "r", 290), 22, "r", MUTED, e, "lm")
         bx0, bx1 = 450, 1380
         L = (bx1 - bx0) * abs(r["val"]) / mx * ease((p - 0.2 - 0.08 * i) / 0.6)
         cy = y + (rh - 16) / 2
         C.d.rounded_rectangle([bx0, cy - 22, bx0 + max(L, 2), cy + 22], 10, fill=A(r["c"], e * (0.65 + 0.35 * (1 if i == beat else 0))))
         C.t((bx0 + L + 18, cy), r["lab"], 32, "d", r["c"], e, "lm")
         C.t((1824, cy), r["right"], 30, "b", WHITE, e, "rm")
-    C.t((1860, 975), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rs")
+    C.t((1860, 952), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rs")
 
 
 def s_movers(C, v, p, beat, bp, kind):
@@ -352,26 +406,26 @@ def s_most(C, v, p, beat, bp):
 
 
 def s_why(C, v, p, beat, bp):
-    C.t((60, 150), "WHY DID THE BIGGEST MOVERS MOVE?", 46, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 210), "Only same-day news that names the company is shown.", 24, "r", MUTED, stag(p, 0, 6))
-    for i, (tic, nm, chs, raw, news) in enumerate(v["items"][:4]):
+    C.title("TODAY'S MOVERS IN THE NEWS", "Same-day news that names the company", p, 46)
+    items = v["items"][:4]
+    wide = len(items) <= 2          # one or two stories: full-width cards
+    for i, (tic, nm, chs, raw, news) in enumerate(items):
         e = stag(p, i + 1, 5)
-        cx, cy = 60 + (i % 2) * 915, 270 + (i // 2) * 345
-        C.card([cx, cy, cx + 885, cy + 320], e, dy=30 * (1 - e), hl=ease(bp) if i == beat else 0)
+        if wide:
+            cx, cy, cw = 60, 270 + i * 345, 1800
+        else:
+            cx, cy, cw = 60 + (i % 2) * 915, 270 + (i // 2) * 345, 885
+        C.card([cx, cy, cx + cw, cy + 320], e, dy=30 * (1 - e), hl=ease(bp) if i == beat else 0)
         C.t((cx + 36, cy + 30), tic, 44, "x", WHITE, e)
         C.pill(cx + 36 + C.tl(tic, 44, "x") + 30, cy + 58, pct_label(chs, raw), 28, col(raw), e, anchor="l")
         C.t((cx + 36, cy + 100), C.fit(nm, 24, "r", 800), 24, "r", MUTED, e)
-        if news:
-            for j, ln in enumerate(C.wrap(news[0], 28, "b", 810, 3)):
-                C.t((cx + 36, cy + 150 + j * 38), ln, 28, "b", WHITE, e)
-            C.t((cx + 36, cy + 280), (news[1] or "").upper(), 20, "b", ACC, e)
-        else:
-            C.t((cx + 36, cy + 170), "No company news today", 32, "b", FLAT, e)
+        txt = news[0] if news else "In today's Arabic-language business news"
+        for j, ln in enumerate(C.wrap(txt, 28, "b", cw - 75, 3)):
+            C.t((cx + 36, cy + 150 + j * 38), ln, 28, "b", WHITE if news else MUTED, e)
 
 
 def s_sectors(C, v, p, beat, bp):
-    C.t((60, 150), "SECTORS TODAY", 50, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 214), "Weighted by market cap · TradingView sectors", 24, "r", MUTED, stag(p, 0, 6))
+    C.title("SECTORS TODAY", "Weighted by market cap · TradingView sectors", p)
     rows = v["bars"]
     n = len(rows)
     rh = min(60, (960 - 280) / n)
@@ -445,25 +499,29 @@ def heat_col(ch):
 
 
 def s_heatmap(C, v, p, beat, bp):
-    C.t((60, 150), "MARKET HEATMAP", 50, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 214), "40 largest companies · size = market value · colour = today's move", 24, "r", MUTED, stag(p, 0, 6))
+    C.title("MARKET HEATMAP", "40 largest companies · size = market value · colour = today's move", p)
     cells = sorted(v["cells"], key=lambda c: -c[1])
     rects = squarify([(c[1], c) for c in cells], 60, 270, 1800, 700)
     for k, ((x, y, w, h), (name, cap, s, raw)) in enumerate(rects):
         e = ease((p - 0.1 - 0.015 * k) / 0.35)
         if e <= 0:
             continue
+        if w < 8 or h < 8:
+            continue
         sh = (1 - e) * min(w, h) * 0.3
-        C.d.rounded_rectangle([x + 3 + sh, y + 3 + sh, x + w - 3 - sh, y + h - 3 - sh], 10, fill=A(heat_col(raw), e))
+        bx = [x + 3 + sh, y + 3 + sh, x + w - 3 - sh, y + h - 3 - sh]
+        if bx[2] - bx[0] < 2 or bx[3] - bx[1] < 2:
+            continue
+        C.d.rounded_rectangle(bx, min(10, (bx[2] - bx[0]) / 2, (bx[3] - bx[1]) / 2), fill=A(heat_col(raw), e))
         if w > 90 and h > 56:
             sz = int(max(18, min(44, min(w / 5, h / 3))))
             C.t((x + w / 2, y + h / 2 - sz * 0.45), name, sz, "x", WHITE, e, "mm")
             C.t((x + w / 2, y + h / 2 + sz * 0.6), s, int(sz * 0.7), "b", WHITE, e * 0.9, "mm")
-    C.t((1860, 990), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rb")
+    C.t((1860, 228), "Source: TradingView · EGX", 18, "r", MUTED, 0.7, "rm")
 
 
 def s_fx(C, v, p, beat, bp):
-    C.t((60, 150), "THE EGYPTIAN POUND", 50, "x", WHITE, stag(p, 0, 4))
+    C.title("THE EGYPTIAN POUND", None, p)
     for i, (pair, main, lab, chs, raw, mkt) in enumerate(v["cards"]):
         e = stag(p, i + 1, 4)
         x = 60 + i * 915
@@ -479,7 +537,7 @@ def s_fx(C, v, p, beat, bp):
 
 
 def s_gold(C, v, p, beat, bp):
-    C.t((60, 150), "GOLD & SILVER", 50, "x", WHITE, stag(p, 0, 6))
+    C.title("GOLD & SILVER", None, p)
     loc = v.get("local")
     k = 1
     if loc:
@@ -494,7 +552,7 @@ def s_gold(C, v, p, beat, bp):
             C.card([60, y, 1000, y + 205], e, dy=30 * (1 - e))
             C.t((100, y + 30), lab, 30, "b", MUTED, e)
             C.t((100, y + 80), count_str(val, e), 84, "x", ACC if "GOLD" in lab else WHITE, e)
-        C.t((60, 975), f"Local prices: {src}; silver: isagha.com", 16, "r", MUTED, 0.7, "lb")
+        C.t((60, 958), f"Local prices: {src}; silver: isagha.com", 16, "r", MUTED, 0.7, "lb")
     C.t((1060, 225), "GLOBAL (USD / ounce)", 28, "b", ACC, stag(p, 0, 6))
     for i, (name, val, s, raw) in enumerate(v["glob"]):
         e = stag(p, k, 6); k += 1
@@ -506,8 +564,7 @@ def s_gold(C, v, p, beat, bp):
 
 
 def s_watch(C, v, p, beat, bp):
-    C.t((60, 150), "WHAT TO WATCH", 50, "x", WHITE, stag(p, 0, 6))
-    C.t((60, 214), "Scheduled dates from the company calendar (TradingView)", 24, "r", MUTED, stag(p, 0, 6))
+    C.title("WHAT TO WATCH", "Scheduled dates from the company calendar (TradingView)", p)
     items = v["items"]
     if not items:
         e = stag(p, 1, 3)
@@ -529,18 +586,24 @@ def s_watch(C, v, p, beat, bp):
 
 
 def s_outro(C, v, p, beat, bp):
+    """end screen: left = recap, right = empty zones where YouTube's end-screen video + subscribe elements go"""
     ch = v["raw_change"]
     e = stag(p, 0, 4)
-    C.t((W / 2, 300), "EGX STOCKS TODAY", 110, "x", WHITE, e, "mm")
+    C.t((80, 250), "THANKS FOR", 60, "x", MUTED, e)
+    C.t((80, 320), "WATCHING", 110, "x", WHITE, e)
     e2 = stag(p, 1, 4)
-    C.t((W / 2, 470), f"EGX30 {v['close']}", 54, "b", MUTED, e2, "mm")
-    C.pill(W / 2, 560, pct_label(v["change"], ch), 44, col(ch), e2)
+    C.t((80, 500), f"EGX30 {v['close']}", 54, "b", WHITE, e2)
+    C.pill(80, 610, pct_label(v["change"], ch), 44, col(ch), e2, anchor="l")
     e3 = stag(p, 2, 4)
-    C.t((W / 2, 690), "Data only · Not investment advice · AI-generated voice", 34, "b", MUTED, e3, "mm")
+    C.t((80, 730), "New review after every", 36, "b", MUTED, e3)
+    C.t((80, 780), "EGX trading session", 36, "b", MUTED, e3)
+    C.t((80, 900), "Data only · Not investment advice · AI-generated voice", 24, "b", MUTED, e3)
     e4 = stag(p, 3, 4)
-    w = 440
-    C.d.rounded_rectangle([W / 2 - w / 2, 780, W / 2 + w / 2, 870], 45, fill=A((239, 68, 68), e4))
-    C.t((W / 2, 825), "SUBSCRIBE", 44, "x", WHITE, e4, "mm")
+    # YouTube end-screen zones (Mr Samra places the elements here in YouTube Studio)
+    C.d.rounded_rectangle([1000, 200, 1840, 672], 24, outline=A(WHITE, 0.55 * e4), width=4, fill=(255, 255, 255, int(14 * e4)))
+    C.t((1420, 436), "WATCH NEXT ▶", 44, "x", WHITE, e4 * 0.85, "mm")
+    C.d.ellipse([1290, 720, 1550, 980 - 20], outline=A(ACC, 0.8 * e4), width=5, fill=(250, 204, 21, int(20 * e4)))
+    C.t((1420, 850), "SUBSCRIBE", 30, "x", ACC, e4, "mm")
 
 
 SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", "drivers": "What moved the market",
@@ -551,6 +614,7 @@ SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", 
 
 def draw(scene, date_label, p, beat=-1, bp=0.0):
     C = Canvas(date_label, SECTION.get(scene["kind"], ""))
+    C.chapters(scene["kind"])
     v, k = scene["vis"], scene["kind"]
     fn = {"hook": s_hook, "egx30": s_egx30, "market": s_market, "drivers": s_drivers, "why": s_why,
           "most": s_most, "sectors": s_sectors, "heatmap": s_heatmap, "fx": s_fx, "gold": s_gold,

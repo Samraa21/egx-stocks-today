@@ -176,6 +176,19 @@ def build(cfg, state_dir: Path, force=False):
     now = now_cairo()
     if now.weekday() in (4, 5) and not force:
         raise NoNewSession(f"{now:%A} is not an EGX trading day.")
+    sf = state_dir / "last_snapshot.json"
+    if sf.exists() and not force and now.hour >= 10:
+        if json.loads(sf.read_text()).get("date") == now.strftime("%Y-%m-%d"):
+            raise NoNewSession("Today's video was already made (backup run).")
+    # EGX closes 14:30 Cairo; closing-auction prices settle a few minutes later. An early start waits here,
+    # so GitHub can start the job early (it is often 30-70 min late) without reading pre-close prices.
+    ready = now.replace(hour=14, minute=42, second=0, microsecond=0)
+    if not force and now < ready and now.hour >= 10:
+        wait = (ready - now).total_seconds()
+        print(f"[collect] waiting {wait / 60:.0f} min for the final close (14:42 Cairo)", flush=True)
+        import time
+        time.sleep(wait)
+        now = now_cairo()
     t = now.strftime("%Y-%m-%d %H:%M Cairo")
 
     idx = indices()
@@ -187,12 +200,17 @@ def build(cfg, state_dir: Path, force=False):
         s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
 
     fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
-    sf = state_dir / "last_snapshot.json"
     if sf.exists() and not force:
         if json.loads(sf.read_text()).get("fingerprint") == fp:
             raise NoNewSession("Data unchanged since the last run (holiday / no session).")
 
     traded = [s for s in st if s.get("change") is not None and s.get("close")]
+    # EGX price limits make a real one-day move above ~20% very rare; bigger jumps are almost always a feed
+    # glitch or a split/bonus-share adjustment. Leave those stocks out rather than show a wrong number.
+    odd = [s for s in traded if abs(s["change"]) > 20]
+    for s in odd:
+        print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% looks like a data/split error", flush=True)
+    traded = [s for s in traded if abs(s["change"]) <= 20]
     liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
     gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
     losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
@@ -254,7 +272,7 @@ def build(cfg, state_dir: Path, force=False):
         "market_cap": mcap, "market_cap_change": mcap - mcap_prev,
         "gainers": gainers, "losers": losers, "most_traded": most,
         "sectors": sectors, "heatmap": [{"name": s["name"], "cap": s["market_cap_basic"], "change": s["change"]} for s in heat],
-        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + st[5:15]],
+        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + [x for x in st[5:20] if x in traded][:10]],
         "fx": _safe(fx), "cbe": _safe(cbe_rates), "metals": _safe(metals_global), "gold_local": _safe(gold_local),
         "news_en": _safe(news, "en") or [], "news_ar": _safe(news, "ar") or [],
         "movers_news": movers_news, "upcoming": upcoming[:6],
