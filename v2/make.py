@@ -126,13 +126,50 @@ def render_frames(scenes, label, work):
             for f in range(BEAT):
                 anim.draw(sc, label, 1.0, b, (f + 1) / BEAT).save(d / f"b{b:02d}_{f:02d}.jpg", quality=93)
         sc["_nb"] = nb
+    bake_transitions(scenes, work)
     print(f"[render] frames done in {time.time() - t0:.0f}s")
 
 
-XF = 0.5            # scene-to-scene transition (s)
+TF = 15  # transition frames (0.5 s) blended over the start of each scene
+
+
+def bake_transitions(scenes, work):
+    """the first TF intro frames of every scene (after the first) also show the previous scene leaving:
+    a fade, slide or push that changes from scene to scene and from day to day"""
+    import random
+    from PIL import Image
+    rnd = random.Random(str(work))
+    for i in range(1, len(scenes)):
+        prev = work / f"s{i - 1:02d}"
+        nb = scenes[i - 1]["_nb"]
+        last = Image.open(prev / (f"b{nb - 1:02d}_{BEAT - 1:02d}.jpg" if nb else f"i{INTRO - 1:03d}.jpg")).convert("RGB")
+        kind = rnd.choice(["fade", "slideleft", "slideup", "push", "fade", "zoom"])
+        d = work / f"s{i:02d}"
+        Wd, Hd = last.size
+        for f in range(TF):
+            a = ease_io((f + 1) / (TF + 1))
+            new = Image.open(d / f"i{f:03d}.jpg").convert("RGB")
+            if kind == "fade":
+                fr = Image.blend(last, new, a)
+            elif kind == "slideleft":
+                fr = new.copy(); fr.paste(last, (-int(Wd * a), 0))
+            elif kind == "slideup":
+                fr = new.copy(); fr.paste(last, (0, -int(Hd * a)))
+            elif kind == "push":
+                fr = Image.new("RGB", last.size); fr.paste(last, (-int(Wd * a), 0)); fr.paste(new, (Wd - int(Wd * a), 0))
+            else:  # zoom: old picture grows and fades
+                s = 1 + 0.15 * a
+                z = last.resize((int(Wd * s), int(Hd * s)))
+                z = z.crop(((z.width - Wd) // 2, (z.height - Hd) // 2, (z.width - Wd) // 2 + Wd, (z.height - Hd) // 2 + Hd))
+                fr = Image.blend(z, new, a)
+            fr.save(d / f"i{f:03d}.jpg", quality=93)
+
+
+def ease_io(x):
+    return x * x * (3 - 2 * x)
+
+
 END_SECS = 15.0     # outro held long enough for YouTube end-screen elements (needs 5-20 s)
-TRANSITIONS = ["smoothleft", "fade", "slideup", "circleopen", "wipeleft", "smoothup", "fadeblack",
-               "radial", "slideleft", "circlecrop", "smoothright", "diagtl"]
 
 
 def slot(sc, d):
@@ -141,12 +178,11 @@ def slot(sc, d):
 
 
 def timeline(scenes, lang, work, audio_durs):
-    """one concat list per scene (so each scene can get its own camera move + transition).
-    Every scene except the last is held XF seconds longer: that is the overlap the transition eats."""
-    lists, lens, starts, T = [], [], [], 0.0
+    """one concat list for the whole video; returns list, per-scene lengths, total, scene start times"""
+    lines, lens, starts, T = [], [], [], 0.0
     fdt = 1 / FPS
+    last = None
     for i, sc in enumerate(scenes):
-        lines = []
         d = work / f"s{i:02d}"
         total = slot(sc, audio_durs[i])
         starts.append(T)
@@ -156,25 +192,24 @@ def timeline(scenes, lang, work, audio_durs):
             t += fdt
         last = d / f"i{INTRO - 1:03d}.jpg"
         fr = beat_fracs(sc[lang])[: sc["_nb"]]
-        for b, frac in enumerate(fr):
+        for bb, frac in enumerate(fr):
             at = max(t, frac * audio_durs[i] - 0.15)
             if at > t:
                 lines += [f"file '{last}'", f"duration {at - t:.4f}"]
                 t = at
             for f in range(BEAT):
-                lines += [f"file '{d / f'b{b:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+                lines += [f"file '{d / f'b{bb:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
                 t += fdt
-            last = d / f"b{b:02d}_{BEAT - 1:02d}.jpg"
-        hold = max(total, t) + (XF if i < len(scenes) - 1 else 0)
-        if hold > t:
-            lines += [f"file '{last}'", f"duration {hold - t:.4f}"]
-        lines.append(f"file '{last}'")
-        p = work / f"list_{lang}_{i:02d}.txt"
-        p.write_text("\n".join(lines))
-        lists.append(p)
-        lens.append(max(total, t))
-        T += max(total, t)
-    return lists, lens, T, starts
+            last = d / f"b{bb:02d}_{BEAT - 1:02d}.jpg"
+        if total > t:
+            lines += [f"file '{last}'", f"duration {total - t:.4f}"]
+            t = total
+        lens.append(t)
+        T += t
+    lines.append(f"file '{last}'")
+    p = work / f"list_{lang}.txt"
+    p.write_text("\n".join(lines))
+    return p, lens, T, starts
 
 
 def build_audio(lang, work, lens):
@@ -203,39 +238,30 @@ def glow_png(work):
     return p
 
 
-def encode(lists, lens, audio, ticker_png, ticker_w, out, total, seed):
-    """scenes -> slow camera drift on each, varied transitions between them, drifting light,
-    progress bar, scrolling ticker, voice"""
+def encode(lst, lens, audio, ticker_png, ticker_w, out, total, seed):
+    """slow camera drift (direction changes every scene), drifting light, progress bar, scrolling ticker, voice"""
     import random
     rnd = random.Random(seed)
-    n = len(lists)
-    args, flt = [], []
-    for i, lst in enumerate(lists):
-        args += ["-f", "concat", "-safe", "0", "-i", str(lst)]
-        L = lens[i] + (XF if i < n - 1 else 0)
-        # camera: picture (above the ticker) 2% larger, the visible window glides slowly; direction changes per scene
+    xs, ys, T = [], [], 0.0
+    for L in lens:
         dx, dy = rnd.choice([(1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1)])
         x0, y0 = (38 if dx < 0 else 0 if dx > 0 else 19), (20 if dy < 0 else 0 if dy > 0 else 10)
-        flt.append(f"[{i}:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,scale=1958:1020,"
-                   f"crop=1920:{anim.TICKER_Y}:x='{x0}+{dx * 38}*min(t/{L:.3f}\\,1)':y='{y0}+{dy * 20}*min(t/{L:.3f}\\,1)',"
-                   f"pad=1920:1080:0:0:color=0x080810,"
-                   f"setsar=1,format=yuv420p,settb=1/{FPS}[c{i}]")
-    prev, acc = "c0", 0.0
-    for i in range(1, n):
-        acc += lens[i - 1]
-        tr = rnd.choice(TRANSITIONS)
-        flt.append(f"[{prev}][c{i}]xfade=transition={tr}:duration={XF}:offset={acc:.3f}[x{i}]")
-        prev = f"x{i}"
-    gi, ti, ai = n, n + 1, n + 2
-    args += ["-loop", "1", "-framerate", str(FPS), "-i", str(glow_png(Path(str(audio)).parent)),
-             "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio)]
-    flt.append(f"[{prev}]format=rgb24[base];[{gi}:v]format=rgba[g];"
-               f"[base][g]overlay=x='-450+2370*mod(t/23\\,1)':y='120+260*sin(t/7)':shortest=1[lit];"
-               f"[{ti}:v]format=rgba[t];"
-               f"[lit][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
-               f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=6:color=0xFACC15@0.9:t=fill,format=yuv420p[v]")
-    run([ff(), "-y", "-loglevel", "error"] + args +
-        ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", f"{ai}:a", "-t", f"{total:.3f}",
+        g = f"between(t\\,{T:.3f}\\,{T + L:.3f})"
+        xs.append(f"{g}*({x0}+{dx * 38}*(t-{T:.3f})/{L:.3f})")
+        ys.append(f"{g}*({y0}+{dy * 20}*(t-{T:.3f})/{L:.3f})")
+        T += L
+    X = "min(38\\,max(0\\," + "+".join(xs) + "))"
+    Y = "min(20\\,max(0\\," + "+".join(ys) + "))"
+    glow = glow_png(Path(str(audio)).parent)
+    flt = (f"[0:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,scale=1958:1020,crop=1920:{anim.TICKER_Y}:x='{X}':y='{Y}',"
+           f"pad=1920:1080:0:0:color=0x080810,format=rgb24[base];[1:v]format=rgba[g];"
+           f"[base][g]overlay=x='-450+2370*mod(t/23\\,1)':y='120+260*sin(t/7)':shortest=1[lit];"
+           f"[2:v]format=rgba[t];[lit][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
+           f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=6:color=0xFACC15@0.9:t=fill,format=yuv420p[v]")
+    run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
+         "-loop", "1", "-framerate", str(FPS), "-i", str(glow),
+         "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio),
+         "-filter_complex", flt, "-map", "[v]", "-map", "3:a", "-t", f"{total:.3f}",
          "-c:v", "libx264", "-preset", "superfast", "-crf", "21", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
 
@@ -495,10 +521,10 @@ def main():
     def build_lang(lang):
         t1 = time.time()
         durs = durs_all[lang]
-        lists, lens, total, starts = timeline(scenes, lang, work, durs)
+        lst, lens, total, starts = timeline(scenes, lang, work, durs)
         audio = build_audio(lang, work, lens)
         video = out / f"review_{lang.upper()}.mp4"
-        encode(lists, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
+        encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
         make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
         sh = shorts(scenes, lang, starts, durs, video, D, out, work)
         chaps = chapters(scenes, starts, lang)
