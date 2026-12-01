@@ -508,10 +508,8 @@ def main():
               f"{len(sh)} shorts, encoded in {time.time() - t1:.0f}s", flush=True)
         return {"seconds": round(total, 1), "in_5_to_6m30": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
 
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(2) as ex:  # English and Arabic encode at the same time
-        for lang, r in zip(langs, ex.map(build_lang, langs)):
-            report[lang] = r
+    for lang in langs:  # one at a time: the GitHub runner (2 CPUs, 7 GB) gets killed if both encode together
+        report[lang] = build_lang(lang)
     thumbnail(D, R, out / "thumbnail.png")
     (out / "report.json").write_text(json.dumps(report, indent=1))
     shutil.rmtree(work, ignore_errors=True)
