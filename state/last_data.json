@@ -1,6 +1,6 @@
 {
  "session_date": "2026-12-01",
- "fetched_at": "2026-12-01 17:24 Cairo",
+ "fetched_at": "2026-12-01 18:09 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -682,10 +682,10 @@
   },
   "EUREGP": {
    "name": "EUREGP",
-   "close": 58.5693,
-   "change": -1.0342776615625824,
-   "change_abs": -0.6120999999999981,
-   "perf_1m": -6.4727327311023055
+   "close": 58.6186,
+   "change": -0.9509744615706891,
+   "change_abs": -0.5627999999999957,
+   "perf_1m": -6.394007284898289
   }
  },
  "cbe": {
@@ -701,25 +701,25 @@
  "metals": {
   "gold": {
    "name": "GOLD",
-   "close": 3609.886,
-   "change": -0.4611469113028464,
-   "change_abs": -16.72400000000016
+   "close": 3599.82,
+   "change": -0.7387063952286009,
+   "change_abs": -26.789999999999964
   },
   "silver": {
    "name": "SILVER",
-   "close": 43.172,
-   "change": 0.44929023311437477,
-   "change_abs": 0.19309999999999405
+   "close": 43.2568,
+   "change": 0.646596353094182,
+   "change_abs": 0.2778999999999954
   }
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-01T17:22:19+02:00",
-  "k21": 5755.0,
-  "k24": 6575.0,
+  "updated": "2026-12-01T18:08:19+02:00",
+  "k21": 5740.0,
+  "k24": 6560.0,
   "check_source": "isagha.com",
-  "check_k21": 5720.0,
-  "check_diff_pct": 0.6081668114682884,
+  "check_k21": 5710.0,
+  "check_diff_pct": 0.5226480836236934,
   "silver999": 80.0,
   "silver_source": "isagha.com"
  },
@@ -743,28 +743,22 @@
    "pub": "Mon, 30 Nov 2026 17:00:29 GMT"
   },
   {
-   "title": "Misr Life Insurance and its advisors head to Egyptian Exchange in landmark $200 million IPO",
-   "source": "Consultancy-me.com",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNOXg1ZThRVkhKMjR0cnpTMk41TnF1Ul9OYjNfdnB3b2FRWXcyRDBsTWNCWlNaLVBHTW5lVm1tdk1Ra1NlNTZCQ1hqWnp5bVhpbHlxTDJZVjRsdU1pa1phYi1BZzVzbDIyVEhpVDhmSmsxRWdFd2RrTTdXZ2s2WVZJNHdIQTAwRHlQVmlITHh0NWhMdTE5WmlsN2JpRzlGblg0NGVJMWhMZkttVkw2eHhDdFRyRU01S185endaNDQ4d3pneVkya2pDX016bF8?oc=5",
-   "pub": "Mon, 30 Nov 2026 16:05:52 GMT"
-  },
-  {
    "title": "Ishaq Dar, Egyptian FM Dr. Badr Abdelatty exchange views on regional developments",
    "source": "sabahnews.net",
    "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNS2tVd0pZTFVGZlRsU3FZVXdfdHFjbmRwODJ3N0lqUnJzczcyY1pXQm1rY3JJbmczRjVvUDREQmptNUY0MDZlcG5IVEtuOFBOMnFSend4bUYyb1pHRGdra3ZIbE1mX091N242RzVMUzVBQlNENnh2QjdhSGNIOWFkcVJxZFhabDJtakdLLXcxUVFiQ195S0t6VUNhNWJhRFVtYWF0dklrLXdPbzhOM1VENGZnal9CZw?oc=5",
    "pub": "Tue, 01 Dec 2026 09:32:39 GMT"
   },
   {
-   "title": "Misr Life Insurance prices $176.4 mn IPO ahead of Egypt listing",
-   "source": "Beinsure",
-   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNT3FsUW1hb0VpVEozejY1bUZrUHhxT3NhV09iakY1S2c5RWgxZHZDY2tfR2k3R0ZTOWM4bHN3VUJqYkpYQWdYdE94V1U2NUtLVG15elFRdExTNDQwQlN4MTdNSWVuMm8xNWFNYjdnbEtzM1hXa09vVS0tLS14S2xkTl9MbDlkT2R3VEE?oc=5",
-   "pub": "Mon, 30 Nov 2026 18:00:43 GMT"
-  },
-  {
    "title": "Egypt, Tanzania discuss strengthening cooperation on water security",
    "source": "Egypt Today",
    "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOR0JNdVpTTm42US1MUHk4MXo4bFkzNjl0WHFIOEVrY3dVbWJPM2laNVJYb2t6R0ladTJ6WExMbGVvd2I3MmItWk55b2x2VFMtVFRNbUxrMk01QUw4amstSUxySlctSnNUazByVlcxN3ZEN2FSdjExeDQ3VkN1WnlQbDRHME9IbXZIQkYtb0ZZLUd2cVNBYUpkdkFSbHdFQzdzam1uVWdoZV9UNngwOW9z?oc=5",
    "pub": "Tue, 01 Dec 2026 09:43:00 GMT"
+  },
+  {
+   "title": "Misr Life Insurance prices $176.4 mn IPO ahead of Egypt listing",
+   "source": "Beinsure",
+   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNT3FsUW1hb0VpVEozejY1bUZrUHhxT3NhV09iakY1S2c5RWgxZHZDY2tfR2k3R0ZTOWM4bHN3VUJqYkpYQWdYdE94V1U2NUtLVG15elFRdExTNDQwQlN4MTdNSWVuMm8xNWFNYjdnbEtzM1hXa09vVS0tLS14S2xkTl9MbDlkT2R3VEE?oc=5",
+   "pub": "Mon, 30 Nov 2026 18:00:43 GMT"
   },
   {
    "title": "Egypt, WFEO discuss means to boost co-operation",
@@ -795,6 +789,12 @@
    "source": "Ahram Online",
    "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFB3TXFOMWo3UWJjUnFDQkJZZW5ZOVg1SjBnUDNXWXdfWl9QWlpidU00d1dSQkRFanF0TVBmWlVWUnQtSjdmRTRuUHl2VWNlc1hueFhHUERoeTM?oc=5",
    "pub": "Tue, 01 Dec 2026 12:14:55 GMT"
+  },
+  {
+   "title": "Egypt’s FM highlights need to avert wider regional confrontation",
+   "source": "Egyptian Gazette",
+   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOc01sbkZFdXNOMWdXRi13WkhoWG9zNjV5WEcyWjZJZ3FFNFdPRU5TRDltcS1PblF3U1UtcjlVdlpBYjR1dnRIRWxVSGxhTVZCLVpiX0VRRS1WWXJuZ1E2bDdlb3pEQWNHbnozaFZBb2hoVy1ENElBRVZqdWFpbENHVERpSExXRWl5djNka3Jnb1JzTlhQaUpvWXNteHYyNHot?oc=5",
+   "pub": "Tue, 01 Dec 2026 13:09:59 GMT"
   }
  ],
  "news_ar": [
@@ -829,16 +829,16 @@
    "pub": "Tue, 01 Dec 2026 13:52:52 GMT"
   },
   {
-   "title": "البورصة المصرية تربح 18.2 مليار جنيه بختام تعاملات الثلاثاء 1 ديسمبر 2026",
-   "source": "المصدر",
-   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE1ycndMVUhQX19ESWcxeTBubkFoemRxX25yT05IZ0dEVHdRbjEtVjRPZkwyREo5MHU0aWh2TUpOVGl3RUl5dFE?oc=5",
-   "pub": "Tue, 01 Dec 2026 12:42:00 GMT"
-  },
-  {
    "title": "البورصة ترتفع 0.77% في أول ساعة بتداولات 2.95 مليار جنيه",
    "source": "جريدة البورصة",
    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFB4SnE2a1pOUEY3NFRFX3pFRFZiWVVHMEVkQXRyb1hVa1k1M0stQnhUSVpYMHhGakthdFBfdjNTTFB5bmdXQ1ZGMzVVS0ZiZzgxN0RuY2RB?oc=5",
    "pub": "Tue, 01 Dec 2026 10:18:03 GMT"
+  },
+  {
+   "title": "البورصة المصرية تربح 18.2 مليار جنيه بختام تعاملات الثلاثاء 1 ديسمبر 2026",
+   "source": "المصدر",
+   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE1ycndMVUhQX19ESWcxeTBubkFoemRxX25yT05IZ0dEVHdRbjEtVjRPZkwyREo5MHU0aWh2TUpOVGl3RUl5dFE?oc=5",
+   "pub": "Tue, 01 Dec 2026 12:42:00 GMT"
   },
   {
    "title": "البورصة المصرية تعلن بدء تداول أسهم مصر لتأمينات الحياة الخميس المقبل",
@@ -859,16 +859,16 @@
    "pub": "Tue, 01 Dec 2026 14:47:36 GMT"
   },
   {
-   "title": "رضوان: تطوير الربط مع البورصات الأجنبية أبرز مستهدفات البورصة خلال 2027",
-   "source": "جريدة البورصة",
-   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAwN0UzU0JMQzk0ekxoQklTaHlEdFdMeS1vQU9sendtTG0yLURLaEliQllmZ1Y5MHl3eXRVVVg0V1prcGViZUgtV3BOSWNTSlNnSW9FQ2ZB?oc=5",
-   "pub": "Tue, 01 Dec 2026 10:18:03 GMT"
+   "title": "3 ديسمبر.. بدء التداول على أسهم مصر لتأمينات الحياة في البورصة المصرية",
+   "source": "مجلة البوصلة الاقتصادية",
+   "link": "https://news.google.com/rss/articles/CBMi6gRBVV95cUxPZkx3TnpHWjNFNEQ2U3JoSjI5dV9aVERWM0RkTE5JLWh4YjNEY09SR2NpTXNDN0xIRDZOOEZRN3VmdFpkWG1rdVhJVF9TN3VvMWlwNWxhMWVDcFREV2FULTlwSlFJUHROY05YLUp1TXRaSHNWWkVudkVBbW1SeWp0LVVUUjFkVnJRMVU2UXl2SHR5aFFQZFhISHc0eF8yRzUzbkRaN0JyaGdsU1RfU0Zydm9teXBqcHJtMks1Vlk3ZVJYcWJNWkM4cWZ4UV92c1pUYm41UFllUDVsdFFiX1FyczJkcmtzSE1mR0FIbHk1NzcyY0dzVmF6aFBkQmM5dHEzX2toQ1ZPcjVVUzFqQVdTN1VFbFVNNFI2d2ZhdUg3ZjZQaW41RGZrM0hvcWhISXNWSWpkWFdPQ2plQUNWOUFBRkFDcFR4VnRYdzdUMFRpM0h2dUxBMHdzUEJZRWJoS2p6c0Vod2dEMVNUazg4SXE1bldTV2o1bUxGV0FSSTBQX2FIb0psbGRKQVVKdTNDblU1OG9pMXdveTJUY2tITS1WemF1X1FHV1N3TWR4U1JFTndZb0tpS0RFY1dYR3V4RGZQV2EzVlB1V0JIOHZnRkF5ZHRoMlVNYS0wenhBU3JaRGloT3hPaXB5U0Z4YzhMMl90YnNyLVdnVjBoZFZmcVJZX2hiM202Sldnb1htOTZQLUxPcG5GRTVIWE9zVkVGRTJMZ0ZwdzA0Mll5RXM5SVFKVXBfMTFqbGVtWllJamU3UHdtQmJreVVKYkZnc1puWlgtUG1iLWxXOWNwM3J6eHEyV0VsT3dxUkJGT1E?oc=5",
+   "pub": "Tue, 01 Dec 2026 12:52:22 GMT"
   },
   {
-   "title": "صعود جماعي لمؤشرات البورصة مع ختام تعاملات جلسة اليوم الثلاثاء",
-   "source": "Masrawy",
-   "link": "https://news.google.com/rss/articles/CBMiqwRBVV95cUxNV2g2d0pEY0R0VGpmUjVIaEd0cGQyWmZRaDUyQ0IyME1DV2tIejk5V3pmNmVrelh6bGU0RnpiTFJCdkUyMnB3ZE1GaXJkQmFtVkVRX1ByTDhTLVMzakxaNnFpeVZ1R0d0YjBGNkNMRWV5MXRFRnE3bFFPRGpYek40YXI4YkJSc3IzZ0xESzloYzBUNjBXbEhBRkpuRklWYzZOd3dnVjQ1bjZUYUNQM0k0eTB5a0Z1ZUR6bWtNQ2xxSDVZUVRjQ3BGTmJvQjl1M2FUNzZscVBFVzJvaEZJVHNHZTNiSU9meS1ibnJGTko5aEJKMUs5b1pWX3Z6dDZOTlNWXzZUWUt0MGJnczVsXy1PLVRZWUhIRXhXOVBUMU5yUGdHTzdmdTdieXBYLUxfUGVuXzlSS1FyWGNzTWNCT2Q2N3Fmanh4UFNNMnJTTUVnYVdQakROQjRsNDF5bERYQ1JLOFItLV9qbFNWM0I5NDI3b1RreGJNQVlIMDV3OTV0aGxpTDBVTHBHeUs2VUdKanRyYWFNd1NpbUwtbUF1QmRKeEl5N1VhVFlhQjBFYW1pUXV6b0NnNmphdmVjYVRCMENiTERfWk9lVnNhdWpCdzJCT0NQLWhOVDA4d3JRRGJmcDJPZU1ScVVQUU95YjVSWkdacnF3eHQ2Q0ZFcUV1RkxCR2ZWc1hPSi1JOE10eDkwaFpmXzBjc1lkMmtrMUtwTVlReXBkZzc4SjBja1XSAbAEQVVfeXFMT2RJT1VKMW5FelRvMno2a2JNRHNZOGdmLVRxc1FGd1RnNnBYWWtBek1rUElDYVBVSi12RVZUWmdVbXk3QjZFX2huWFVXamVUa2VXLTYtV2dfd0VLcFJCMF9saUY0WkRKRXRTU0dvS2piVWI5cFdIWXdxVmd1VWpPbHQtSndYcnZ0cVk4RFIzZC1pU2lhMXdoNG9TdkhRNThrRU5hMWRfdkFocE1HaUJfQmctN19lblFfMGFBLU5EeU9feC0tRG9aUVRmSzFYTWxpeEdKaVNqVkp3VzV0UkM5bS13cFpJYnZHY2d4VkdZSTgyTHFlbmhpNWkyQmFzdkJPOGNnM0kxNnZtT01PaWNDekw1aURWM0pPZ2ZxT1RZZ0h2UEdHRlQwRW4tbkE1TTdBRDVQYVZKNG1odjVSSFFFd3pNTWc0RWl5SlFCRkI2SzA1VE1hRzRLUzB6MWhYUFpVTFliVjN1YVZFWjh1Q2M2cTJlRmd3Nzg3YzltZ0MzZHo2anItWjhMQ0xMaV9UaktIODZDUS1iTVJUNXpKMzZoR3pYM3Y1LXQ3UzVMYjBYd0d6aVhTVTVEdDJWVlZzcUg5ZVBMOE5hcGRPZk1PTmZzaGpiNGtubm15RV9mWDhrLUVJLUlNWldmX3VNQlBTbVNQNFZqaW5EdnAySS1jZmtxbmdHbzhFenM4N0hKNEJINGNGNjczWE9PYU15SDZMdkRzbE0zbWg0a2hpWHYzdDdUeVQ?oc=5",
-   "pub": "Tue, 01 Dec 2026 13:48:00 GMT"
+   "title": "البورصة تحدد 3 ديسمبر موعداً لبدء تداول \"مصر لتأمينات الحياة\"",
+   "source": "بوابة الأهرام",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE52TDFhRGFVZXRzdU1DM3RHLTMxMmt4MkFIVkFUM2QwQk5QNGhiZFNjd3FPdDNWelNmWkI0M0p1TFpIUXZac3hET2xpX2V3X29xRDZLZENn?oc=5",
+   "pub": "Tue, 01 Dec 2026 15:03:00 GMT"
   }
  ],
  "movers_news": {
