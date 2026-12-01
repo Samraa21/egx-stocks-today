@@ -205,6 +205,12 @@ def build(cfg, state_dir: Path, force=False):
             raise NoNewSession("Data unchanged since the last run (holiday / no session).")
 
     traded = [s for s in st if s.get("change") is not None and s.get("close")]
+    # EGX price limits make a real one-day move above ~20% very rare; bigger jumps are almost always a feed
+    # glitch or a split/bonus-share adjustment. Leave those stocks out rather than show a wrong number.
+    odd = [s for s in traded if abs(s["change"]) > 20]
+    for s in odd:
+        print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% looks like a data/split error", flush=True)
+    traded = [s for s in traded if abs(s["change"]) <= 20]
     liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
     gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
     losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
