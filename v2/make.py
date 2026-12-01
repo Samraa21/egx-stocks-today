@@ -84,6 +84,22 @@ def tts(text, lang, path, silent=False):
     return tts_many([(text, lang, path)], silent)[0]
 
 
+def hq_communicate():
+    """edge-tts asks for 48 kbps audio; the service also serves 96 kbps (tested 2 Dec 2026), which is clearer.
+    Load a copy of the library's Communicate with only the requested format changed. Falls back to the normal one."""
+    import types
+    import edge_tts
+    import edge_tts.communicate as ec
+    src = Path(ec.__file__).read_text()
+    old = '"outputFormat":"audio-24khz-48kbitrate-mono-mp3"'
+    if old not in src:
+        return edge_tts.Communicate
+    mod = types.ModuleType("edge_tts.communicate_hq")
+    mod.__dict__.update({"__name__": "edge_tts.communicate", "__package__": "edge_tts", "__file__": ec.__file__})
+    exec(compile(src.replace(old, '"outputFormat":"audio-24khz-96kbitrate-mono-mp3"'), ec.__file__, "exec"), mod.__dict__)
+    return mod.Communicate
+
+
 def tts_many(jobs, silent=False, workers=6):
     """voice many scenes at once (both languages in parallel). jobs = [(text, lang, path)]; returns durations.
     The text is rewritten for the voice first (speak.py: numbers as words, clean names). Word timings are saved
@@ -100,12 +116,12 @@ def tts_many(jobs, silent=False, workers=6):
                 [[k * step, step * 0.9, w] for k, w in enumerate(words)], ensure_ascii=False))
             out.append(dur(path))
         return out
-    import edge_tts
+    Communicate = hq_communicate()
     sem = asyncio.Semaphore(workers)
 
     async def once(spoken, lang, path):
         audio, words = bytearray(), []
-        comm = edge_tts.Communicate(spoken, VOICES[lang], rate=RATE[lang], boundary="WordBoundary")
+        comm = Communicate(spoken, VOICES[lang], rate=RATE[lang], boundary="WordBoundary")
         async for ch in comm.stream():
             if ch["type"] == "audio":
                 audio += ch["data"]
