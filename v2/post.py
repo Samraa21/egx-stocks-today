@@ -1,0 +1,139 @@
+"""One daily Instagram post (4:5, 1080x1350) made automatically from the same data.json, plus its caption.
+
+Output: instagram_post.png and instagram_caption.txt (English + Arabic) in the day's folder.
+Every number comes from data.json through the same formatter (R) the videos use.
+"""
+from PIL import Image, ImageDraw, ImageFilter
+
+import anim
+import script
+from anim import A, ACC, DOWN, FLAT, MUTED, UP, WHITE, F, arrow, col
+
+PW, PH = 1080, 1350
+
+
+def _bg():
+    from PIL import ImageChops
+    a, b = (18, 10, 38), (6, 40, 60)
+    small = Image.new("RGB", (36, 45))
+    px = small.load()
+    for y in range(45):
+        for x in range(36):
+            t = max(0.0, min(1.0, 0.7 * (y / 45) + 0.3 * (1 - x / 36)))
+            px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    img = small.resize((PW, PH), Image.BICUBIC)
+    glow = Image.new("RGB", (PW, PH), (0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([520, -320, 1400, 520], fill=(124, 58, 237))
+    gd.ellipse([-420, 900, 560, 1800], fill=(14, 165, 233))
+    glow = glow.filter(ImageFilter.GaussianBlur(200))
+    return ImageChops.add(img, Image.eval(glow, lambda x: int(x * 0.45))).convert("RGBA")
+
+
+def instagram(D, R, out_dir):
+    e = D["indices"]["EGX30"]
+    c = e["change"]
+    base = _bg()
+    ov = Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+
+    def card(box, hl=None):
+        d.rounded_rectangle(box, 26, fill=(255, 255, 255, 23), outline=(255, 255, 255, 51) if not hl else A(hl, 0.9),
+                            width=1 if not hl else 3)
+
+    def pill(x, y, s, size, colr, anchor="l"):
+        w = d.textlength(s, font=F(size, "d")) + size * 1.1
+        h = size * 1.6
+        x0 = x if anchor == "l" else x - w if anchor == "r" else x - w / 2
+        d.rounded_rectangle([x0, y - h / 2, x0 + w, y + h / 2], h / 2, fill=colr)
+        d.text((x0 + w / 2, y), s, font=F(size, "d"), fill=(12, 12, 24), anchor="mm")
+
+    # header
+    d.text((60, 60), "EGX STOCKS TODAY", font=F(52, "x"), fill=WHITE)
+    d.text((60, 128), script.dlabel(D["session_date"], "en").upper(), font=F(28, "b"), fill=ACC)
+    d.text((PW - 60, 76), "DAILY CLOSE", font=F(28, "b"), fill=MUTED, anchor="ra")
+
+    # EGX30 hero
+    card([50, 200, 1030, 520], hl=col(c))
+    d.text((90, 236), "EGX30", font=F(36, "b"), fill=MUTED)
+    d.text((86, 272), R.n(e["close"]), font=F(118, "x"), fill=WHITE)
+    pill(90, 474, f"{arrow(c)} {abs(c):.2f}%", 40, col(c))
+    R.pw(c)
+    d.text((990, 474), f"{'+' if e['change_abs'] > 0 else '−'}{R.n(abs(e['change_abs']))} pts", font=F(40, "b"),
+           fill=col(c), anchor="rm")
+
+    # small stats row
+    b = D["breadth"]
+    stats = []
+    for k in ("EGX70 EWI", "EGX100 EWI"):
+        if k in D["indices"]:
+            v = D["indices"][k]
+            stats.append((k.replace(" EWI", ""), R.n(v["close"]), v["change"]))
+    stats.append(("TRADED", f"EGP {R.bn(D['value_traded'])}bn", None))
+    w = (980 - 20 * (len(stats) - 1)) / len(stats)
+    for i, (lab, val, ch) in enumerate(stats):
+        x = 50 + i * (w + 20)
+        card([x, 545, x + w, 720])
+        d.text((x + 28, 568), lab, font=F(26, "b"), fill=MUTED)
+        d.text((x + 28, 600), val, font=F(44, "x"), fill=WHITE)
+        if ch is not None:
+            d.text((x + 28, 688), f"{arrow(ch)} {R.pw(ch)}%", font=F(26, "d"), fill=col(ch), anchor="lm")
+        else:
+            d.text((x + 28, 688), f"▲{R.n(b['up'])}  ▼{R.n(b['down'])}", font=F(26, "d"), fill=MUTED, anchor="lm")
+
+    # gainers / losers
+    for j, (key, title, colr) in enumerate((("gainers", "TOP GAINERS", UP), ("losers", "TOP LOSERS", DOWN))):
+        x = 50 + j * 500
+        card([x, 742, x + 480, 1072])
+        d.text((x + 28, 764), title, font=F(28, "b"), fill=colr)
+        for i, s in enumerate((D.get(key) or [])[:3]):
+            y = 832 + i * 78
+            d.text((x + 28, y), s["name"], font=F(40, "x"), fill=WHITE, anchor="lm")
+            d.text((x + 452, y), f"{arrow(s['change'])} {R.pw(s['change'])}%", font=F(32, "d"), fill=col(s["change"]), anchor="rm")
+            d.text((x + 28, y + 34), anim.Canvas.fit(_Fit(d), script.sname(s, "en", 3), 20, "r", 400), font=F(20, "r"), fill=MUTED, anchor="lm")
+
+    # EGP + gold
+    fx, cbe, g = D.get("fx") or {}, D.get("cbe") or {}, D.get("gold_local")
+    bottom = []
+    if cbe.get("USD"):
+        bottom.append(("USD / EGP (CBE)", R.n(cbe["USD"]["sell"], 2)))
+    elif fx.get("USDEGP"):
+        bottom.append(("USD / EGP", R.n(fx["USDEGP"]["close"], 2)))
+    if g:
+        bottom.append(("GOLD 21K / gram", f"EGP {R.n(g['k21'])}"))
+    for i, (lab, val) in enumerate(bottom):
+        x = 50 + i * 500
+        card([x, 1094, x + 480, 1228])
+        d.text((x + 28, 1114), lab, font=F(26, "b"), fill=MUTED)
+        d.text((x + 28, 1150), val, font=F(48, "x"), fill=ACC if "GOLD" in lab else WHITE)
+
+    d.text((PW / 2, 1272), "Full daily review on YouTube · @EGXStocksToday", font=F(28, "b"), fill=WHITE, anchor="mm")
+    d.text((PW / 2, 1312), "Data: TradingView · CBE · Egyptian gold sites  ·  Not investment advice", font=F(20, "r"),
+           fill=MUTED, anchor="mm")
+    Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_post.png", quality=95)
+
+    g0 = (D.get("gainers") or [None])[0]
+    l0 = (D.get("losers") or [None])[0]
+    date_en, date_ar = script.dlabel(D["session_date"], "en"), script.dlabel(D["session_date"], "ar")
+    up_en = "rose" if c > 0 else "fell" if c < 0 else "was flat"
+    cap = [f"EGX30 {up_en} {abs(c):.2f}% to {R.n(e['close'])} today ({date_en}).",
+           f"{R.n(b['up'])} stocks up, {R.n(b['down'])} down. Value traded EGP {R.bn(D['value_traded'])}bn."]
+    if g0 and l0:
+        cap.append(f"Top gainer {g0['name']} {R.p(g0['change'])} · Top loser {l0['name']} {R.p(l0['change'])}")
+    cap += ["Full daily review (English + Arabic) on YouTube: @EGXStocksToday", "",
+            f"إيجي إكس 30 {'ارتفع' if c > 0 else 'تراجع' if c < 0 else 'استقر'} {abs(c):.2f}% وقفل عند {R.n(e['close'])} النهارده ({date_ar}).",
+            f"{R.n(b['up'])} سهم طلعوا و{R.n(b['down'])} نزلوا. قيمة التداول {R.bn(D['value_traded'])} مليار جنيه.",
+            "المراجعة الكاملة على يوتيوب: البورصة المصرية اليوم @EGXStocksToday", "",
+            "Data only, not investment advice. | بيانات فقط وليست توصية.", "",
+            "#EGX30 #EgyptStocks #EGX #البورصة_المصرية #البورصة_اليوم #الأسهم_المصرية #stockmarket"]
+    (out_dir / "instagram_caption.txt").write_text("\n".join(cap), encoding="utf-8")
+
+
+class _Fit:
+    """lets post.py reuse Canvas.fit without a full Canvas"""
+
+    def __init__(self, d):
+        self.d = d
+
+    def tl(self, s, size, w="b"):
+        return self.d.textlength(s, font=F(size, w))

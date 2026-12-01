@@ -1,6 +1,6 @@
 requests
 pillow
-edge-tts
+edge-tts>=7.0
 arabic-reshaper
 python-bidi
 imageio-ffmpeg

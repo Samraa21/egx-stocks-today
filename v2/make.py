@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 import anim  # noqa: E402
 import script  # noqa: E402
+import speak  # noqa: E402
 
 FPS = 30
 INTRO = 54          # frames of entrance animation per scene
@@ -82,25 +83,42 @@ def tts(text, lang, path, silent=False):
 
 def tts_many(jobs, silent=False, workers=6):
     """voice many scenes at once (both languages in parallel). jobs = [(text, lang, path)]; returns durations.
-    The free voice service often drops a request; each one retries on its own, so one bad line no longer
-    holds up all the others."""
+    The text is rewritten for the voice first (speak.py: numbers as words, clean names). Word timings are saved
+    as <path>.json, used for the Shorts' burned-in captions. Each line retries on its own."""
     if silent:
         out = []
         for text, lang, path in jobs:
-            secs = max(3.0, len(text.split()) / (2.5 if lang == "en" else 1.9))
+            words = speak.for_voice(text, lang).split()
+            secs = max(3.0, len(words) / (2.5 if lang == "en" else 1.9))
             run([ff(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}",
                  "-c:a", "libmp3lame", str(path)])
+            step = secs / max(1, len(words))
+            Path(path).with_suffix(".json").write_text(json.dumps(
+                [[k * step, step * 0.9, w] for k, w in enumerate(words)], ensure_ascii=False))
             out.append(dur(path))
         return out
     import edge_tts
     sem = asyncio.Semaphore(workers)
 
+    async def once(spoken, lang, path):
+        audio, words = bytearray(), []
+        comm = edge_tts.Communicate(spoken, VOICES[lang], rate=RATE[lang], boundary="WordBoundary")
+        async for ch in comm.stream():
+            if ch["type"] == "audio":
+                audio += ch["data"]
+            elif ch["type"] == "WordBoundary":
+                words.append([ch["offset"] / 1e7, ch["duration"] / 1e7, ch["text"]])
+        return audio, words
+
     async def one(text, lang, path):
+        spoken = speak.for_voice(text, lang)
         async with sem:
             for attempt in range(10):
                 try:
-                    await asyncio.wait_for(edge_tts.Communicate(text, VOICES[lang], rate=RATE[lang]).save(str(path)), 90)
-                    if path.exists() and path.stat().st_size > 1000:
+                    audio, words = await asyncio.wait_for(once(spoken, lang, path), 90)
+                    if len(audio) > 1000:
+                        path.write_bytes(bytes(audio))
+                        path.with_suffix(".json").write_text(json.dumps(words, ensure_ascii=False))
                         return
                 except Exception as e:
                     print(f"[tts] {lang} {path.name} retry {attempt + 1}: {type(e).__name__}", flush=True)
@@ -325,7 +343,13 @@ def thumbnail(D, R, out):
     img.save(out)
 
 
-SHORT_GROUPS = [("EGX30 TODAY", ["hook", "egx30"]), ("TOP GAINERS", ["gainers"]), ("EGP · GOLD · SILVER", ["fx", "gold"])]
+# 4 Shorts per language (Mr Samra, 1 Dec 2026): 65-90 s each, burned-in captions, subscribe line at the end
+SHORT_GROUPS = [("EGX30 TODAY", ["hook", "egx30", "market"]),
+                ("TOP GAINERS & LOSERS", ["gainers", "losers", "why"]),
+                ("WHERE THE MONEY WENT", ["most", "sectors", "market"]),
+                ("EGP · GOLD · WHAT'S NEXT", ["fx", "gold", "watch"])]
+SHORT_MIN, SHORT_MAX = 65.0, 90.0
+FONTS_DIR = ROOT / "fonts"
 
 
 def short_frames(scenes, label, work):
@@ -333,10 +357,12 @@ def short_frames(scenes, label, work):
     import anim_v
     t0 = time.time()
     kinds = [s["kind"] for s in scenes]
+    done = set()
     for title, ks in SHORT_GROUPS:
         for k in ks:
-            if k not in kinds:
+            if k not in kinds or k in done or k not in anim_v.FN:
                 continue
+            done.add(k)
             i = kinds.index(k)
             sc = scenes[i]
             d = work / f"v{i:02d}"
@@ -346,58 +372,147 @@ def short_frames(scenes, label, work):
             for bb in range(sc["_nb"]):
                 for f in range(BEAT):
                     anim_v.draw_v(sc, title, label, 1.0, bb, (f + 1) / BEAT).save(d / f"b{bb:02d}_{f:02d}.jpg", quality=92)
+    cta = {"kind": "cta", "vis": scenes[0]["vis"]}
+    d = work / "vcta"
+    d.mkdir(exist_ok=True)
+    for f in range(INTRO):
+        anim_v.draw_v(cta, "FULL REVIEW ON THE CHANNEL", label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
     print(f"[render] vertical Shorts frames done in {time.time() - t0:.0f}s", flush=True)
 
 
-def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work):
-    """native 9:16 Shorts: own vertical layout, same voice lines as the long video"""
+TASHKEEL = re.compile("[\u064B-\u0652]")
+
+
+def ass_time(s):
+    cs = int(round(s * 100))
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+def ass_escape(w):
+    return w.replace("\\", "").replace("{", "(").replace("}", ")")
+
+
+def captions_ass(pieces, lang, out):
+    """pieces = [(start_in_short, words_json_path)] -> karaoke-style captions, current word in yellow"""
+    rows = []
+    maxw, maxc = (4, 24) if lang == "en" else (3, 20)
+    for t0, wpath in pieces:
+        try:
+            words = json.loads(Path(wpath).read_text())
+        except Exception:
+            continue
+        words = [w for w in words if w[2].strip()]
+        if lang == "en":   # the voice says "E G X" letter by letter; show it as EGX
+            merged = []
+            for w in words:
+                if merged and re.fullmatch(r"[A-Z]", w[2]) and re.fullmatch(r"[A-Z]+", merged[-1][2]):
+                    merged[-1] = [merged[-1][0], w[0] + w[1] - merged[-1][0], merged[-1][2] + w[2]]
+                else:
+                    merged.append(list(w))
+            words = merged
+        chunks, cur = [], []
+        for w in words:
+            if cur and (len(cur) >= maxw or sum(len(x[2]) + 1 for x in cur) + len(w[2]) > maxc
+                        or re.search(r"[.,!?؟،;:]$", cur[-1][2])):
+                chunks.append(cur)
+                cur = []
+            cur.append(w)
+        if cur:
+            chunks.append(cur)
+        for ci, ch in enumerate(chunks):
+            nxt = chunks[ci + 1][0][0] if ci + 1 < len(chunks) else ch[-1][0] + ch[-1][1] + 0.3
+            for wi, w in enumerate(ch):
+                a = t0 + w[0]
+                b = t0 + (ch[wi + 1][0] if wi + 1 < len(ch) else min(nxt, w[0] + w[1] + 0.6))
+                if lang == "en":   # current word in yellow
+                    txt = " ".join(("{\\c&H15CCFA&}" + ass_escape(x[2]) + "{\\c&HFFFFFF&}") if k == wi else ass_escape(x[2])
+                                   for k, x in enumerate(ch))
+                else:              # Arabic: colour tags break right-to-left order, so the whole chunk shows plain
+                    txt = TASHKEEL.sub("", " ".join(ass_escape(x[2]) for x in ch))
+                rows.append(f"Dialogue: 0,{ass_time(a)},{ass_time(max(b, a + 0.05))},Cap,,0,0,0,,{txt}")
+    head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n"
+            "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+            "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: Cap,Tajawal ExtraBold,{78 if lang == 'en' else 84},&H00FFFFFF,&H00FFFFFF,&H00100A12,&H64000000,"
+            "0,0,0,0,100,100,0,0,1,7,3,2,60,60,175,1\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+    out.write_text(head + "\n".join(rows) + "\n", encoding="utf-8")
+
+
+def scene_lines(d, sc, lang, total, durs_i, fdt):
+    """concat lines for one vertical scene: intro, beat highlights in time with the voice, hold"""
+    lines, t = [], 0.0
+    for f in range(INTRO):
+        lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
+        t += fdt
+    last = d / f"i{INTRO - 1:03d}.jpg"
+    for bb, frac in enumerate(beat_fracs(sc[lang])[: sc.get("_nb", 0)]):
+        at = max(t, frac * durs_i - 0.15)
+        if at > t:
+            lines += [f"file '{last}'", f"duration {at - t:.4f}"]
+            t = at
+        for f in range(BEAT):
+            lines += [f"file '{d / f'b{bb:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+            t += fdt
+        last = d / f"b{bb:02d}_{BEAT - 1:02d}.jpg"
+    if total > t:
+        lines += [f"file '{last}'", f"duration {total - t:.4f}"]
+        t = total
+    return lines, last, t
+
+
+def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
+    """native 9:16 Shorts, 65-90 s: own vertical layout, same voice lines as the long video, captions burned in"""
+    import anim_v
     kinds = [s["kind"] for s in scenes]
     made = []
     fdt = 1 / FPS
+    cta_slot = cta_dur + 0.4
     for gi, (title, ks) in enumerate(SHORT_GROUPS, 1):
-        idx = [kinds.index(k) for k in ks if k in kinds]
-        if not idx:
-            continue
-        sel = [idx[0]]
-        for j in idx[1:]:
-            if sum(durs[k] + PAD for k in sel) + durs[j] + PAD <= 59:
+        idx = [kinds.index(k) for k in ks if k in kinds and k in anim_v.FN]
+        sel, tot = [], 0.0
+        for j in idx:
+            if tot + durs[j] + PAD + cta_slot <= SHORT_MAX or not sel:
                 sel.append(j)
-        length = min(59.0, sum(durs[k] + PAD for k in sel))
-        if length < 15:
+                tot += durs[j] + PAD
+        if not sel:
             continue
-        lines, alines = [], []
+        length = min(SHORT_MAX, max(SHORT_MIN if tot + cta_slot >= 40 else 0, tot + cta_slot))
+        lines, alines, pieces, T = [], [], [], 0.0
         for i in sel:
-            sc, d = scenes[i], work / f"v{i:02d}"
-            total, t = durs[i] + PAD, 0.0
-            for f in range(INTRO):
-                lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
-                t += fdt
-            last = d / f"i{INTRO - 1:03d}.jpg"
-            for bb, frac in enumerate(beat_fracs(sc[lang])[: sc["_nb"]]):
-                at = max(t, frac * durs[i] - 0.15)
-                if at > t:
-                    lines += [f"file '{last}'", f"duration {at - t:.4f}"]
-                    t = at
-                for f in range(BEAT):
-                    lines += [f"file '{d / f'b{bb:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
-                    t += fdt
-                last = d / f"b{bb:02d}_{BEAT - 1:02d}.jpg"
-            if total > t:
-                lines += [f"file '{last}'", f"duration {total - t:.4f}"]
-            src = work / f"{lang}_{i:02d}.mp3"
+            lns, last, t = scene_lines(work / f"v{i:02d}", scenes[i], lang, durs[i] + PAD, durs[i], fdt)
+            lines += lns
             wav = work / f"short_{lang}_{i:02d}.wav"
-            run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", "apad", "-t", f"{max(total, t):.4f}",
+            run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_{i:02d}.mp3"), "-af", "apad", "-t", f"{t:.4f}",
                  "-ar", "48000", "-ac", "2", str(wav)])
             alines.append(f"file '{wav}'")
-        lines.append(f"file '{last}'")
+            pieces.append((T, work / f"{lang}_{i:02d}.json"))
+            T += t
+        # closing line + card, held so the Short is at least 65 s (TikTok pays only for videos over a minute)
+        hold = max(cta_slot, length - T)
+        d = work / "vcta"
+        for f in range(INTRO):
+            lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
+        lines += [f"file '{d / f'i{INTRO - 1:03d}.jpg'}'", f"duration {max(0.04, hold - INTRO * fdt):.4f}",
+                  f"file '{d / f'i{INTRO - 1:03d}.jpg'}'"]
+        wav = work / f"short_{lang}_cta_{gi}.wav"
+        run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_cta.mp3"), "-af", "apad", "-t", f"{hold:.4f}",
+             "-ar", "48000", "-ac", "2", str(wav)])
+        alines.append(f"file '{wav}'")
+        pieces.append((T, work / f"{lang}_cta.json"))
+        length = T + hold
         vl = work / f"short_{lang}_{gi}.txt"
         vl.write_text("\n".join(lines))
         al = work / f"short_{lang}_{gi}_a.txt"
         al.write_text("\n".join(alines))
+        ass = work / f"short_{lang}_{gi}.ass"
+        captions_ass(pieces, lang, ass)
         out = out_dir / "shorts" / f"{lang.upper()}_{gi}.mp4"
         out.parent.mkdir(exist_ok=True)
         flt = (f"[0:v]fps={FPS},scale=1112:1978,crop=1080:1920:x='32*t/{length:.2f}':y='58-58*t/{length:.2f}',"
-               f"format=yuv420p[v];[1:a]afade=t=out:st={max(0, length - 0.6):.2f}:d=0.6[a]")
+               f"ass=filename='{ass}':fontsdir='{FONTS_DIR}',format=yuv420p[v];"
+               f"[1:a]afade=t=out:st={max(0, length - 0.6):.2f}:d=0.6[a]")
         run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(vl),
              "-f", "concat", "-safe", "0", "-i", str(al),
              "-filter_complex", flt, "-map", "[v]", "-map", "[a]", "-t", f"{length:.3f}",
@@ -442,10 +557,17 @@ def yt_text(D, R, lang, chaps, total, short_list):
         tags = "البورصة المصرية, البورصة النهاردة, EGX30, الأسهم المصرية, ملخص البورصة, الدولار, سعر الدهب"
     txt = (f"=== LONG VIDEO ({int(total // 60)}:{int(total % 60):02d}) ===\nTITLE:\n{title}\n\nDESCRIPTION:\n"
            + "\n".join(x for x in desc if x is not None) + f"\n\nTAGS:\n{tags}\n\n"
-           "Tick YouTube's 'altered or synthetic content' box (AI voice).\n")
+           "Tick YouTube's 'altered or synthetic content' box (AI voice).\n"
+           "Shorts below are 65-90 s with captions burned in: post the same files to YouTube Shorts, TikTok, "
+           "Instagram Reels and Facebook Reels.\n")
+    names = {"EGX30 TODAY": ("EGX30 today", "إيجي إكس 30 النهارده"),
+             "TOP GAINERS & LOSERS": ("Top gainers & losers", "أكتر الأسهم ارتفاعاً وتراجعاً"),
+             "WHERE THE MONEY WENT": ("Most traded stocks & sectors", "الأكثر تداولاً والقطاعات"),
+             "EGP · GOLD · WHAT'S NEXT": ("Egyptian pound, gold & what's next", "الجنيه والدهب واللي جاي")}
     for p, t, length in short_list:
-        st = f"{t.title()} | EGX30 {R.p(e['change'])} | {date_en} #shorts" if lang == "en" else \
-             f"البورصة المصرية اليوم | {t} | {date_ar} #shorts"
+        ne, na = names.get(t, (t, t))
+        st = f"{ne} | EGX30 {R.p(e['change'])} | {date_en} #shorts" if lang == "en" else \
+             f"{na} | البورصة المصرية اليوم | {date_ar} #shorts"
         txt += f"\n=== SHORT {p.name} ({length:.0f}s) ===\nTITLE:\n{st}\nDESCRIPTION:\n" + \
                ("Full daily review on the channel. Not investment advice. AI voice." if lang == "en"
                 else "المراجعة الكاملة على القناة. ليست توصية. صوت بالذكاء الاصطناعي.") + "\n"
@@ -493,8 +615,10 @@ def main():
         for lang in langs:
             sc[lang] = script.cut(sc[lang])
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
+    jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
     res = tts_many(jobs, silent)
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
+    cta_durs = dict(zip(langs, res[len(langs) * len(scenes):]))
     for lang in langs:
         # too long? drop optional sentences (least important first) and re-voice only the scenes that changed
         for level in "abcde":
@@ -526,7 +650,7 @@ def main():
         video = out / f"review_{lang.upper()}.mp4"
         encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
         make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
-        sh = shorts(scenes, lang, starts, durs, video, D, out, work)
+        sh = shorts(scenes, lang, starts, durs, video, D, out, work, cta_durs[lang])
         chaps = chapters(scenes, starts, lang)
         (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, sh), encoding="utf-8")
         ok = 300 <= total <= MAX_SECS + 15
@@ -537,6 +661,8 @@ def main():
     for lang in langs:  # one at a time: the GitHub runner (2 CPUs, 7 GB) gets killed if both encode together
         report[lang] = build_lang(lang)
     thumbnail(D, R, out / "thumbnail.png")
+    import post
+    post.instagram(D, R, out)
     (out / "report.json").write_text(json.dumps(report, indent=1))
     shutil.rmtree(work, ignore_errors=True)
     e = D["indices"]["EGX30"]

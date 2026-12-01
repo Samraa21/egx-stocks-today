@@ -29,3 +29,16 @@ This folder is also a private GitHub repo. `.github/workflows/daily.yml` runs th
 - **If it fails:** GitHub emails you. Open the run and read the red step.
 - Cost: free (about 5 min of the 2,000 free minutes a month per run).
 - Note: the schedule is in UTC. When Spain moves to summer time (late March) the run happens at 15:05 Barcelona; change `5 13` to `5 12` in daily.yml then.
+
+## Changes 1 Dec 2026 (Mr Samra's review of run #17)
+- Arabic voice always opens with "أهلاً بيكم، النهارده في البورصة المصرية اليوم".
+- Cleaner pronunciation (`v2/speak.py`): Arabic numbers are spoken as Egyptian words (prices as pounds + piasters,
+  billions as "عشرة مليار وتلتمية مليون"), tricky words get vowel marks, English tickers/names are spelled or cleaned.
+  The script still keeps digits so the number checker works; only the voice text is rewritten.
+- "Why did the movers move" only appears when a mover has real same-day news.
+- Sources are said once, in the closing, not after each number.
+- Design: new opening screen (EGX30 + 30-day chart + top gainer/loser + value traded), chapter bar, animated titles,
+  numbers count up from zero, ranked lists.
+- Shorts: 4 English + 4 Arabic, 65–90 s, captions burned in (`shorts/EN_1..4`, `AR_1..4`). Same files for
+  YouTube Shorts, TikTok, Instagram Reels and Facebook Reels.
+- Daily Instagram post: `instagram_post.png` (4:5) + `instagram_caption.txt` (English + Arabic).

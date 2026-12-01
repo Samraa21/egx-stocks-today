@@ -48,8 +48,8 @@ class VCanvas(anim.Canvas):
         d.rounded_rectangle([VW / 2 - w / 2, 250, VW / 2 + w / 2, 330], 40, fill=(255, 255, 255, 30),
                             outline=(255, 255, 255, 70), width=2)
         d.text((VW / 2, 290), title, font=F(44, "x"), fill=WHITE, anchor="mm")
-        d.text((VW / 2, 1790), "Full daily review on the channel", font=F(34, "b"), fill=WHITE, anchor="mm")
-        d.text((VW / 2, 1845), "Data only · Not investment advice · AI voice", font=F(26, "b"), fill=MUTED, anchor="mm")
+        # 1650-1800 is kept clear for the burned-in captions
+        d.text((VW / 2, 1868), "Data only · Not investment advice · AI voice", font=F(26, "b"), fill=MUTED, anchor="mm")
 
 
 def v_hook(C, v, p, beat, bp):
@@ -98,8 +98,8 @@ def v_egx30(C, v, p, beat, bp):
     for i, (lab, val, c) in enumerate(rows):
         e = stag(p, i + 1, 6)
         x = 50 + (i % 2) * 500
-        y = 1110 + (i // 2) * 290
-        C.card([x, y + 30 * (1 - e), x + 480, y + 260 + 30 * (1 - e)], e)
+        y = 1100 + (i // 2) * 265
+        C.card([x, y + 30 * (1 - e), x + 480, y + 245 + 30 * (1 - e)], e)
         C.t((x + 40, y + 40 + 30 * (1 - e)), lab, 30, "b", MUTED, e)
         C.t((x + 40, y + 110 + 30 * (1 - e)), count_str(val, e), 66, "x", c, e)
 
@@ -107,7 +107,7 @@ def v_egx30(C, v, p, beat, bp):
 def v_bars(C, v, p, beat, bp, kind):
     rows = v["bars"]
     n = max(1, len(rows))
-    top, rh = 420, min(250, 1280 / n)
+    top, rh = 420, min(250, 1200 / n)
     mx = max(abs(r[4]) for r in rows) or 1
     for i, (tic, nm, price, chs, raw) in enumerate(rows):
         e = stag(p, i, n + 1)
@@ -126,8 +126,8 @@ def v_bars(C, v, p, beat, bp, kind):
 def v_fx(C, v, p, beat, bp):
     for i, (pair, main, lab, chs, raw, mkt) in enumerate(v["cards"][:2]):
         e = stag(p, i, 3)
-        y = 420 + i * 640
-        C.card([50, y + 40 * (1 - e), 1030, y + 600 + 40 * (1 - e)], e)
+        y = 420 + i * 610
+        C.card([50, y + 40 * (1 - e), 1030, y + 580 + 40 * (1 - e)], e)
         C.t((100, y + 50), pair, 46, "b", MUTED, e)
         C.t((100, y + 130), count_str(main, e), 150, "x", WHITE, e)
         C.t((100, y + 330), lab, 32, "r", MUTED, e)
@@ -145,8 +145,8 @@ def v_gold(C, v, p, beat, bp):
     items += [(f"{name} · USD / ounce", "$" + val, WHITE, s, raw) for name, val, s, raw in v["glob"]]
     for i, it in enumerate(items[:4]):
         e = stag(p, i, 5)
-        y = 420 + i * 320
-        C.card([50, y + 30 * (1 - e), 1030, y + 290 + 30 * (1 - e)], e)
+        y = 420 + i * 300
+        C.card([50, y + 30 * (1 - e), 1030, y + 275 + 30 * (1 - e)], e)
         C.t((100, y + 40), it[0], 34, "b", MUTED, e)
         C.t((100, y + 100), count_str(it[1], e), 96, "x", it[2], e)
         if len(it) > 3:
@@ -154,14 +154,129 @@ def v_gold(C, v, p, beat, bp):
             C.pill(990 - (C.tl(lab, 30, "d") + 33), y + 60, lab, 30, col(it[4]), e, anchor="l")
 
 
-FN = {"hook": v_hook, "egx30": v_egx30, "fx": v_fx, "gold": v_gold}
+def v_market(C, v, p, beat, bp):
+    for i, (name, close, chs, raw) in enumerate(v["cards"]):
+        e = stag(p, i, 6)
+        y = 420 + i * 250
+        C.card([50 + 100 * (1 - e), y, 1030 + 100 * (1 - e), y + 225], e)
+        C.t((90 + 100 * (1 - e), y + 34), name, 34, "b", MUTED, e)
+        C.t((90 + 100 * (1 - e), y + 86), count_str(close, e), 92, "x", WHITE, e)
+        C.pill(990 - (C.tl(pct_label(chs, raw), 36, "d") + 40) + 100 * (1 - e), y + 60, pct_label(chs, raw), 36, col(raw), e, anchor="l")
+    e = stag(p, 4, 6)
+    y = 1180
+    C.card([50, y, 1030, y + 200], e)
+    C.t((90, y + 30), "VALUE TRADED", 30, "b", MUTED, e)
+    C.t((90, y + 80), f"EGP {count_str(v['value'], e)} bn", 80, "x", WHITE, e)
+    if v.get("breadth"):
+        e = stag(p, 5, 6)
+        up, fl, dn = v["breadth"]
+        tot = max(1, up + fl + dn)
+        g = ease((p - 0.5) / 0.5)
+        x0, x1, y = 90, 990, 1440
+        C.card([50, 1400, 1030, 1610], e)
+        wu, wf, wd = [(x1 - x0) * x / tot * g for x in (up, fl, dn)]
+        C.d.rounded_rectangle([x0, y, x1, y + 50], 14, fill=(255, 255, 255, 18))
+        if g > 0:
+            C.d.rectangle([x0, y, x0 + wu, y + 50], fill=A(UP, e))
+            C.d.rectangle([x0 + wu, y, x0 + wu + wf, y + 50], fill=A(FLAT, e))
+            C.d.rectangle([x1 - wd, y, x1, y + 50], fill=A(DOWN, e))
+        ut, ft, dt_ = v["breadth_txt"]
+        C.t((x0, 1550), f"▲ {ut} up", 34, "d", UP, e, "lm")
+        C.t(((x0 + x1) / 2, 1550), f"■ {ft} flat", 34, "d", FLAT, e, "mm")
+        C.t((x1, 1550), f"▼ {dt_} down", 34, "d", DOWN, e, "rm")
+
+
+def v_most(C, v, p, beat, bp):
+    rows = v["bars"]
+    n = max(1, len(rows))
+    top, rh = 420, min(240, 1200 / n)
+    mx = max(r[5] for r in rows) or 1
+    for i, (tic, nm, m, chs, raw, vt) in enumerate(rows):
+        e = stag(p, i, n + 1)
+        y = top + i * rh
+        dx = 120 * (1 - e)
+        C.card([50 + dx, y, 1030 + dx, y + rh - 22], e, hl=ease(bp) if i == beat else 0)
+        C.t((90 + dx, y + 26), tic, 50, "x", WHITE, e)
+        C.t((90 + dx, y + 88), C.fit(nm, 26, "r", 520), 26, "r", MUTED, e)
+        C.t((990 + dx, y + 52), pct_label(chs, raw), 34, "d", col(raw), e, "rm")
+        L = 560 * vt / mx * ease((p - 0.2 - 0.08 * i) / 0.6)
+        by = y + rh - 70
+        C.d.rounded_rectangle([90 + dx, by, 90 + dx + max(L, 2), by + 28], 10, fill=A((56, 189, 248), e))
+        C.t((110 + dx + L, by + 14), f"EGP {m} M", 32, "b", (56, 189, 248), e, "lm")
+
+
+def v_sectors(C, v, p, beat, bp):
+    rows = v["bars"][:10]
+    n = len(rows)
+    rh = min(118, 1180 / max(1, n))
+    mx = max(abs(r[2]) for r in rows) or 1
+    for i, (name, s, raw) in enumerate(rows):
+        e = stag(p, i, n + 1)
+        y = 420 + i * rh
+        C.t((60, y + 26), C.fit(name, 34, "b", 600), 34, "b", WHITE, e, "lm")
+        C.t((1020, y + 26), s, 34, "d", col(raw), e, "rm")
+        L = 960 * abs(raw) / mx * ease((p - 0.15 - 0.04 * i) / 0.6)
+        C.d.rounded_rectangle([60, y + 56, 60 + max(L, 3), y + 80], 10, fill=A(col(raw), e))
+
+
+def v_watch(C, v, p, beat, bp):
+    items = v["items"][:4]
+    if not items:
+        e = stag(p, 0, 2)
+        C.card([50, 600, 1030, 1000], e)
+        for j, ln in enumerate(C.wrap("No scheduled earnings or dividend dates in the next 7 days", 44, "b", 860, 3)):
+            C.t((VW / 2, 720 + j * 64), ln, 44, "b", MUTED, e, "mm")
+        return
+    for i, (sym, kind, date, *rest) in enumerate(items):
+        e = stag(p, i, len(items) + 1)
+        y = 420 + i * 300
+        dx = 100 * (1 - e)
+        C.card([50 + dx, y, 1030 + dx, y + 270], e, hl=ease(bp) if i == beat else 0)
+        C.pill(90 + dx, y + 60, date, 32, ACC, e, anchor="l")
+        C.t((90 + dx, y + 120), sym, 60, "x", WHITE, e)
+        C.t((990 + dx, y + 150), kind.upper(), 32, "b", MUTED, e, "rm")
+        if rest and rest[0]:
+            C.t((90 + dx, y + 210), C.fit(rest[0], 30, "r", 880), 30, "r", MUTED, e)
+
+
+def v_why(C, v, p, beat, bp):
+    items = v["items"][:4]
+    for i, (tic, nm, chs, raw, news) in enumerate(items):
+        e = stag(p, i, len(items) + 1)
+        y = 420 + i * 300
+        C.card([50, y + 30 * (1 - e), 1030, y + 280 + 30 * (1 - e)], e, hl=ease(bp) if i == beat else 0)
+        C.t((90, y + 30), tic, 52, "x", WHITE, e)
+        C.pill(90 + C.tl(tic, 52, "x") + 30, y + 62, pct_label(chs, raw), 30, col(raw), e, anchor="l")
+        txt = news[0] if news else "In today's Arabic-language business news"
+        for j, ln in enumerate(C.wrap(txt, 32, "b", 900, 3)):
+            C.t((90, y + 120 + j * 44), ln, 32, "b", WHITE if news else MUTED, e)
+
+
+def v_cta(C, v, p, beat, bp):
+    ch = v["raw_change"]
+    a = stag(p, 0, 4)
+    C.t((VW / 2, 560 - 30 * (1 - a)), "THE FULL DAILY REVIEW", 58, "x", WHITE, a, "mm")
+    C.t((VW / 2, 640 - 30 * (1 - a)), "IS ON THE CHANNEL", 58, "x", WHITE, a, "mm")
+    b = stag(p, 1, 4)
+    C.card([110, 760, 970, 1060], b)
+    C.t((VW / 2, 840), "EGX30 TODAY", 36, "b", MUTED, b, "mm")
+    C.t((VW / 2, 930), v["close"], 96, "x", WHITE, b, "mm")
+    C.pill(VW / 2, 1020, pct_label(v["change"], ch), 34, col(ch), b)
+    c = stag(p, 2, 4)
+    w = 620 * c
+    C.d.rounded_rectangle([VW / 2 - w / 2, 1180, VW / 2 + w / 2, 1320], 70, fill=A((239, 68, 68), c))
+    C.t((VW / 2, 1250), "SUBSCRIBE", 64, "x", WHITE, c, "mm")
+    d = stag(p, 3, 4)
+    C.t((VW / 2, 1420), "@EGXStocksToday · every trading day", 36, "b", ACC, d, "mm")
+
+
+FN = {"hook": v_hook, "egx30": v_egx30, "market": v_market, "fx": v_fx, "gold": v_gold, "most": v_most,
+      "sectors": v_sectors, "watch": v_watch, "why": v_why, "cta": v_cta,
+      "gainers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "gainers"),
+      "losers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "losers")}
 
 
 def draw_v(scene, title, date_label, p, beat=-1, bp=0.0):
     C = VCanvas(date_label, title)
-    k = scene["kind"]
-    if k in ("gainers", "losers"):
-        v_bars(C, scene["vis"], p, beat, bp, k)
-    else:
-        FN[k](C, scene["vis"], p, beat, bp)
+    FN[scene["kind"]](C, scene["vis"], p, beat, bp)
     return C.frame()

@@ -95,6 +95,8 @@ _REG = None
 
 def sname(s, lang, w=3):
     n = short_name(s, lang, w)
+    if lang == "ar" and re.search(r"[A-Za-z]", n):
+        n = s["name"]          # no Arabic name: the voice spells the ticker in Arabic letters
     if _REG is not None:
         _REG.q(n)
     return n
@@ -130,9 +132,11 @@ def build(D):
     open_en = rnd.choice([f"Welcome to EGX Stocks Today, your daily review of the Egyptian Exchange for {dlabel(date, 'en')}. ",
                           f"This is EGX Stocks Today, and here is how the Egyptian Exchange closed on {dlabel(date, 'en')}. ",
                           f"Hello and welcome to EGX Stocks Today. Let's break down the Egyptian Exchange for {dlabel(date, 'en')}. "])
-    open_ar = rnd.choice([f"أهلاً بيكم في البورصة المصرية اليوم، المراجعة اليومية للبورصة المصرية ليوم {dlabel(date, 'ar')}. ",
-                          f"معاكم البورصة المصرية اليوم، وده ملخص قفلة البورصة ليوم {dlabel(date, 'ar')}. ",
-                          f"أهلاً بيكم، النهاردة {dlabel(date, 'ar')} ويلا نشوف البورصة المصرية عملت إيه. "])
+    # Mr Samra's fixed Arabic greeting (1 Dec 2026): "أهلاً بيكم، النهارده في البورصة المصرية اليوم"
+    open_ar = (f"أهلاً بيكم، النهارده في البورصة المصرية اليوم. "
+               + rnd.choice([f"ودي مراجعة جلسة {dlabel(date, 'ar')}. ",
+                             f"ويلا نشوف البورصة عملت إيه يوم {dlabel(date, 'ar')}. ",
+                             f"ودي قفلة البورصة يوم {dlabel(date, 'ar')}. "]))
     add("hook",
         open_en +
         f"It was a {tone_en} session. The EGX30 {updown(c, True)} {R.pw(c)} percent to close at {R.n(e['close'])} points, "
@@ -142,6 +146,10 @@ def build(D):
         f"{updown(c, False)} بنسبة {R.pw(c)} في المية وقفل عند {R.n(e['close'])} نقطة، "
         f"و{R.n(b['up'])} سهم ارتفعوا قصاد {R.n(b['down'])} سهم تراجعوا. يلا نشوف كل اللي حرك السوق النهاردة.",
         "hook", close=R.n(e["close"]), change=R.p(c), pts=R.n(abs(e["change_abs"])), raw_change=c,
+        hist=[(h["date"], h["close"]) for h in (D.get("egx30_history") or [])],
+        top_g=("TOP GAINER", D["gainers"][0]["name"], R.p(D["gainers"][0]["change"]), D["gainers"][0]["change"]) if D.get("gainers") else None,
+        top_l=("TOP LOSER", D["losers"][0]["name"], R.p(D["losers"][0]["change"]), D["losers"][0]["change"]) if D.get("losers") else None,
+        value=R.bn(D["value_traded"]),
         headline=f"{'GREEN' if c > 0 else 'RED' if c < 0 else 'FLAT'} SESSION · {R.n(b['up'])} UP · {R.n(b['down'])} DOWN",
         breadth=(b["up"], b["flat"], b["down"]), breadth_txt=(R.n(b["up"]), R.n(b["flat"]), R.n(b["down"])))
 
@@ -200,12 +208,12 @@ def build(D):
         top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
                + opt("a", "Headlines show what was in the news, not proof of what caused the move. "))
-        en4 += " ".join((opt("c", f" ¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}.") if i >= 2 else
-                         f"¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}.") for i, h in enumerate(top_en))
+        en4 += " ".join((opt("c", f" ¦{R.q(h['title'])}.") if i >= 2 else f"¦{R.q(h['title'])}.")
+                        for i, h in enumerate(top_en))
         ar4 = ("إيه اللي حرك السوق المصري النهاردة؟ دي أهم العناوين الخاصة بمصر في آخر 24 ساعة. "
                + opt("a", "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. "))
-        ar4 += " ".join((opt("c", f" ¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}.") if i >= 2 else
-                         f"¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}.") for i, h in enumerate(top_ar))
+        ar4 += " ".join((opt("c", f" ¦{R.q(h['title'])}.") if i >= 2 else f"¦{R.q(h['title'])}.")
+                        for i, h in enumerate(top_ar))
         R.raw("24")
         add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en])
 
@@ -227,20 +235,21 @@ def build(D):
 
     # 7 Why (only real headlines)
     mn = D.get("movers_news") or {}
-    picks = (D.get("gainers") or [])[:2] + (D.get("losers") or [])[:2]
+    picks = [s for s in (D.get("gainers") or [])[:3] + (D.get("losers") or [])[:3]
+             if (mn.get(s["name"]) or {}).get("en") or (mn.get(s["name"]) or {}).get("ar")][:4]
     if picks:
-        en7, ar7, items = ["Why did the biggest movers move?"], ["طب ليه الأسهم دي اتحركت؟"], []
+        en7, ar7, items = ["Some of today's biggest movers were in the news."], ["وفيه أسهم من اللي اتحركت جامد كانت في الأخبار النهاردة."], []
         for s in picks:
             h = (mn.get(s["name"]) or {})
             he, ha = h.get("en"), h.get("ar")
             if he:
-                en7.append(f"¦For {sname(s, 'en')}, today's news: {R.q(he['title'])}, from {R.q(he['source'])}.")
+                en7.append(f"¦{sname(s, 'en')}: {R.q(he['title'])}.")
             else:
-                en7.append(opt("e", f"¦For {sname(s, 'en')}, we found no company news today."))
+                en7.append(f"¦{sname(s, 'en')} was in today's Arabic-language business news.")
             if ha:
-                ar7.append(f"¦بالنسبة لـ{sname(s, 'ar')}، من أخبار النهاردة: {R.q(ha['title'])}، من {R.q(ha['source'])}.")
+                ar7.append(f"¦{sname(s, 'ar')}: {R.q(ha['title'])}.")
             else:
-                ar7.append(opt("e", f"¦بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة."))
+                ar7.append(f"¦{sname(s, 'ar')} كان في أخبار البيزنس الإنجليزي النهاردة.")
             items.append((s["name"], sname(s, "en", 3), R.p(s["change"]), s["change"],
                           (he["title"], he["source"]) if he else None))
         add("why", " ".join(en7), " ".join(ar7), "movers", items=items)
@@ -278,10 +287,11 @@ def build(D):
     hm = D.get("heatmap") or []
     if hm:
         big = sorted(hm[:10], key=lambda x: -abs(x["change"]))[:2]
+        known = {s["name"]: s for k in ("gainers", "losers", "most_traded") for s in (D.get(k) or [])}
         en10 = ("Here is the whole market at a glance: the forty largest companies, sized by market value and coloured by today's move. "
-                + opt("a", " ".join(f"Among the giants, {R.q(x['name'])} moved {R.p(x['change'])}." for x in big)))
+                + opt("a", " ".join(f"Among the giants, {sname(known[x['name']], 'en') if x['name'] in known else R.q(x['name'])} moved {R.p(x['change'])}." for x in big)))
         ar10 = ("ودي خريطة السوق كله في نظرة واحدة: أكبر أربعين شركة، الحجم حسب القيمة السوقية واللون حسب حركة النهاردة. "
-                + opt("a", " ".join(f"ومن الشركات الكبيرة، {R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big)))
+                + opt("a", " ".join(f"ومن الشركات الكبيرة، {sname(known[x['name']], 'ar') if x['name'] in known else R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big)))
         en10 = en10.replace("+", "plus ").replace("−", "minus ").replace("%", " percent")
         add("heatmap", en10, ar10, "liquidity", cells=[(x["name"], x["cap"], R.p(x["change"]), x["change"]) for x in hm])
 
@@ -313,16 +323,16 @@ def build(D):
     if g or mt:
         en12, ar12 = ["And gold and silver."], ["ونختم الأسعار بالدهب والفضة."]
         if g:
-            en12.append(f"In Egypt, 21 karat gold is at {R.n(g['k21'])} pounds per gram and 24 karat at {R.n(g['k24'])}, according to {R.q(g['source'])}.")
-            ar12.append(f"في مصر، جرام الدهب عيار 21 بـ{R.n(g['k21'])} جنيه، وعيار 24 بـ{R.n(g['k24'])} جنيه، حسب موقع {R.q(g['source'])}.")
+            en12.append(f"In Egypt, 21 karat gold is at {R.n(g['k21'])} pounds per gram and 24 karat at {R.n(g['k24'])}.")
+            ar12.append(f"في مصر، جرام الدهب عيار 21 بـ{R.n(g['k21'])} جنيه، وعيار 24 بـ{R.n(g['k24'])} جنيه.")
             if g.get("silver999"):
-                en12.append(f"Pure silver is about {R.n(g['silver999'], 2)} pounds per gram, according to {g['silver_source']}.")
-                ar12.append(f"والفضة النقية حوالي {R.n(g['silver999'], 2)} جنيه للجرام، حسب {g['silver_source']}.")
+                en12.append(f"Pure silver is about {R.n(g['silver999'], 2)} pounds per gram.")
+                ar12.append(f"والفضة النقية حوالي {R.n(g['silver999'], 2)} جنيه للجرام.")
         for k, lab_en, lab_ar in (("gold", "gold", "الدهب"), ("silver", "silver", "الفضة")):
             m = mt.get(k)
             if m:
-                en12.append(f"Globally, {lab_en} is at {R.n(m['close'], 2)} dollars an ounce, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent.")
-                ar12.append(f"وعالمياً، أونصة {lab_ar} بـ{R.n(m['close'], 2)} دولار، {'طالعة' if m['change'] > 0 else 'نازلة'} {R.pw(m['change'])} في المية.")
+                en12.append(f"{'Globally, ' if k == 'gold' else 'And '}{lab_en} is at {R.n(m['close'], 2)} dollars an ounce, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent.")
+                ar12.append(f"{'وعالمياً، ' if k == 'gold' else 'و'}أونصة {lab_ar} بـ{R.n(m['close'], 2)} دولار، {'طالعة' if m['change'] > 0 else 'نازلة'} {R.pw(m['change'])} في المية.")
         add("gold", " ".join(en12), " ".join(ar12), "gold",
             local=(R.n(g["k21"]), R.n(g["k24"]), R.n(g["silver999"], 2) if g.get("silver999") else None, g["source"]) if g else None,
             glob=[(k.upper(), R.n(v["close"], 2), R.p(v["change"]), v["change"]) for k, v in mt.items()])
@@ -346,14 +356,22 @@ def build(D):
     # 14 Outro
     add("outro",
         rnd.choice(["That's the Egyptian market for today. ", "And that wraps up today's session. ", "That's all for today's EGX review. "]) +
-        "Remember, this video shows data only and is not investment advice, and the voice is AI generated. "
+        "All the numbers in this video come from TradingView, the Central Bank of Egypt and Egyptian gold price sites, "
+        "and the headlines from Google News. This video shows data only and is not investment advice, and the voice is AI generated. "
         + rnd.choice(["Subscribe to EGX Stocks Today so you get the review after every trading session.",
                       "Subscribe so you don't miss tomorrow's review, and check out the next video on screen.",
                       "If this helped, subscribe, and watch the next review on screen now."]),
         rnd.choice(["ده كان ملخص البورصة المصرية النهاردة. ", "وكده خلصنا جلسة النهاردة. ", "ده كل اللي حصل في البورصة النهاردة. "]) +
-        "خلي بالك، الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
+        "كل الأرقام في الفيديو ده من تريدنج فيو والبنك المركزي المصري ومواقع أسعار الدهب في مصر، والأخبار من جوجل نيوز. "
+        "الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
         + rnd.choice(["اشترك في قناة البورصة المصرية اليوم عشان توصلك المراجعة بعد كل جلسة.",
                       "اشترك عشان ماتفوتكش مراجعة بكرة، وشوف الفيديو اللي على الشاشة.",
                       "لو الفيديو فادك اشترك، وشوف المراجعة اللي جاية على الشاشة."]),
         "outro", close=R.n(e["close"]), change=R.p(c), raw_change=c)
     return sc, R
+
+
+SHORT_CTA = {
+    "en": "That's the short version. The full daily review is on the channel, so subscribe to EGX Stocks Today.",
+    "ar": "ده الملخص السريع، والمراجعة الكاملة على القناة، فاشترك في البورصة المصرية اليوم.",
+}
