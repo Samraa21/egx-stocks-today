@@ -176,6 +176,19 @@ def build(cfg, state_dir: Path, force=False):
     now = now_cairo()
     if now.weekday() in (4, 5) and not force:
         raise NoNewSession(f"{now:%A} is not an EGX trading day.")
+    sf = state_dir / "last_snapshot.json"
+    if sf.exists() and not force and now.hour >= 10:
+        if json.loads(sf.read_text()).get("date") == now.strftime("%Y-%m-%d"):
+            raise NoNewSession("Today's video was already made (backup run).")
+    # EGX closes 14:30 Cairo; closing-auction prices settle a few minutes later. An early start waits here,
+    # so GitHub can start the job early (it is often 30-70 min late) without reading pre-close prices.
+    ready = now.replace(hour=14, minute=42, second=0, microsecond=0)
+    if not force and now < ready and now.hour >= 10:
+        wait = (ready - now).total_seconds()
+        print(f"[collect] waiting {wait / 60:.0f} min for the final close (14:42 Cairo)", flush=True)
+        import time
+        time.sleep(wait)
+        now = now_cairo()
     t = now.strftime("%Y-%m-%d %H:%M Cairo")
 
     idx = indices()
@@ -187,7 +200,6 @@ def build(cfg, state_dir: Path, force=False):
         s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
 
     fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
-    sf = state_dir / "last_snapshot.json"
     if sf.exists() and not force:
         if json.loads(sf.read_text()).get("fingerprint") == fp:
             raise NoNewSession("Data unchanged since the last run (holiday / no session).")

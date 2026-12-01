@@ -28,6 +28,7 @@ BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
 VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
 RATE = {"en": "+4%", "ar": "+20%"}
+RETUNED = set()
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
@@ -74,24 +75,41 @@ def beat_fracs(t):
 
 
 def tts(text, lang, path, silent=False):
+    """single scene, blocking (used for tests)"""
+    return tts_many([(text, lang, path)], silent)[0]
+
+
+def tts_many(jobs, silent=False, workers=6):
+    """voice many scenes at once (both languages in parallel). jobs = [(text, lang, path)]; returns durations.
+    The free voice service often drops a request; each one retries on its own, so one bad line no longer
+    holds up all the others."""
     if silent:
-        secs = max(3.0, len(text.split()) / (2.5 if lang == "en" else 1.9))
-        run([ff(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}",
-             "-c:a", "libmp3lame", str(path)])
-        return dur(path)
+        out = []
+        for text, lang, path in jobs:
+            secs = max(3.0, len(text.split()) / (2.5 if lang == "en" else 1.9))
+            run([ff(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}",
+                 "-c:a", "libmp3lame", str(path)])
+            out.append(dur(path))
+        return out
     import edge_tts
+    sem = asyncio.Semaphore(workers)
+
+    async def one(text, lang, path):
+        async with sem:
+            for attempt in range(10):
+                try:
+                    await asyncio.wait_for(edge_tts.Communicate(text, VOICES[lang], rate=RATE[lang]).save(str(path)), 90)
+                    if path.exists() and path.stat().st_size > 1000:
+                        return
+                except Exception as e:
+                    print(f"[tts] {lang} {path.name} retry {attempt + 1}: {type(e).__name__}", flush=True)
+                await asyncio.sleep(1.5 + attempt)
+            raise RuntimeError(f"TTS failed for {lang} {path.name}")
 
     async def go():
-        await edge_tts.Communicate(text, VOICES[lang], rate=RATE[lang]).save(str(path))
-    for attempt in range(5):
-        try:
-            asyncio.run(go())
-            if path.exists() and path.stat().st_size > 1000:
-                return dur(path)
-        except Exception as e:
-            print(f"[tts] retry {attempt + 1}: {e!r}")
-        time.sleep(3 * (attempt + 1))
-    raise RuntimeError(f"TTS failed for {lang}")
+        await asyncio.gather(*(one(*j) for j in jobs))
+    asyncio.run(go())
+    return [dur(j[2]) for j in jobs]
 
 
 def render_frames(scenes, label, work):
@@ -349,17 +367,35 @@ def main():
     tick.save(tick_p)
 
     report = {}
-    for lang in ("en", "ar"):
-        t0 = time.time()
-        durs = [tts(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3", silent) for i, s in enumerate(scenes)]
-        est = sum(d + PAD for d in durs) + len(scenes) * INTRO / FPS * 0
-        if not silent and not (300 <= est <= 415):
-            # keep the review inside 5-7 min by adjusting speaking speed (content stays the same)
-            base = int(RATE[lang].strip("%+"))
-            new = max(-10, min(25, round(base + (est / 395 - 1) * 100)))
-            print(f"[{lang}] {est:.0f}s outside 5-7 min, re-voicing at {new:+d}%")
-            RATE[lang] = f"{new:+d}%"
-            durs = [tts(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for i, s in enumerate(scenes)]
+    langs = ("en", "ar")
+    t0 = time.time()
+    durs_all = {}
+    for _ in range(2):
+        todo = [lang for lang in langs if lang not in durs_all]
+        jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in todo for i, s in enumerate(scenes)]
+        res = tts_many(jobs, silent)
+        for k, lang in enumerate(todo):
+            durs = res[k * len(scenes):(k + 1) * len(scenes)]
+            est = sum(d + PAD for d in durs)
+            if silent or 300 <= est <= 415 or lang in RETUNED:
+                durs_all[lang] = durs
+            else:
+                # keep the review inside 5-7 min by adjusting speaking speed (content stays the same)
+                base = int(RATE[lang].strip("%+"))
+                new = max(-10, min(25, round(base + (est / 395 - 1) * 100)))
+                print(f"[{lang}] {est:.0f}s outside 5-7 min, re-voicing at {new:+d}%", flush=True)
+                RATE[lang] = f"{new:+d}%"
+                RETUNED.add(lang)
+        if len(durs_all) == len(langs):
+            break
+    for lang in langs:  # second pass already retuned; accept whatever it gave
+        if lang not in durs_all:
+            durs_all[lang] = [dur(work / f"{lang}_{i:02d}.mp3") for i in range(len(scenes))]
+    print(f"[tts] all voice lines done in {time.time() - t0:.0f}s", flush=True)
+
+    def build_lang(lang):
+        t1 = time.time()
+        durs = durs_all[lang]
         lst, total, starts = timeline(scenes, lang, work, durs)
         audio = build_audio(lang, work, durs)
         video = out / f"review_{lang.upper()}.mp4"
@@ -369,9 +405,14 @@ def main():
         chaps = chapters(scenes, starts, lang)
         (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, sh), encoding="utf-8")
         ok = 300 <= total <= 420
-        report[lang] = {"seconds": round(total, 1), "in_5_to_7_min": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
         print(f"[{lang}] review {total / 60:.2f} min ({'OK' if ok else 'OUTSIDE 5-7 min'}), "
-              f"{len(sh)} shorts, {time.time() - t0:.0f}s")
+              f"{len(sh)} shorts, encoded in {time.time() - t1:.0f}s", flush=True)
+        return {"seconds": round(total, 1), "in_5_to_7_min": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(2) as ex:  # English and Arabic encode at the same time
+        for lang, r in zip(langs, ex.map(build_lang, langs)):
+            report[lang] = r
     thumbnail(D, R, out / "thumbnail.png")
     (out / "report.json").write_text(json.dumps(report, indent=1))
     shutil.rmtree(work, ignore_errors=True)
