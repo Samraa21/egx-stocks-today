@@ -272,7 +272,7 @@ def build(cfg, state_dir: Path, force=False):
         "market_cap": mcap, "market_cap_change": mcap - mcap_prev,
         "gainers": gainers, "losers": losers, "most_traded": most,
         "sectors": sectors, "heatmap": [{"name": s["name"], "cap": s["market_cap_basic"], "change": s["change"]} for s in heat],
-        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + st[5:15]],
+        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + [x for x in st[5:20] if x in traded][:10]],
         "fx": _safe(fx), "cbe": _safe(cbe_rates), "metals": _safe(metals_global), "gold_local": _safe(gold_local),
         "news_en": _safe(news, "en") or [], "news_ar": _safe(news, "ar") or [],
         "movers_news": movers_news, "upcoming": upcoming[:6],
