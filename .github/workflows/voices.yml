@@ -1,6 +1,9 @@
 name: Voice samples
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        default: voice_samples
 permissions:
   contents: write
 jobs:
@@ -14,7 +17,7 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -q "edge-tts>=7.0"
-      - run: python -u tools/voice_samples.py
+      - run: python -u tools/${{ inputs.script }}.py
       - name: Push samples to the voice-samples branch
         run: |
           git config user.name "egx-bot"; git config user.email "egx-bot@users.noreply.github.com"
