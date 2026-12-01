@@ -70,6 +70,19 @@ def check_numbers(texts, reg):
     return bad
 
 
+def opt(level, text):
+    """optional words: dropped (lowest level first) when a voice track runs over 6:30"""
+    return f"⟦{level}{text}⟧" if level else text
+
+
+OPT_RE = re.compile(r"⟦([a-e])(.*?)⟧", re.S)
+
+
+def cut(text, level=""):
+    """resolve optional spans: drop those with priority <= level ('' keeps all)"""
+    return OPT_RE.sub(lambda m: "" if level and m.group(1) <= level else m.group(2), text)
+
+
 def dlabel(iso, lang):
     d = dt.date.fromisoformat(iso)
     if lang == "en":
@@ -135,13 +148,13 @@ def build(D):
     if perf:
         lab_en = {"Perf.W": "over the past week", "Perf.1M": "over the past month", "Perf.YTD": "since the start of the year"}
         lab_ar = {"Perf.W": "على مدار الأسبوع", "Perf.1M": "على مدار الشهر", "Perf.YTD": "من أول السنة"}
-        en2 += " For context, the index is " + ", ".join(
-            f"{'up' if v > 0 else 'down'} {R.pw(v)} percent {lab_en[k]}" for k, v in perf) + "."
-        ar2 += " وللمقارنة، المؤشر " + "، و".join(
-            f"{'طالع' if v > 0 else 'نازل'} {R.pw(v)} في المية {lab_ar[k]}" for k, v in perf) + "."
+        en2 += opt("b", " For context, the index is " + ", ".join(
+            f"{'up' if v > 0 else 'down'} {R.pw(v)} percent {lab_en[k]}" for k, v in perf) + ".")
+        ar2 += opt("b", " وللمقارنة، المؤشر " + "، و".join(
+            f"{'طالع' if v > 0 else 'نازل'} {R.pw(v)} في المية {lab_ar[k]}" for k, v in perf) + ".")
     if e.get("price_52_week_high"):
-        en2 += f" Its 52-week high is {R.n(e['price_52_week_high'])} points."
-        ar2 += f" وأعلى مستوى ليه في 52 أسبوع هو {R.n(e['price_52_week_high'])} نقطة."
+        en2 += opt("a", f" Its 52-week high is {R.n(e['price_52_week_high'])} points.")
+        ar2 += opt("a", f" وأعلى مستوى ليه في 52 أسبوع هو {R.n(e['price_52_week_high'])} نقطة.")
     R.raw("52")
     add("egx30", en2, ar2, "overview",
         hist=[(h["date"], h["close"]) for h in hist], open=R.n(e["open"]), high=R.n(e["high"]), low=R.n(e["low"]),
@@ -162,10 +175,10 @@ def build(D):
             f"وإجمالي قيمة التداول على الأسهم حوالي {R.bn(D['value_traded'])} مليار جنيه.")
     if D.get("market_cap"):
         mc, mcc = D["market_cap"], D["market_cap_change"]
-        en3 += (f" The total market value of listed stocks is around {R.tn(mc)} trillion pounds, "
-                f"{'gaining' if mcc > 0 else 'losing'} about {R.bn(abs(mcc))} billion today.")
-        ar3 += (f" والقيمة السوقية للأسهم المقيدة حوالي {R.tn(mc)} تريليون جنيه، "
-                f"{'كسبت' if mcc > 0 else 'خسرت'} النهاردة حوالي {R.bn(abs(mcc))} مليار.")
+        en3 += opt("b", f" The total market value of listed stocks is around {R.tn(mc)} trillion pounds, "
+                        f"{'gaining' if mcc > 0 else 'losing'} about {R.bn(abs(mcc))} billion today.")
+        ar3 += opt("b", f" والقيمة السوقية للأسهم المقيدة حوالي {R.tn(mc)} تريليون جنيه، "
+                        f"{'كسبت' if mcc > 0 else 'خسرت'} النهاردة حوالي {R.bn(abs(mcc))} مليار.")
     add("market", en3, ar3, "overview",
         cards=[(k, R.n(v["close"]), R.p(v["change"]), v["change"]) for k, v in [("EGX30", e)] + others],
         breadth=(b["up"], b["flat"], b["down"]), breadth_txt=(R.n(b["up"]), R.n(b["flat"]), R.n(b["down"])),
@@ -177,11 +190,13 @@ def build(D):
     if ne or na:
         top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
-               "Headlines show what was in the news, not proof of what caused the move. ")
-        en4 += " ".join(f"¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}." for h in top_en)
-        ar4 = ("إيه اللي حرك السوق المصري النهاردة؟ دي أهم العناوين الخاصة بمصر في آخر 24 ساعة، "
-               "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. ")
-        ar4 += " ".join(f"¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}." for h in top_ar)
+               + opt("a", "Headlines show what was in the news, not proof of what caused the move. "))
+        en4 += " ".join((opt("c", f" ¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}.") if i >= 2 else
+                         f"¦{R.q(h['source']) or 'One outlet'} reported: {R.q(h['title'])}.") for i, h in enumerate(top_en))
+        ar4 = ("إيه اللي حرك السوق المصري النهاردة؟ دي أهم العناوين الخاصة بمصر في آخر 24 ساعة. "
+               + opt("a", "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. "))
+        ar4 += " ".join((opt("c", f" ¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}.") if i >= 2 else
+                         f"¦{R.q(h['source']) or 'أحد المواقع'} نشر: {R.q(h['title'])}.") for i, h in enumerate(top_ar))
         R.raw("24")
         add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en])
 
@@ -193,11 +208,11 @@ def build(D):
             continue
         lim = R.n(D["min_value_traded"] / 1e6)
         en5 = (f"Here are today's {title_en}, counting only stocks with at least {lim} million pounds traded. "
-               + " ".join(f"¦{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds."
-                          for s in L))
+               + " ".join(opt("d" if i >= 3 else "", f"¦{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds.")
+                          for i, s in enumerate(L)))
         ar5 = (f"ودي {title_ar} النهاردة، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل. "
-               + " ".join(f"¦{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه."
-                          for s in L))
+               + " ".join(opt("d" if i >= 3 else "", f"¦{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه.")
+                          for i, s in enumerate(L)))
         add(vkind, en5, ar5, "movers",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["close"], 2), R.p(s["change"]), s["change"]) for s in L])
 
@@ -212,11 +227,11 @@ def build(D):
             if he:
                 en7.append(f"¦For {sname(s, 'en')}, today's news: {R.q(he['title'])}, from {R.q(he['source'])}.")
             else:
-                en7.append(f"¦For {sname(s, 'en')}, we found no company news today.")
+                en7.append(opt("e", f"¦For {sname(s, 'en')}, we found no company news today."))
             if ha:
                 ar7.append(f"¦بالنسبة لـ{sname(s, 'ar')}، من أخبار النهاردة: {R.q(ha['title'])}، من {R.q(ha['source'])}.")
             else:
-                ar7.append(f"¦بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة.")
+                ar7.append(opt("e", f"¦بالنسبة لـ{sname(s, 'ar')}، مالقيناش أخبار للشركة النهاردة."))
             items.append((s["name"], sname(s, "en", 3), R.p(s["change"]), s["change"],
                           (he["title"], he["source"]) if he else None))
         add("why", " ".join(en7), " ".join(ar7), "movers", items=items)
@@ -224,12 +239,14 @@ def build(D):
     # 8 Most traded
     M = D.get("most_traded") or []
     if M:
-        en8 = ("Where was the money? The most traded stocks by value were " + "; ".join(
-            f"¦{sname(s, 'en')} with {R.n(s['Value.Traded'] / 1e6)} million pounds, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent"
-            for s in M) + ".")
-        ar8 = ("الفلوس راحت فين؟ أكتر الأسهم تداولاً بالقيمة كانت " + "، و".join(
-            f"¦{sname(s, 'ar')} بـ{R.n(s['Value.Traded'] / 1e6)} مليون جنيه و{'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية"
-            for s in M) + ".")
+        en8 = ("Where was the money? The most traded stocks by value were " + "".join(
+            opt("c" if i >= 3 else "", ("; " if i else "") +
+                f"¦{sname(s, 'en')} with {R.n(s['Value.Traded'] / 1e6)} million pounds, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent")
+            for i, s in enumerate(M)) + ".")
+        ar8 = ("الفلوس راحت فين؟ أكتر الأسهم تداولاً بالقيمة كانت " + "".join(
+            opt("c" if i >= 3 else "", ("، و" if i else "") +
+                f"¦{sname(s, 'ar')} بـ{R.n(s['Value.Traded'] / 1e6)} مليون جنيه و{'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية")
+            for i, s in enumerate(M)) + ".")
         add("most", en8, ar8, "liquidity",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["Value.Traded"] / 1e6), R.p(s["change"]), s["change"], s["Value.Traded"]) for s in M])
 
@@ -253,9 +270,9 @@ def build(D):
     if hm:
         big = sorted(hm[:10], key=lambda x: -abs(x["change"]))[:2]
         en10 = ("Here is the whole market at a glance: the forty largest companies, sized by market value and coloured by today's move. "
-                + " ".join(f"Among the giants, {R.q(x['name'])} moved {R.p(x['change'])}." for x in big))
+                + opt("a", " ".join(f"Among the giants, {R.q(x['name'])} moved {R.p(x['change'])}." for x in big)))
         ar10 = ("ودي خريطة السوق كله في نظرة واحدة: أكبر أربعين شركة، الحجم حسب القيمة السوقية واللون حسب حركة النهاردة. "
-                + " ".join(f"ومن الشركات الكبيرة، {R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big))
+                + opt("a", " ".join(f"ومن الشركات الكبيرة، {R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big)))
         en10 = en10.replace("+", "plus ").replace("−", "minus ").replace("%", " percent")
         add("heatmap", en10, ar10, "liquidity", cells=[(x["name"], x["cap"], R.p(x["change"]), x["change"]) for x in hm])
 

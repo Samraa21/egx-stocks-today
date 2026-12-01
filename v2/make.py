@@ -27,8 +27,8 @@ INTRO = 54          # frames of entrance animation per scene
 BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
 VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
-RATE = {"en": "+4%", "ar": "+20%"}
-RETUNED = set()
+RATE = {"en": "+4%", "ar": "+5%"}   # calm voices; length is kept under 6:30 by cutting words, not speeding up
+MAX_SECS = 390      # 6:30 per review video
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
@@ -60,11 +60,12 @@ def dur(path):
 
 
 def clean(t):
-    return t.replace("¦", "")
+    return script.cut(t).replace("¦", "")
 
 
 def beat_fracs(t):
     """position of each ¦ marker as a fraction of the cleaned text"""
+    t = script.cut(t)
     out, n = [], 0
     L = len(clean(t)) or 1
     for i, ch in enumerate(t):
@@ -356,9 +357,6 @@ def main():
     if bad:
         raise RuntimeError(f"Number check FAILED, nothing rendered: {bad[:5]}")
     print(f"[check] all numbers in both scripts trace to data.json ({len(scenes)} scenes)")
-    for lang in ("en", "ar"):
-        (out / f"script_{lang.upper()}.md").write_text(
-            "\n\n".join(f"## {s['kind']}\n{clean(s[lang])}" for s in scenes), encoding="utf-8")
 
     label = script.dlabel(D["session_date"], "en")
     render_frames(scenes, label, work)
@@ -369,29 +367,35 @@ def main():
     report = {}
     langs = ("en", "ar")
     t0 = time.time()
-    durs_all = {}
-    for _ in range(2):
-        todo = [lang for lang in langs if lang not in durs_all]
-        jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in todo for i, s in enumerate(scenes)]
-        res = tts_many(jobs, silent)
-        for k, lang in enumerate(todo):
-            durs = res[k * len(scenes):(k + 1) * len(scenes)]
-            est = sum(d + PAD for d in durs)
-            if silent or 300 <= est <= 415 or lang in RETUNED:
-                durs_all[lang] = durs
-            else:
-                # keep the review inside 5-7 min by adjusting speaking speed (content stays the same)
-                base = int(RATE[lang].strip("%+"))
-                new = max(-10, min(25, round(base + (est / 395 - 1) * 100)))
-                print(f"[{lang}] {est:.0f}s outside 5-7 min, re-voicing at {new:+d}%", flush=True)
-                RATE[lang] = f"{new:+d}%"
-                RETUNED.add(lang)
-        if len(durs_all) == len(langs):
-            break
-    for lang in langs:  # second pass already retuned; accept whatever it gave
-        if lang not in durs_all:
-            durs_all[lang] = [dur(work / f"{lang}_{i:02d}.mp3") for i in range(len(scenes))]
+    for sc in scenes:
+        sc["_full"] = {lang: sc[lang] for lang in langs}
+        for lang in langs:
+            sc[lang] = script.cut(sc[lang])
+    jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
+    res = tts_many(jobs, silent)
+    durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
+    for lang in langs:
+        # too long? drop optional sentences (least important first) and re-voice only the scenes that changed
+        for level in "abcde":
+            total = sum(d + PAD for d in durs_all[lang]) 
+            if total <= MAX_SECS:
+                break
+            changed = []
+            for i, sc in enumerate(scenes):
+                new = script.cut(sc["_full"][lang], level)
+                if new != sc[lang]:
+                    sc[lang] = new
+                    changed.append(i)
+            if changed:
+                print(f"[{lang}] {total:.0f}s is over 6:30, cutting optional lines (level {level}) in {len(changed)} scenes", flush=True)
+                nd = tts_many([(clean(scenes[i][lang]), lang, work / f"{lang}_{i:02d}.mp3") for i in changed], silent)
+                for i, d in zip(changed, nd):
+                    durs_all[lang][i] = d
+        print(f"[{lang}] voice length {sum(d + PAD for d in durs_all[lang]):.0f}s", flush=True)
     print(f"[tts] all voice lines done in {time.time() - t0:.0f}s", flush=True)
+    for lang in ("en", "ar"):
+        (out / f"script_{lang.upper()}.md").write_text(
+            "\n\n".join(f"## {s['kind']}\n{clean(s[lang])}" for s in scenes), encoding="utf-8")
 
     def build_lang(lang):
         t1 = time.time()
@@ -404,10 +408,10 @@ def main():
         sh = shorts(scenes, lang, starts, durs, video, D, out, work)
         chaps = chapters(scenes, starts, lang)
         (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, sh), encoding="utf-8")
-        ok = 300 <= total <= 420
-        print(f"[{lang}] review {total / 60:.2f} min ({'OK' if ok else 'OUTSIDE 5-7 min'}), "
+        ok = 300 <= total <= MAX_SECS + 15
+        print(f"[{lang}] review {total / 60:.2f} min ({'OK' if ok else 'OUTSIDE 5:00-6:30'}), "
               f"{len(sh)} shorts, encoded in {time.time() - t1:.0f}s", flush=True)
-        return {"seconds": round(total, 1), "in_5_to_7_min": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
+        return {"seconds": round(total, 1), "in_5_to_6m30": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
 
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(2) as ex:  # English and Arabic encode at the same time
