@@ -1,6 +1,6 @@
 {
  "session_date": "2026-12-01",
- "fetched_at": "2026-12-01 18:09 Cairo",
+ "fetched_at": "2026-12-01 18:36 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -53,30 +53,14 @@
   }
  },
  "breadth": {
-  "up": 124,
+  "up": 122,
   "down": 112,
   "flat": 62
  },
- "value_traded": 10309208425.202991,
- "market_cap": 4049408802125.8594,
- "market_cap_change": 19429430718.32422,
+ "value_traded": 10307381603.402992,
+ "market_cap": 4040580303831.8594,
+ "market_cap_change": 17392084958.17041,
  "gainers": [
-  {
-   "name": "WATP",
-   "description": "Modern Co. for Water Proofing",
-   "close": 180,
-   "change": 645.3416149068323,
-   "change_abs": 155.85,
-   "volume": 9853,
-   "Value.Traded": 1773540,
-   "market_cap_basic": null,
-   "sector": "Process Industries",
-   "Perf.W": 592.3076923076923,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:WATP",
-   "name_ar": "Modern Co. for Water Proofing"
-  },
   {
    "name": "SDTI",
    "description": "Sharm Dreams Co. for Tourism Investment",
@@ -140,6 +124,22 @@
    "dividend_ex_date_upcoming": null,
    "symbol": "EGX:ALUM",
    "name_ar": "الالومنيوم العربية"
+  },
+  {
+   "name": "AMER",
+   "description": "Amer Group Holding",
+   "close": 3.99,
+   "change": 6.9705093833780225,
+   "change_abs": 0.26000000000000023,
+   "volume": 51340686,
+   "Value.Traded": 204849337.14000002,
+   "market_cap_basic": 3367405952,
+   "sector": "Finance",
+   "Perf.W": 5.835543766578255,
+   "earnings_release_next_date": null,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:AMER",
+   "name_ar": "عامر جروب"
   }
  ],
  "losers": [
@@ -351,11 +351,6 @@
    "sector": "Consumer Non-Durables",
    "change": 0.15266423333588744,
    "count": 12
-  },
-  {
-   "sector": "Communications",
-   "change": -0.36592139852309685,
-   "count": 3
   },
   {
    "sector": "Industrial Services",
@@ -682,10 +677,10 @@
   },
   "EUREGP": {
    "name": "EUREGP",
-   "close": 58.6186,
-   "change": -0.9509744615706891,
-   "change_abs": -0.5627999999999957,
-   "perf_1m": -6.394007284898289
+   "close": 58.5834,
+   "change": -1.0104526084208874,
+   "change_abs": -0.597999999999999,
+   "perf_1m": -6.450216934114952
   }
  },
  "cbe": {
@@ -701,25 +696,25 @@
  "metals": {
   "gold": {
    "name": "GOLD",
-   "close": 3599.82,
-   "change": -0.7387063952286009,
-   "change_abs": -26.789999999999964
+   "close": 3604.583,
+   "change": -0.6073716225345445,
+   "change_abs": -22.027000000000044
   },
   "silver": {
    "name": "SILVER",
-   "close": 43.2568,
-   "change": 0.646596353094182,
-   "change_abs": 0.2778999999999954
+   "close": 43.1902,
+   "change": 0.49163659377041813,
+   "change_abs": 0.21129999999999427
   }
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-01T18:08:19+02:00",
-  "k21": 5740.0,
-  "k24": 6560.0,
+  "updated": "2026-12-01T18:29:16+02:00",
+  "k21": 5725.0,
+  "k24": 6545.0,
   "check_source": "isagha.com",
-  "check_k21": 5710.0,
-  "check_diff_pct": 0.5226480836236934,
+  "check_k21": 5690.0,
+  "check_diff_pct": 0.611353711790393,
   "silver999": 80.0,
   "silver_source": "isagha.com"
  },
@@ -749,12 +744,6 @@
    "pub": "Tue, 01 Dec 2026 09:32:39 GMT"
   },
   {
-   "title": "Egypt, Tanzania discuss strengthening cooperation on water security",
-   "source": "Egypt Today",
-   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOR0JNdVpTTm42US1MUHk4MXo4bFkzNjl0WHFIOEVrY3dVbWJPM2laNVJYb2t6R0ladTJ6WExMbGVvd2I3MmItWk55b2x2VFMtVFRNbUxrMk01QUw4amstSUxySlctSnNUazByVlcxN3ZEN2FSdjExeDQ3VkN1WnlQbDRHME9IbXZIQkYtb0ZZLUd2cVNBYUpkdkFSbHdFQzdzam1uVWdoZV9UNngwOW9z?oc=5",
-   "pub": "Tue, 01 Dec 2026 09:43:00 GMT"
-  },
-  {
    "title": "Misr Life Insurance prices $176.4 mn IPO ahead of Egypt listing",
    "source": "Beinsure",
    "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNT3FsUW1hb0VpVEozejY1bUZrUHhxT3NhV09iakY1S2c5RWgxZHZDY2tfR2k3R0ZTOWM4bHN3VUJqYkpYQWdYdE94V1U2NUtLVG15elFRdExTNDQwQlN4MTdNSWVuMm8xNWFNYjdnbEtzM1hXa09vVS0tLS14S2xkTl9MbDlkT2R3VEE?oc=5",
@@ -765,12 +754,6 @@
    "source": "Egyptian Gazette",
    "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNQ2hpbGJ2WWs0VzMwVmNpSTlydHFRTmZSOUZZTXE5MHVsdER5REpoOFNhLW1BNERHZ1RIRU5xamdLbEtNdlY2dHB5dXU1OWNuR09sTmQxcDB2MWNtSG1laUhWRHJVVllxaVNkT0lQQ2xhcEJia0RmZjYySVRqQ3NId2RibUxKZWJUckE?oc=5",
    "pub": "Tue, 01 Dec 2026 12:44:26 GMT"
-  },
-  {
-   "title": "Egypt, Iraq seek to expand investment cooperation, business opportunities",
-   "source": "Egypt Independent",
-   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQNkxUcWxDV2ZiOXFCUUg0YmNDOTN2RmQySi1wOXFhV3RmVGNPLTFtYy03aXhKSWVaaGZFbndSd1M5dTBYbHBWbHVSa1NrM1puT1E4VUpSNHBqdFJDb3E4NkdCaHc0QkkyOHlMVkJZR1c5RWNhU29zc29lbmtLa1dXWHJNbEdUN0R6SVQ4R010cldFM1ZRaGowYzNwYm94cjJRaEdlbUpZTkM?oc=5",
-   "pub": "Tue, 01 Dec 2026 10:32:48 GMT"
   },
   {
    "title": "African stock markets rise as Egypt’s EGX30 gains 0.8%",
@@ -785,16 +768,28 @@
    "pub": "Mon, 30 Nov 2026 23:28:19 GMT"
   },
   {
+   "title": "Return of Sudanese Nationals Prompts Businesses in Egypt’s Capital to Close",
+   "source": "Sudan Horizon",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPLUNZUXlEbDQ1b3RwVURfeWlISmlUY2tkVUdkZjh6WHBIRVgyQWxlTERCbFNseXVtQk9lSFRQMC1waDRmbWdOZElXdHhOREVPd3k2NkJYb1hQRWtSbzUyUy00eDlaREN1TWExbEhiRmw1OExyeEwxbXA3Wm1tYk43T0dHeWtPdDFESWRuUUNnb1ZhemVPTHN1NWpyZC1OM212Y1E?oc=5",
+   "pub": "Mon, 30 Nov 2026 17:17:46 GMT"
+  },
+  {
+   "title": "Exchange Rates: Today’s Exchange Rates In Egypt On 30 November 2026",
+   "source": "NileFM",
+   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQQmdhenlGSzRUZjk5VDBXaF9HYkxMY3RCS2hIcy1VazhSZWw3ZkZxNFdkVklYNXJ3UkRtd3JhUUpBTG41a21uUnV3d3RCYURKNW41cTctRkNLWXl5cUtRbzV6SXdXbDc0OHVzY1B5eU9OYS1CWTA1YXhUdmJFWm1nR0FrTDJlM0NOWDNlTVplMXRpZjlhSGN3MHR0Q3k3bnJtazNDaW0zckNlY3lDOExB?oc=5",
+   "pub": "Tue, 01 Dec 2026 14:15:00 GMT"
+  },
+  {
    "title": "Analysis| From crisis containment to structural transformation: Egypt IMF-backed reform journey at the finish line",
    "source": "Ahram Online",
    "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFB3TXFOMWo3UWJjUnFDQkJZZW5ZOVg1SjBnUDNXWXdfWl9QWlpidU00d1dSQkRFanF0TVBmWlVWUnQtSjdmRTRuUHl2VWNlc1hueFhHUERoeTM?oc=5",
    "pub": "Tue, 01 Dec 2026 12:14:55 GMT"
   },
   {
-   "title": "Egypt’s FM highlights need to avert wider regional confrontation",
-   "source": "Egyptian Gazette",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOc01sbkZFdXNOMWdXRi13WkhoWG9zNjV5WEcyWjZJZ3FFNFdPRU5TRDltcS1PblF3U1UtcjlVdlpBYjR1dnRIRWxVSGxhTVZCLVpiX0VRRS1WWXJuZ1E2bDdlb3pEQWNHbnozaFZBb2hoVy1ENElBRVZqdWFpbENHVERpSExXRWl5djNka3Jnb1JzTlhQaUpvWXNteHYyNHot?oc=5",
-   "pub": "Tue, 01 Dec 2026 13:09:59 GMT"
+   "title": "Dar, Egyptian FM discuss convening R4 foreign ministers' meeting amid regional developments",
+   "source": "The Express Tribune",
+   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPOV9HREhtbmxPSUI1dURvX3Q5NmdWb2g5NEFSbDZSMnBuX0ZqWDVlTUR1dFF2RFRwWlpSb2NmLW0xTFZSWkxVT0ZxU3ZNREFjSFBybFFVdVNhYVFQSVNWaGcyc1ktWGt5emhCOEJTRmRzRnp1TGtpVVp3TUJteUZPaUpEVkNrRS1MR3c3Z1ZoeTV4b3ZFV0RMVi1Qal9tN3paOGxUN1RuSFZqSzN1ZDcwWldVY1MwXy1lbktwSEtRSkxLSUx1?oc=5",
+   "pub": "Tue, 01 Dec 2026 05:55:43 GMT"
   }
  ],
  "news_ar": [
@@ -823,16 +818,16 @@
    "pub": "Tue, 01 Dec 2026 13:24:00 GMT"
   },
   {
+   "title": "رضوان: تطوير الربط مع البورصات الأجنبية أبرز مستهدفات البورصة خلال 2027",
+   "source": "جريدة البورصة",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAwN0UzU0JMQzk0ekxoQklTaHlEdFdMeS1vQU9sendtTG0yLURLaEliQllmZ1Y5MHl3eXRVVVg0V1prcGViZUgtV3BOSWNTSlNnSW9FQ2ZB?oc=5",
+   "pub": "Tue, 01 Dec 2026 10:18:03 GMT"
+  },
+  {
    "title": "البورصة المصرية تعلن بدء التداول على أسهم «مصر لتأمينات الحياة» الخميس المقبل بسعر مرجعي 12.80 جنيه",
    "source": "جريدة المال",
    "link": "https://news.google.com/rss/articles/CBMi5gJBVV95cUxONl9qVjJZa0V3ZXNtS0ItWjVYNUZDYzNUVmJubDZtaWlYczdtbXF5dFdfNTdNWFNVc1ViYWJKYmhmbV83a0ZudDM3MGxiRUhYdUdyakV4VWZBT2JfRDJDcllYalBWN0hBemlVMnNPNVBSTFlOeUJWY2poM09Ncmk1NnRDaF9SNmE3bVFPZkVpS1RHODNuNmZDZjJURUdCcVlrZDJQTjhIaklWTEtBaG83RkVaMWJFUVBpR3JGNUVUaTd0dE80UWFTUlBQNC1qVzdEUDhGektHREd2Zmg2SjdGTlVkT3dQY3I2NVJ3TGN4aUJtVDlkejM0UmR5bGJrWEZHY2JqdHZUR2FpNS1SMV9aM2hwRV9ZSFlTX1VBcURGMzI1eFl5Y210WF9VaFFyWURjMkhmVUpUeU1hcE01b1labWFxU052WVlVWXJEWnFnWEZsTk9PRUVOc01iUEMwUFdCR3FERDJ3?oc=5",
    "pub": "Tue, 01 Dec 2026 13:52:52 GMT"
-  },
-  {
-   "title": "البورصة ترتفع 0.77% في أول ساعة بتداولات 2.95 مليار جنيه",
-   "source": "جريدة البورصة",
-   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFB4SnE2a1pOUEY3NFRFX3pFRFZiWVVHMEVkQXRyb1hVa1k1M0stQnhUSVpYMHhGakthdFBfdjNTTFB5bmdXQ1ZGMzVVS0ZiZzgxN0RuY2RB?oc=5",
-   "pub": "Tue, 01 Dec 2026 10:18:03 GMT"
   },
   {
    "title": "البورصة المصرية تربح 18.2 مليار جنيه بختام تعاملات الثلاثاء 1 ديسمبر 2026",
@@ -853,32 +848,37 @@
    "pub": "Tue, 01 Dec 2026 12:21:39 GMT"
   },
   {
-   "title": "317.74 مليار دولار تداولات السوق الثانوي بالبورصة المصرية خلال 8 أشهر",
-   "source": "صحيفة الخليج",
-   "link": "https://news.google.com/rss/articles/CBMivwVBVV95cUxNdjBwMHVjMVVOWjk1dWJ4c2tWdlByeU5Xd3ZsUW9XbHlNYlpLR2ZVLXV3alprdUR0OHk0Zi1haWlHTnR5SUkyclNhZ205cnZ6Tkw4T3o2UEFmbkx1dUtqY3NKTm1RbGVZRTNjaFBfQ1g3VmpsejNLTlEtUFpHbmJhcFRpMFM1bDl6UXhZV2RzclFkbHFVWlk1a1F4UzB0YzhROUxiYXVmWHhBNUF3cXpjWm1oLVN6VktjU0lrd0xfQ2JvbHZpcHhSWWk3UnotV21fLUpURGVOMDlSZThQbUxtZGEweUkwMlhPUGZLN1NVUC1pRWFIVHhNYTU3OFhCUTUtSlVFZDVEYkRuRmJkZVdaUnMyVlQ0aXhQMEFXd2dJYTdjOExOOTlZMkJCaWFHaXRiQUV4UldxVERCOHBYckpxSUxvU2ZnWXdnUXB6VmRRZllYYU9seUNkLUxCZUV3LVE0QW03ZEdfNnpaTVJIU2ZBZURLeGMtVlpzS2tkN3RfdFE2RE82RVR0UXlUdlhDaElUcXNGdENERFgySHAxaDZIbjF3YUVhQ0J4SkN2b3M4VlQzZk1wYS12VmMxdEtzdEdvZFZpVE5KSEF6bEMzekswQzRqTjZkZ0Q0czV3XzdWTUQ5a1J2dEVjZXh4WXlPZjFKdFlnOVBRQk56eEdpUndTWjN1alhjcFphX05XenpSUEFuUVZzQUo0UXZ5UEJGSGpGc19BUjU1UkJLNC1uRUdaLVdlNWk4SU4wemZaNENnckpJaTc0TkYzRnZQZ2dMUzZ2cy1yOVUxNmQ4Y3pEM3NrUHpnR0dXclpNaHJzZDN4Q2J4M2VXcHVPWlp2ZU04cEJ3Smh5b2Y5c2tWVGVpb2ZxYXNSZlRFeGE2NzA0c3FsQ1pic3dkVFBCLTNkNVUzZjQ3R3lhZC1TVnAyLTQwRlVN?oc=5",
-   "pub": "Tue, 01 Dec 2026 14:47:36 GMT"
-  },
-  {
-   "title": "3 ديسمبر.. بدء التداول على أسهم مصر لتأمينات الحياة في البورصة المصرية",
-   "source": "مجلة البوصلة الاقتصادية",
-   "link": "https://news.google.com/rss/articles/CBMi6gRBVV95cUxPZkx3TnpHWjNFNEQ2U3JoSjI5dV9aVERWM0RkTE5JLWh4YjNEY09SR2NpTXNDN0xIRDZOOEZRN3VmdFpkWG1rdVhJVF9TN3VvMWlwNWxhMWVDcFREV2FULTlwSlFJUHROY05YLUp1TXRaSHNWWkVudkVBbW1SeWp0LVVUUjFkVnJRMVU2UXl2SHR5aFFQZFhISHc0eF8yRzUzbkRaN0JyaGdsU1RfU0Zydm9teXBqcHJtMks1Vlk3ZVJYcWJNWkM4cWZ4UV92c1pUYm41UFllUDVsdFFiX1FyczJkcmtzSE1mR0FIbHk1NzcyY0dzVmF6aFBkQmM5dHEzX2toQ1ZPcjVVUzFqQVdTN1VFbFVNNFI2d2ZhdUg3ZjZQaW41RGZrM0hvcWhISXNWSWpkWFdPQ2plQUNWOUFBRkFDcFR4VnRYdzdUMFRpM0h2dUxBMHdzUEJZRWJoS2p6c0Vod2dEMVNUazg4SXE1bldTV2o1bUxGV0FSSTBQX2FIb0psbGRKQVVKdTNDblU1OG9pMXdveTJUY2tITS1WemF1X1FHV1N3TWR4U1JFTndZb0tpS0RFY1dYR3V4RGZQV2EzVlB1V0JIOHZnRkF5ZHRoMlVNYS0wenhBU3JaRGloT3hPaXB5U0Z4YzhMMl90YnNyLVdnVjBoZFZmcVJZX2hiM202Sldnb1htOTZQLUxPcG5GRTVIWE9zVkVGRTJMZ0ZwdzA0Mll5RXM5SVFKVXBfMTFqbGVtWllJamU3UHdtQmJreVVKYkZnc1puWlgtUG1iLWxXOWNwM3J6eHEyV0VsT3dxUkJGT1E?oc=5",
-   "pub": "Tue, 01 Dec 2026 12:52:22 GMT"
+   "title": "البورصة ترتفع 0.77% في أول ساعة بتداولات 2.95 مليار جنيه",
+   "source": "جريدة البورصة",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFB4SnE2a1pOUEY3NFRFX3pFRFZiWVVHMEVkQXRyb1hVa1k1M0stQnhUSVpYMHhGakthdFBfdjNTTFB5bmdXQ1ZGMzVVS0ZiZzgxN0RuY2RB?oc=5",
+   "pub": "Tue, 01 Dec 2026 10:18:03 GMT"
   },
   {
    "title": "البورصة تحدد 3 ديسمبر موعداً لبدء تداول \"مصر لتأمينات الحياة\"",
    "source": "بوابة الأهرام",
    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE52TDFhRGFVZXRzdU1DM3RHLTMxMmt4MkFIVkFUM2QwQk5QNGhiZFNjd3FPdDNWelNmWkI0M0p1TFpIUXZac3hET2xpX2V3X29xRDZLZENn?oc=5",
    "pub": "Tue, 01 Dec 2026 15:03:00 GMT"
+  },
+  {
+   "title": "صعود جماعي لمؤشرات البورصة مع ختام تعاملات جلسة اليوم الثلاثاء",
+   "source": "Masrawy",
+   "link": "https://news.google.com/rss/articles/CBMiqwRBVV95cUxNV2g2d0pEY0R0VGpmUjVIaEd0cGQyWmZRaDUyQ0IyME1DV2tIejk5V3pmNmVrelh6bGU0RnpiTFJCdkUyMnB3ZE1GaXJkQmFtVkVRX1ByTDhTLVMzakxaNnFpeVZ1R0d0YjBGNkNMRWV5MXRFRnE3bFFPRGpYek40YXI4YkJSc3IzZ0xESzloYzBUNjBXbEhBRkpuRklWYzZOd3dnVjQ1bjZUYUNQM0k0eTB5a0Z1ZUR6bWtNQ2xxSDVZUVRjQ3BGTmJvQjl1M2FUNzZscVBFVzJvaEZJVHNHZTNiSU9meS1ibnJGTko5aEJKMUs5b1pWX3Z6dDZOTlNWXzZUWUt0MGJnczVsXy1PLVRZWUhIRXhXOVBUMU5yUGdHTzdmdTdieXBYLUxfUGVuXzlSS1FyWGNzTWNCT2Q2N3Fmanh4UFNNMnJTTUVnYVdQakROQjRsNDF5bERYQ1JLOFItLV9qbFNWM0I5NDI3b1RreGJNQVlIMDV3OTV0aGxpTDBVTHBHeUs2VUdKanRyYWFNd1NpbUwtbUF1QmRKeEl5N1VhVFlhQjBFYW1pUXV6b0NnNmphdmVjYVRCMENiTERfWk9lVnNhdWpCdzJCT0NQLWhOVDA4d3JRRGJmcDJPZU1ScVVQUU95YjVSWkdacnF3eHQ2Q0ZFcUV1RkxCR2ZWc1hPSi1JOE10eDkwaFpmXzBjc1lkMmtrMUtwTVlReXBkZzc4SjBja1XSAbAEQVVfeXFMT2RJT1VKMW5FelRvMno2a2JNRHNZOGdmLVRxc1FGd1RnNnBYWWtBek1rUElDYVBVSi12RVZUWmdVbXk3QjZFX2huWFVXamVUa2VXLTYtV2dfd0VLcFJCMF9saUY0WkRKRXRTU0dvS2piVWI5cFdIWXdxVmd1VWpPbHQtSndYcnZ0cVk4RFIzZC1pU2lhMXdoNG9TdkhRNThrRU5hMWRfdkFocE1HaUJfQmctN19lblFfMGFBLU5EeU9feC0tRG9aUVRmSzFYTWxpeEdKaVNqVkp3VzV0UkM5bS13cFpJYnZHY2d4VkdZSTgyTHFlbmhpNWkyQmFzdkJPOGNnM0kxNnZtT01PaWNDekw1aURWM0pPZ2ZxT1RZZ0h2UEdHRlQwRW4tbkE1TTdBRDVQYVZKNG1odjVSSFFFd3pNTWc0RWl5SlFCRkI2SzA1VE1hRzRLUzB6MWhYUFpVTFliVjN1YVZFWjh1Q2M2cTJlRmd3Nzg3YzltZ0MzZHo2anItWjhMQ0xMaV9UaktIODZDUS1iTVJUNXpKMzZoR3pYM3Y1LXQ3UzVMYjBYd0d6aVhTVTVEdDJWVlZzcUg5ZVBMOE5hcGRPZk1PTmZzaGpiNGtubm15RV9mWDhrLUVJLUlNWldmX3VNQlBTbVNQNFZqaW5EdnAySS1jZmtxbmdHbzhFenM4N0hKNEJINGNGNjczWE9PYU15SDZMdkRzbE0zbWg0a2hpWHYzdDdUeVQ?oc=5",
+   "pub": "Tue, 01 Dec 2026 13:48:00 GMT"
   }
  ],
  "movers_news": {
-  "WATP": {
-   "en": null,
-   "ar": null
-  },
   "SDTI": {
    "en": null,
    "ar": null
+  },
+  "SCTS": {
+   "en": null,
+   "ar": {
+    "title": "سفير الدنمارك يتطلع لتعزيز التعاون بين \"قناة السويس\" و\"ميرسك\" بمجالات جديدة",
+    "source": "جريدة البورصة",
+    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBiT2puRmdFVFAxbklUYTBJUTBqbVF3YXg5Y3ZrcTR5YjZzUGdpQ2cwMEhSb1FOd3Z5OXJCQnN3R29SR0hsVHVLQWh4RTFqQzRIQVJ1bkRB?oc=5",
+    "pub": "Tue, 01 Dec 2026 13:28:05 GMT"
+   }
   },
   "CRST": {
    "en": null,
@@ -894,13 +894,6 @@
    "symbol": "EGAL",
    "name": "Egypt Aluminum",
    "name_ar": "مصر للالومنيوم",
-   "kind": "earnings",
-   "date": "2026-12-02"
-  },
-  {
-   "symbol": "SKPC",
-   "name": "Sidi Kerir Petrochemicals",
-   "name_ar": "سيدي كرير للبتروكيماويات",
    "kind": "earnings",
    "date": "2026-12-02"
   },
@@ -930,6 +923,13 @@
    "name": "Canal Shipping Agencies Co.",
    "name_ar": "القناة للتوكيلات الملاحية",
    "kind": "ex-dividend",
+   "date": "2026-12-02"
+  },
+  {
+   "symbol": "ARCC",
+   "name": "Arabian Cement Company",
+   "name_ar": "العربية للأسمنت",
+   "kind": "earnings",
    "date": "2026-12-02"
   }
  ],
