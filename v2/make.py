@@ -118,6 +118,10 @@ def tts_many(jobs, silent=False, workers=6):
                     audio, words = await asyncio.wait_for(once(spoken, lang, path), 90)
                     if len(audio) > 1000:
                         path.write_bytes(bytes(audio))
+                        if not words:   # no timings from the service: spread the words evenly (captions still work)
+                            ws, secs = spoken.split(), dur(path)
+                            words = [[k * secs / len(ws), secs / len(ws) * 0.9, w] for k, w in enumerate(ws)]
+                            print(f"[tts] {lang} {path.name}: no word timings, using even spacing", flush=True)
                         path.with_suffix(".json").write_text(json.dumps(words, ensure_ascii=False))
                         return
                 except Exception as e:
