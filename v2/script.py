@@ -108,6 +108,8 @@ def updown(x, en, up="rose", down="fell", flat="was unchanged", up_ar="ارتف�
 
 def build(D):
     global _REG
+    import random
+    rnd = random.Random(D["session_date"])
     R = Reg()
     _REG = R
     for y in ("2026", "2027"):
@@ -125,16 +127,23 @@ def build(D):
     tone_en = "green" if c > 0 else "red" if c < 0 else "flat"
     b = D["breadth"]
     # 1 Hook
+    open_en = rnd.choice([f"Welcome to EGX Stocks Today, your daily review of the Egyptian Exchange for {dlabel(date, 'en')}. ",
+                          f"This is EGX Stocks Today, and here is how the Egyptian Exchange closed on {dlabel(date, 'en')}. ",
+                          f"Hello and welcome to EGX Stocks Today. Let's break down the Egyptian Exchange for {dlabel(date, 'en')}. "])
+    open_ar = rnd.choice([f"أهلاً بيكم في البورصة المصرية اليوم، المراجعة اليومية للبورصة المصرية ليوم {dlabel(date, 'ar')}. ",
+                          f"معاكم البورصة المصرية اليوم، وده ملخص قفلة البورصة ليوم {dlabel(date, 'ar')}. ",
+                          f"أهلاً بيكم، النهاردة {dlabel(date, 'ar')} ويلا نشوف البورصة المصرية عملت إيه. "])
     add("hook",
-        f"Welcome to EGX Stocks Today, your daily review of the Egyptian Exchange for {dlabel(date, 'en')}. "
+        open_en +
         f"It was a {tone_en} session. The EGX30 {updown(c, True)} {R.pw(c)} percent to close at {R.n(e['close'])} points, "
         f"and {R.n(b['up'])} stocks rose while {R.n(b['down'])} fell. Here is everything that moved the market today.",
-        f"أهلاً بيكم في البورصة المصرية اليوم، المراجعة اليومية للبورصة المصرية ليوم {dlabel(date, 'ar')}. "
+        open_ar +
         f"الجلسة النهاردة كانت {'خضرا' if c > 0 else 'حمرا' if c < 0 else 'مستقرة'}. المؤشر الرئيسي إيجي إكس 30 "
         f"{updown(c, False)} بنسبة {R.pw(c)} في المية وقفل عند {R.n(e['close'])} نقطة، "
         f"و{R.n(b['up'])} سهم ارتفعوا قصاد {R.n(b['down'])} سهم تراجعوا. يلا نشوف كل اللي حرك السوق النهاردة.",
         "hook", close=R.n(e["close"]), change=R.p(c), pts=R.n(abs(e["change_abs"])), raw_change=c,
-        headline=f"{'GREEN' if c > 0 else 'RED' if c < 0 else 'FLAT'} SESSION · {R.n(b['up'])} UP · {R.n(b['down'])} DOWN")
+        headline=f"{'GREEN' if c > 0 else 'RED' if c < 0 else 'FLAT'} SESSION · {R.n(b['up'])} UP · {R.n(b['down'])} DOWN",
+        breadth=(b["up"], b["flat"], b["down"]), breadth_txt=(R.n(b["up"]), R.n(b["flat"]), R.n(b["down"])))
 
     # 2 EGX30 day + 30-day context
     hist = D.get("egx30_history") or []
@@ -336,9 +345,15 @@ def build(D):
 
     # 14 Outro
     add("outro",
-        "That's the Egyptian market for today. Remember, this video shows data only and is not investment advice, "
-        "and the voice is AI generated. Subscribe to EGX Stocks Today so you get the review after every trading session.",
-        "ده كان ملخص البورصة المصرية النهاردة. خلي بالك، الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، "
-        "والصوت معمول بالذكاء الاصطناعي. اشترك في قناة البورصة المصرية اليوم عشان توصلك المراجعة بعد كل جلسة.",
+        rnd.choice(["That's the Egyptian market for today. ", "And that wraps up today's session. ", "That's all for today's EGX review. "]) +
+        "Remember, this video shows data only and is not investment advice, and the voice is AI generated. "
+        + rnd.choice(["Subscribe to EGX Stocks Today so you get the review after every trading session.",
+                      "Subscribe so you don't miss tomorrow's review, and check out the next video on screen.",
+                      "If this helped, subscribe, and watch the next review on screen now."]),
+        rnd.choice(["ده كان ملخص البورصة المصرية النهاردة. ", "وكده خلصنا جلسة النهاردة. ", "ده كل اللي حصل في البورصة النهاردة. "]) +
+        "خلي بالك، الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
+        + rnd.choice(["اشترك في قناة البورصة المصرية اليوم عشان توصلك المراجعة بعد كل جلسة.",
+                      "اشترك عشان ماتفوتكش مراجعة بكرة، وشوف الفيديو اللي على الشاشة.",
+                      "لو الفيديو فادك اشترك، وشوف المراجعة اللي جاية على الشاشة."]),
         "outro", close=R.n(e["close"]), change=R.p(c), raw_change=c)
     return sc, R

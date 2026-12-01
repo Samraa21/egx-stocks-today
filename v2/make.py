@@ -129,13 +129,26 @@ def render_frames(scenes, label, work):
     print(f"[render] frames done in {time.time() - t0:.0f}s")
 
 
+XF = 0.5            # scene-to-scene transition (s)
+END_SECS = 15.0     # outro held long enough for YouTube end-screen elements (needs 5-20 s)
+TRANSITIONS = ["smoothleft", "fade", "slideup", "circleopen", "wipeleft", "smoothup", "fadeblack",
+               "radial", "slideleft", "circlecrop", "smoothright", "diagtl"]
+
+
+def slot(sc, d):
+    """seconds this scene occupies in the finished video"""
+    return max(d + PAD, END_SECS) if sc["kind"] == "outro" else d + PAD
+
+
 def timeline(scenes, lang, work, audio_durs):
-    """concat-demuxer list for one language; returns list path, total seconds, scene start times"""
-    lines, starts, T = [], [], 0.0
+    """one concat list per scene (so each scene can get its own camera move + transition).
+    Every scene except the last is held XF seconds longer: that is the overlap the transition eats."""
+    lists, lens, starts, T = [], [], [], 0.0
     fdt = 1 / FPS
     for i, sc in enumerate(scenes):
+        lines = []
         d = work / f"s{i:02d}"
-        total = audio_durs[i] + PAD
+        total = slot(sc, audio_durs[i])
         starts.append(T)
         t = 0.0
         for f in range(INTRO):
@@ -152,22 +165,24 @@ def timeline(scenes, lang, work, audio_durs):
                 lines += [f"file '{d / f'b{b:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
                 t += fdt
             last = d / f"b{b:02d}_{BEAT - 1:02d}.jpg"
-        if total > t:
-            lines += [f"file '{last}'", f"duration {total - t:.4f}"]
-            t = total
-        T += t
-    lines.append(f"file '{last}'")
-    p = work / f"list_{lang}.txt"
-    p.write_text("\n".join(lines))
-    return p, T, starts
+        hold = max(total, t) + (XF if i < len(scenes) - 1 else 0)
+        if hold > t:
+            lines += [f"file '{last}'", f"duration {hold - t:.4f}"]
+        lines.append(f"file '{last}'")
+        p = work / f"list_{lang}_{i:02d}.txt"
+        p.write_text("\n".join(lines))
+        lists.append(p)
+        lens.append(max(total, t))
+        T += max(total, t)
+    return lists, lens, T, starts
 
 
-def build_audio(lang, work, durs):
+def build_audio(lang, work, lens):
     parts = []
-    for i, d in enumerate(durs):
+    for i, L in enumerate(lens):
         src = work / f"{lang}_{i:02d}.mp3"
         out = work / f"{lang}_{i:02d}.wav"
-        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", "apad", "-t", f"{d + PAD:.4f}",
+        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", "apad", "-t", f"{L:.4f}",
              "-ar", "48000", "-ac", "2", str(out)])
         parts.append(out)
     lst = work / f"alist_{lang}.txt"
@@ -177,12 +192,50 @@ def build_audio(lang, work, durs):
     return out
 
 
-def encode(lst, audio, ticker_png, ticker_w, out, total):
-    flt = (f"[0:v]fps={FPS},format=rgb24[b];[1:v]format=rgba[t];"
-           f"[b][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}+10:shortest=1,format=yuv420p[v]")
-    run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
-         "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio),
-         "-filter_complex", flt, "-map", "[v]", "-map", "2:a", "-t", f"{total:.3f}",
+def glow_png(work):
+    """soft light that drifts across the picture, so nothing on screen is ever fully still"""
+    from PIL import Image, ImageDraw, ImageFilter
+    p = work / "glow.png"
+    if not p.exists():
+        g = Image.new("RGBA", (900, 900), (0, 0, 0, 0))
+        ImageDraw.Draw(g).ellipse([150, 150, 750, 750], fill=(167, 139, 250, 34))
+        g.filter(ImageFilter.GaussianBlur(120)).save(p)
+    return p
+
+
+def encode(lists, lens, audio, ticker_png, ticker_w, out, total, seed):
+    """scenes -> slow camera drift on each, varied transitions between them, drifting light,
+    progress bar, scrolling ticker, voice"""
+    import random
+    rnd = random.Random(seed)
+    n = len(lists)
+    args, flt = [], []
+    for i, lst in enumerate(lists):
+        args += ["-f", "concat", "-safe", "0", "-i", str(lst)]
+        L = lens[i] + (XF if i < n - 1 else 0)
+        # camera: picture (above the ticker) 2% larger, the visible window glides slowly; direction changes per scene
+        dx, dy = rnd.choice([(1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1)])
+        x0, y0 = (38 if dx < 0 else 0 if dx > 0 else 19), (20 if dy < 0 else 0 if dy > 0 else 10)
+        flt.append(f"[{i}:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,scale=1958:1020,"
+                   f"crop=1920:{anim.TICKER_Y}:x='{x0}+{dx * 38}*min(t/{L:.3f}\\,1)':y='{y0}+{dy * 20}*min(t/{L:.3f}\\,1)',"
+                   f"pad=1920:1080:0:0:color=0x080810,"
+                   f"setsar=1,format=yuv420p,settb=1/{FPS}[c{i}]")
+    prev, acc = "c0", 0.0
+    for i in range(1, n):
+        acc += lens[i - 1]
+        tr = rnd.choice(TRANSITIONS)
+        flt.append(f"[{prev}][c{i}]xfade=transition={tr}:duration={XF}:offset={acc:.3f}[x{i}]")
+        prev = f"x{i}"
+    gi, ti, ai = n, n + 1, n + 2
+    args += ["-loop", "1", "-framerate", str(FPS), "-i", str(glow_png(Path(str(audio)).parent)),
+             "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio)]
+    flt.append(f"[{prev}]format=rgb24[base];[{gi}:v]format=rgba[g];"
+               f"[base][g]overlay=x='-450+2370*mod(t/23\\,1)':y='120+260*sin(t/7)':shortest=1[lit];"
+               f"[{ti}:v]format=rgba[t];"
+               f"[lit][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
+               f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=6:color=0xFACC15@0.9:t=fill,format=yuv420p[v]")
+    run([ff(), "-y", "-loglevel", "error"] + args +
+        ["-filter_complex", ";".join(flt), "-map", "[v]", "-map", f"{ai}:a", "-t", f"{total:.3f}",
          "-c:v", "libx264", "-preset", "superfast", "-crf", "21", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
 
@@ -221,7 +274,8 @@ def chapters(scenes, starts, lang):
             continue
         seen.add(seg)
         st = 0 if not out else st
-        out.append(f"{int(st // 60)}:{int(st % 60):02d} {(SEG_TITLE if lang == 'en' else SEG_TITLE_AR)[seg]}")
+        name = (SEG_TITLE if lang == 'en' else SEG_TITLE_AR)[seg]
+        out.append(f"{int(st // 60)}:{int(st % 60):02d} {name}")
     return out
 
 
@@ -245,12 +299,36 @@ def thumbnail(D, R, out):
     img.save(out)
 
 
+SHORT_GROUPS = [("EGX30 TODAY", ["hook", "egx30"]), ("TOP GAINERS", ["gainers"]), ("EGP · GOLD · SILVER", ["fx", "gold"])]
+
+
+def short_frames(scenes, label, work):
+    """vertical frames for every scene a Short may use (rendered once, shared by both voices)"""
+    import anim_v
+    t0 = time.time()
+    kinds = [s["kind"] for s in scenes]
+    for title, ks in SHORT_GROUPS:
+        for k in ks:
+            if k not in kinds:
+                continue
+            i = kinds.index(k)
+            sc = scenes[i]
+            d = work / f"v{i:02d}"
+            d.mkdir(parents=True, exist_ok=True)
+            for f in range(INTRO):
+                anim_v.draw_v(sc, title, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
+            for bb in range(sc["_nb"]):
+                for f in range(BEAT):
+                    anim_v.draw_v(sc, title, label, 1.0, bb, (f + 1) / BEAT).save(d / f"b{bb:02d}_{f:02d}.jpg", quality=92)
+    print(f"[render] vertical Shorts frames done in {time.time() - t0:.0f}s", flush=True)
+
+
 def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work):
-    groups = [("EGX30 TODAY", ["hook", "egx30"]), ("TOP GAINERS", ["gainers"]), ("EGP · GOLD · SILVER", ["fx", "gold"])]
+    """native 9:16 Shorts: own vertical layout, same voice lines as the long video"""
     kinds = [s["kind"] for s in scenes]
     made = []
-    e = D["indices"]["EGX30"]
-    for gi, (title, ks) in enumerate(groups, 1):
+    fdt = 1 / FPS
+    for gi, (title, ks) in enumerate(SHORT_GROUPS, 1):
         idx = [kinds.index(k) for k in ks if k in kinds]
         if not idx:
             continue
@@ -258,28 +336,44 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work):
         for j in idx[1:]:
             if sum(durs[k] + PAD for k in sel) + durs[j] + PAD <= 59:
                 sel.append(j)
-        a = starts[sel[0]]
-        b = starts[sel[-1]] + durs[sel[-1]] + PAD
-        length = min(59.0, b - a)
+        length = min(59.0, sum(durs[k] + PAD for k in sel))
         if length < 15:
             continue
-        from PIL import Image, ImageDraw
-        bg = anim.background().convert("RGB").resize((1080, 1920))
-        dr = ImageDraw.Draw(bg, "RGBA")
-        dr.text((540, 150), "EGX STOCKS TODAY", font=anim.F(64, "x"), fill=anim.WHITE, anchor="mm")
-        dr.text((540, 230), script.dlabel(D["session_date"], "en").upper(), font=anim.F(36, "b"), fill=anim.ACC, anchor="mm")
-        dr.text((540, 420), title, font=anim.F(86, "x"), fill=anim.WHITE, anchor="mm")
-        s = f"EGX30 {anim.arrow(e['change'])} {abs(e['change']):.2f}%"
-        dr.text((540, 1420), s, font=anim.F(64, "d"), fill=anim.col(e["change"]), anchor="mm")
-        dr.text((540, 1700), "Data only · Not investment advice · AI voice", font=anim.F(32, "b"), fill=anim.MUTED, anchor="mm")
-        bgp = work / f"short_bg_{gi}.png"
-        bg.save(bgp)
+        lines, alines = [], []
+        for i in sel:
+            sc, d = scenes[i], work / f"v{i:02d}"
+            total, t = durs[i] + PAD, 0.0
+            for f in range(INTRO):
+                lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
+                t += fdt
+            last = d / f"i{INTRO - 1:03d}.jpg"
+            for bb, frac in enumerate(beat_fracs(sc[lang])[: sc["_nb"]]):
+                at = max(t, frac * durs[i] - 0.15)
+                if at > t:
+                    lines += [f"file '{last}'", f"duration {at - t:.4f}"]
+                    t = at
+                for f in range(BEAT):
+                    lines += [f"file '{d / f'b{bb:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+                    t += fdt
+                last = d / f"b{bb:02d}_{BEAT - 1:02d}.jpg"
+            if total > t:
+                lines += [f"file '{last}'", f"duration {total - t:.4f}"]
+            src = work / f"{lang}_{i:02d}.mp3"
+            wav = work / f"short_{lang}_{i:02d}.wav"
+            run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", "apad", "-t", f"{max(total, t):.4f}",
+                 "-ar", "48000", "-ac", "2", str(wav)])
+            alines.append(f"file '{wav}'")
+        lines.append(f"file '{last}'")
+        vl = work / f"short_{lang}_{gi}.txt"
+        vl.write_text("\n".join(lines))
+        al = work / f"short_{lang}_{gi}_a.txt"
+        al.write_text("\n".join(alines))
         out = out_dir / "shorts" / f"{lang.upper()}_{gi}.mp4"
         out.parent.mkdir(exist_ok=True)
-        flt = ("[1:v]scale=1080:-2,setsar=1[v1];[0:v][v1]overlay=0:(1920-h)/2-40:shortest=1,format=yuv420p[v];"
-               f"[1:a]afade=t=out:st={max(0, length - 0.6):.2f}:d=0.6[a]")
-        run([ff(), "-y", "-loglevel", "error", "-loop", "1", "-framerate", str(FPS), "-i", str(bgp),
-             "-ss", f"{a:.3f}", "-t", f"{length:.3f}", "-i", str(long_video),
+        flt = (f"[0:v]fps={FPS},scale=1112:1978,crop=1080:1920:x='32*t/{length:.2f}':y='58-58*t/{length:.2f}',"
+               f"format=yuv420p[v];[1:a]afade=t=out:st={max(0, length - 0.6):.2f}:d=0.6[a]")
+        run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(vl),
+             "-f", "concat", "-safe", "0", "-i", str(al),
              "-filter_complex", flt, "-map", "[v]", "-map", "[a]", "-t", f"{length:.3f}",
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
              "-movflags", "+faststart", str(out)])
@@ -360,6 +454,7 @@ def main():
 
     label = script.dlabel(D["session_date"], "en")
     render_frames(scenes, label, work)
+    short_frames(scenes, label, work)
     tick, tw = anim.ticker_strip(D["ticker"])
     tick_p = work / "ticker.png"
     tick.save(tick_p)
@@ -377,7 +472,7 @@ def main():
     for lang in langs:
         # too long? drop optional sentences (least important first) and re-voice only the scenes that changed
         for level in "abcde":
-            total = sum(d + PAD for d in durs_all[lang]) 
+            total = sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang]))
             if total <= MAX_SECS:
                 break
             changed = []
@@ -391,7 +486,7 @@ def main():
                 nd = tts_many([(clean(scenes[i][lang]), lang, work / f"{lang}_{i:02d}.mp3") for i in changed], silent)
                 for i, d in zip(changed, nd):
                     durs_all[lang][i] = d
-        print(f"[{lang}] voice length {sum(d + PAD for d in durs_all[lang]):.0f}s", flush=True)
+        print(f"[{lang}] voice length {sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang])):.0f}s", flush=True)
     print(f"[tts] all voice lines done in {time.time() - t0:.0f}s", flush=True)
     for lang in ("en", "ar"):
         (out / f"script_{lang.upper()}.md").write_text(
@@ -400,10 +495,10 @@ def main():
     def build_lang(lang):
         t1 = time.time()
         durs = durs_all[lang]
-        lst, total, starts = timeline(scenes, lang, work, durs)
-        audio = build_audio(lang, work, durs)
+        lists, lens, total, starts = timeline(scenes, lang, work, durs)
+        audio = build_audio(lang, work, lens)
         video = out / f"review_{lang.upper()}.mp4"
-        encode(lst, audio, tick_p, tw, video, total)
+        encode(lists, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
         make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
         sh = shorts(scenes, lang, starts, durs, video, D, out, work)
         chaps = chapters(scenes, starts, lang)

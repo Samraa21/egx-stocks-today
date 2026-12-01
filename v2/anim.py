@@ -333,7 +333,7 @@ def bars(C, rows, p, beat, bp, title, sub, kind):
         C.d.rounded_rectangle([bx0, cy - 22, bx0 + max(L, 2), cy + 22], 10, fill=A(r["c"], e * (0.65 + 0.35 * (1 if i == beat else 0))))
         C.t((bx0 + L + 18, cy), r["lab"], 32, "d", r["c"], e, "lm")
         C.t((1824, cy), r["right"], 30, "b", WHITE, e, "rm")
-    C.t((1860, 975), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rs")
+    C.t((1860, 952), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rs")
 
 
 def s_movers(C, v, p, beat, bp, kind):
@@ -453,13 +453,18 @@ def s_heatmap(C, v, p, beat, bp):
         e = ease((p - 0.1 - 0.015 * k) / 0.35)
         if e <= 0:
             continue
+        if w < 8 or h < 8:
+            continue
         sh = (1 - e) * min(w, h) * 0.3
-        C.d.rounded_rectangle([x + 3 + sh, y + 3 + sh, x + w - 3 - sh, y + h - 3 - sh], 10, fill=A(heat_col(raw), e))
+        bx = [x + 3 + sh, y + 3 + sh, x + w - 3 - sh, y + h - 3 - sh]
+        if bx[2] - bx[0] < 2 or bx[3] - bx[1] < 2:
+            continue
+        C.d.rounded_rectangle(bx, min(10, (bx[2] - bx[0]) / 2, (bx[3] - bx[1]) / 2), fill=A(heat_col(raw), e))
         if w > 90 and h > 56:
             sz = int(max(18, min(44, min(w / 5, h / 3))))
             C.t((x + w / 2, y + h / 2 - sz * 0.45), name, sz, "x", WHITE, e, "mm")
             C.t((x + w / 2, y + h / 2 + sz * 0.6), s, int(sz * 0.7), "b", WHITE, e * 0.9, "mm")
-    C.t((1860, 990), "Source: TradingView · EGX", 16, "r", MUTED, 0.7, "rb")
+    C.t((1860, 228), "Source: TradingView · EGX", 18, "r", MUTED, 0.7, "rm")
 
 
 def s_fx(C, v, p, beat, bp):
@@ -494,7 +499,7 @@ def s_gold(C, v, p, beat, bp):
             C.card([60, y, 1000, y + 205], e, dy=30 * (1 - e))
             C.t((100, y + 30), lab, 30, "b", MUTED, e)
             C.t((100, y + 80), count_str(val, e), 84, "x", ACC if "GOLD" in lab else WHITE, e)
-        C.t((60, 975), f"Local prices: {src}; silver: isagha.com", 16, "r", MUTED, 0.7, "lb")
+        C.t((60, 958), f"Local prices: {src}; silver: isagha.com", 16, "r", MUTED, 0.7, "lb")
     C.t((1060, 225), "GLOBAL (USD / ounce)", 28, "b", ACC, stag(p, 0, 6))
     for i, (name, val, s, raw) in enumerate(v["glob"]):
         e = stag(p, k, 6); k += 1
@@ -529,18 +534,24 @@ def s_watch(C, v, p, beat, bp):
 
 
 def s_outro(C, v, p, beat, bp):
+    """end screen: left = recap, right = empty zones where YouTube's end-screen video + subscribe elements go"""
     ch = v["raw_change"]
     e = stag(p, 0, 4)
-    C.t((W / 2, 300), "EGX STOCKS TODAY", 110, "x", WHITE, e, "mm")
+    C.t((80, 250), "THANKS FOR", 60, "x", MUTED, e)
+    C.t((80, 320), "WATCHING", 110, "x", WHITE, e)
     e2 = stag(p, 1, 4)
-    C.t((W / 2, 470), f"EGX30 {v['close']}", 54, "b", MUTED, e2, "mm")
-    C.pill(W / 2, 560, pct_label(v["change"], ch), 44, col(ch), e2)
+    C.t((80, 500), f"EGX30 {v['close']}", 54, "b", WHITE, e2)
+    C.pill(80, 610, pct_label(v["change"], ch), 44, col(ch), e2, anchor="l")
     e3 = stag(p, 2, 4)
-    C.t((W / 2, 690), "Data only · Not investment advice · AI-generated voice", 34, "b", MUTED, e3, "mm")
+    C.t((80, 730), "New review after every", 36, "b", MUTED, e3)
+    C.t((80, 780), "EGX trading session", 36, "b", MUTED, e3)
+    C.t((80, 900), "Data only · Not investment advice · AI-generated voice", 24, "b", MUTED, e3)
     e4 = stag(p, 3, 4)
-    w = 440
-    C.d.rounded_rectangle([W / 2 - w / 2, 780, W / 2 + w / 2, 870], 45, fill=A((239, 68, 68), e4))
-    C.t((W / 2, 825), "SUBSCRIBE", 44, "x", WHITE, e4, "mm")
+    # YouTube end-screen zones (Mr Samra places the elements here in YouTube Studio)
+    C.d.rounded_rectangle([1000, 200, 1840, 672], 24, outline=A(WHITE, 0.55 * e4), width=4, fill=(255, 255, 255, int(14 * e4)))
+    C.t((1420, 436), "WATCH NEXT ▶", 44, "x", WHITE, e4 * 0.85, "mm")
+    C.d.ellipse([1290, 720, 1550, 980 - 20], outline=A(ACC, 0.8 * e4), width=5, fill=(250, 204, 21, int(20 * e4)))
+    C.t((1420, 850), "SUBSCRIBE", 30, "x", ACC, e4, "mm")
 
 
 SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", "drivers": "What moved the market",
