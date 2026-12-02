@@ -329,6 +329,11 @@
 "date": "2026-12-01",
 "close": 51439.5,
 "source": "TradingView"
+},
+{
+"date": "2026-12-02",
+"close": 51108.5,
+"source": "TradingView"
 }
 ]
 }
