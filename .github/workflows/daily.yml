@@ -1,21 +1,29 @@
 name: EGX daily video
 
+# Sun-Thu: daily review (EN + AR) + 8 Shorts + 2 Instagram posts, aimed at ~13:57 Barcelona (15 min after final prices).
+# Friday: weekly review (EN + AR) + 8 Shorts + 2 Instagram posts, ready ~09:00-09:30 Barcelona.
+# How it's fast: 1 machine fetches the numbers at the close, then 4 machines work at the same time
+# (EN review, AR review, EN Shorts, AR Shorts), then everything is packed into one download.
 on:
   schedule:
-    # Sunday-Thursday. GitHub often starts scheduled jobs 30-70 min late, so we start early:
-    # 11:47 UTC (12:47 Barcelona) and a backup at 12:17 UTC. If a job starts before the
-    # 14:42 Cairo close it waits; the backup skips itself if today's video already exists.
-    # Build takes ~10 min -> ready around 14:00-14:45 Barcelona, well before 16:00.
-    - cron: "47 11 * * 0-4"
-    - cron: "17 12 * * 0-4"
-    # extra backups (2 Dec 2026: GitHub skipped both runs above). Each one skips itself if today's video exists.
-    - cron: "39 12 * * 0-4"
+    # All times UTC. Winter (Nov-Mar): Barcelona = UTC+1, Cairo = UTC+2. EGX final prices ~14:42 Cairo = 12:42 UTC.
+    # Jobs start a bit early and wait for the close; GitHub sometimes starts scheduled jobs late, so there are
+    # backups. Each backup skips itself if today's video already exists.
+    - cron: "22 12 * * 0-4"
+    - cron: "40 12 * * 0-4"
     - cron: "3 13 * * 0-4"
-    - cron: "27 13 * * 0-4"
+    - cron: "33 13 * * 0-4"
+    # Friday weekly review
+    - cron: "31 7 * * 5"
+    - cron: "57 7 * * 5"
   workflow_dispatch:
     inputs:
       force:
-        description: "Make a video even if it looks like a holiday / data unchanged"
+        description: "Make a video even if it looks like a holiday / data unchanged / already made"
+        type: boolean
+        default: false
+      weekly:
+        description: "Make the Friday weekly review instead of the daily one"
         type: boolean
         default: false
 
@@ -27,56 +35,99 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  make-video:
+  data:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      dir: ${{ steps.out.outputs.dir }}
+      date: ${{ steps.out.outputs.date }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-
-      - name: Install ffmpeg and packages
+      - run: pip install -q -r requirements.txt
+      - name: Fetch the numbers (waits for the close), check numbers + banned words
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q -r requirements.txt
-
-      - name: Make today's review video, Shorts and thumbnail from real data
-        run: |
-          mkdir -p logs
-          if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAG=--force; else FLAG=; fi
-          python -u v2/make.py $FLAG 2>&1 | tee logs/run.log
-          exit ${PIPESTATUS[0]}
-
-      - name: Find output folder
+          FLAGS=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
+          DOW=$(TZ=Africa/Cairo date +%u)   # 5 = Friday
+          if [ "${{ github.event.inputs.weekly }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$DOW" = "5" ]; }; then FLAGS="$FLAGS --weekly"; fi
+          python -u v2/make.py --stage data $FLAGS
+      - name: Output folder
         id: out
         run: |
-          D=$(ls -d videos/20* 2>/dev/null | sort | tail -1 || true)
-          echo "dir=$D" >> "$GITHUB_OUTPUT"
-          echo "date=$(basename "$D")" >> "$GITHUB_OUTPUT"
-          if [ -n "$D" ]; then ls -laR "$D"; cat "$D/report.json"; else echo "No video today (see log)."; fi
-
-      - name: Upload videos (download from this run's page)
+          if [ -f videos/LATEST ]; then D=$(cat videos/LATEST); echo "dir=$D" >> "$GITHUB_OUTPUT"; echo "date=$(basename "$D")" >> "$GITHUB_OUTPUT"; else echo "No video today."; fi
+      - uses: actions/upload-artifact@v4
         if: steps.out.outputs.dir != ''
-        uses: actions/upload-artifact@v4
         with:
-          name: EGX_${{ steps.out.outputs.date }}
-          path: ${{ steps.out.outputs.dir }}
-          retention-days: 14
-
-      - name: Save state + EGX30 history (stops duplicate videos on holidays)
+          name: data
+          path: ${{ steps.out.outputs.dir }}/data.json
+          retention-days: 3
+      - name: Save state (stops duplicate videos)
         if: steps.out.outputs.dir != ''
         run: |
           git config user.name "egx-bot"
           git config user.email "egx-bot@users.noreply.github.com"
           cp "${{ steps.out.outputs.dir }}/data.json" state/last_data.json || true
-          git add state/last_snapshot.json state/history.json state/last_data.json
+          git add state/
           git diff --cached --quiet || git commit -m "state: ${{ steps.out.outputs.date }}"
-          # if another run saved state meanwhile, keep this run's state files (newest data) and retry
           for i in 1 2 3; do
             git pull --rebase -X theirs -q || { git rebase --abort 2>/dev/null; git fetch -q origin main; git reset --soft origin/main; git commit -qm "state: ${{ steps.out.outputs.date }}" || true; }
             git push && break
             sleep 5
           done
+
+  build:
+    needs: data
+    if: needs.data.outputs.dir != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: en, part: review, extras: "--extras" }
+          - { lang: ar, part: review, extras: "" }
+          - { lang: en, part: shorts, extras: "" }
+          - { lang: ar, part: shorts, extras: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: ${{ needs.data.outputs.dir }}
+      - name: Make ${{ matrix.lang }} ${{ matrix.part }}
+        run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part ${{ matrix.part }} ${{ matrix.extras }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part_${{ matrix.lang }}_${{ matrix.part }}
+          path: |
+            ${{ needs.data.outputs.dir }}
+            !${{ needs.data.outputs.dir }}/_work_*
+          retention-days: 3
+
+  pack:
+    needs: [data, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part_*
+          merge-multiple: true
+          path: out
+      - run: ls -laR out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EGX_${{ needs.data.outputs.date }}
+          path: out
+          retention-days: 14

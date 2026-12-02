@@ -97,8 +97,25 @@ def background():
     return _bg
 
 
-CHAPTERS = [("OVERVIEW", ("hook", "egx30", "market")), ("NEWS", ("drivers",)), ("MOVERS", ("gainers", "losers", "why")),
+CHAPTERS = [("OVERVIEW", ("hook", "egx30", "days", "market")), ("NEWS", ("drivers",)), ("MOVERS", ("gainers", "losers", "why")),
             ("MONEY & SECTORS", ("most", "sectors", "heatmap")), ("EGP", ("fx",)), ("GOLD", ("gold",)), ("AHEAD", ("watch",))]
+
+
+# Friday weekly review: same graphics, "this week" wording. make.py fills this; empty on trading days.
+RELABEL = {}
+TITLE_OVERRIDE = {}
+
+
+RELABEL_SUB = []      # (old, new) pieces, e.g. (" today", " this week")
+
+
+def L(s):
+    if not RELABEL or not isinstance(s, str):
+        return s
+    s = RELABEL.get(s, s)
+    for a, b in RELABEL_SUB:
+        s = s.replace(a, b)
+    return s
 
 
 class Canvas:
@@ -117,6 +134,7 @@ class Canvas:
 
     def title(self, s, sub, p, size=50):
         """section title: slides in, with a yellow bar that grows beside it"""
+        s, sub = TITLE_OVERRIDE.get("title") or s, TITLE_OVERRIDE.get("sub", sub)
         a = stag(p, 0, 6)
         h = 54 * ease(p / 0.35)
         self.d.rounded_rectangle([60, 152, 68, 152 + max(h, 1)], 4, fill=A(ACC, a))
@@ -131,7 +149,7 @@ class Canvas:
         d = self.d
         d.text((60, 34), "EGX STOCKS TODAY", font=F(44, "x"), fill=WHITE)
         tw = d.textlength("EGX STOCKS TODAY", font=F(44, "x"))
-        d.text((60 + tw + 34, 44), "DAILY MARKET REVIEW", font=F(30, "b"), fill=ACC)
+        d.text((60 + tw + 34, 44), L("DAILY MARKET REVIEW"), font=F(30, "b"), fill=ACC)
         d.text((W - 60, 44), date_label, font=F(28, "r"), fill=MUTED, anchor="ra")
         if section and section in ("Market overview",):
             d.text((60, 110), section.upper(), font=F(24, "b"), fill=A(MUTED, 0.9))
@@ -149,7 +167,7 @@ class Canvas:
         return y0
 
     def t(self, xy, s, size, w="b", c=WHITE, a=1.0, anchor="la"):
-        self.d.text(xy, s, font=F(size, w), fill=A(c, a), anchor=anchor)
+        self.d.text(xy, L(s), font=F(size, w), fill=A(c, a), anchor=anchor)
 
     def tl(self, s, size, w="b"):
         return self.d.textlength(s, font=F(size, w))
@@ -177,6 +195,7 @@ class Canvas:
         return out
 
     def pill(self, cx, cy, s, size, c, a=1.0, anchor="c"):
+        s = L(s)
         w = self.tl(s, size, "d") + size * 1.1
         h = size * 1.6
         x0 = cx - w / 2 if anchor == "c" else cx
@@ -398,7 +417,8 @@ def s_movers(C, v, p, beat, bp, kind):
 
 
 def s_most(C, v, p, beat, bp):
-    rows = [{"tic": t, "name": nm, "val": vt, "c": (56, 189, 248), "lab": f"EGP {m} M",
+    unit = v.get("unit", "M")
+    rows = [{"tic": t, "name": nm, "val": vt, "c": (56, 189, 248), "lab": f"EGP {m} {unit}",
              "right": pct_label(chs, raw)} for t, nm, m, chs, raw, vt in v["bars"]]
     bars(C, rows, p, beat, bp, "MOST TRADED BY VALUE", "Where the money went today", "most")
     for i, (t, nm, m, chs, raw, vt) in enumerate(v["bars"]):
@@ -609,16 +629,18 @@ def s_outro(C, v, p, beat, bp):
 SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", "drivers": "What moved the market",
            "gainers": "Top movers", "losers": "Top movers", "why": "Top movers", "most": "Liquidity",
            "sectors": "Sectors", "heatmap": "Heatmap", "fx": "Egyptian pound", "gold": "Gold & silver",
-           "watch": "What to watch", "outro": ""}
+           "watch": "What to watch", "outro": "", "days": "Sectors"}
 
 
 def draw(scene, date_label, p, beat=-1, bp=0.0):
+    TITLE_OVERRIDE.clear()
+    TITLE_OVERRIDE.update({k: scene["vis"][k] for k in ("title", "sub") if k in scene["vis"]})
     C = Canvas(date_label, SECTION.get(scene["kind"], ""))
     C.chapters(scene["kind"])
     v, k = scene["vis"], scene["kind"]
     fn = {"hook": s_hook, "egx30": s_egx30, "market": s_market, "drivers": s_drivers, "why": s_why,
           "most": s_most, "sectors": s_sectors, "heatmap": s_heatmap, "fx": s_fx, "gold": s_gold,
-          "watch": s_watch, "outro": s_outro}.get(k)
+          "watch": s_watch, "outro": s_outro, "days": s_sectors}.get(k)
     if k in ("gainers", "losers"):
         s_movers(C, v, p, beat, bp, k)
     else:

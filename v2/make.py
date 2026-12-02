@@ -27,12 +27,12 @@ FPS = 30
 INTRO = 54          # frames of entrance animation per scene
 BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
-VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
+VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-SA-HamedNeural"}   # Arabic: Hamed, picked by Mr Samra 2 Dec 2026
 RATE = {"en": "+0%", "ar": "+0%"}   # both at normal speed (Mr Samra picked A1 Andrew untouched, 2 Dec 2026)   # Arabic at normal speed, as in the sample Mr Samra approved   # calm voices; length is kept under 6:30 by cutting words, not speeding up
 MAX_SECS = 390
 # voice clean-up: cut low rumble, soften boxiness, add clarity, tame "s" sounds, even loudness
 VOICE_FX_BY_LANG = {
-    # Arabic (Shakir): clean-up filter, chosen by ear
+    # Arabic (Hamed): clean-up filter, as on the sample he picked
     "ar": "highpass=f=70,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=2.5,deesser=i=0.3,"
           "loudnorm=I=-16:TP=-1.5:LRA=7",
     # English (Andrew): untouched voice, only evened-out loudness
@@ -164,7 +164,7 @@ def render_frames(scenes, label, work):
     """unique frames per scene: intro sequence + one transition sequence per beat"""
     t0 = time.time()
     for i, sc in enumerate(scenes):
-        nb = min(sc["en"].count("¦"), sc["ar"].count("¦"))
+        nb = sc.get("_nb", min(sc["en"].count("¦"), sc["ar"].count("¦")))
         d = work / f"s{i:02d}"
         d.mkdir(parents=True, exist_ok=True)
         for f in range(INTRO):
@@ -284,22 +284,16 @@ def glow_png(work):
 
 
 def encode(lst, lens, audio, ticker_png, ticker_w, out, total, seed):
-    """slow camera drift (direction changes every scene), drifting light, progress bar, scrolling ticker, voice"""
-    # one smooth, continuous camera float for the whole video (the old per-scene drift jumped at every scene change)
-    X = "19+19*sin(t/13)"
-    Y = "10+10*sin(t/17)"
-    glow = glow_png(Path(str(audio)).parent)
-    flt = (f"[0:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,scale=1958:1020,crop=1920:{anim.TICKER_Y}:x='{X}':y='{Y}',"
-           f"pad=1920:1080:0:0:color=0x080810,format=rgb24[base];[1:v]format=rgba[g];"
-           f"[base][g]overlay=x='-450+2370*mod(t/23\\,1)':y='120+260*sin(t/7)':shortest=1[lit];"
-           f"[2:v]format=rgba[t];[lit][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
+    """Still picture, shown 1:1 (no zoom, no float, no moving light): only the graphics animate.
+    Scrolling ticker, thin progress bar, voice. Higher quality than before (CRF 17)."""
+    flt = (f"[0:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,pad=1920:1080:0:0:color=0x080810,format=rgb24[base];"
+           f"[1:v]format=rgba[t];[base][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
            f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=6:color=0xFACC15@0.9:t=fill,format=yuv420p[v]")
     run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
-         "-loop", "1", "-framerate", str(FPS), "-i", str(glow),
          "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio),
-         "-filter_complex", flt, "-map", "[v]", "-map", "3:a", "-t", f"{total:.3f}",
-         "-c:v", "libx264", "-preset", "superfast", "-crf", "21", "-r", str(FPS),
-         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
+         "-filter_complex", flt, "-map", "[v]", "-map", "2:a", "-t", f"{total:.3f}",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-tune", "animation", "-r", str(FPS),
+         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)])
 
 
 def srt_time(s):
@@ -366,6 +360,11 @@ SHORT_GROUPS = [("EGX30 TODAY", ["hook", "egx30", "market"]),
                 ("TOP GAINERS & LOSERS", ["gainers", "losers", "why"]),
                 ("WHERE THE MONEY WENT", ["most", "sectors", "market"]),
                 ("EGP · GOLD · WHAT'S NEXT", ["fx", "gold", "watch"])]
+DAILY_SHORT_GROUPS = list(SHORT_GROUPS)
+WEEKLY_SHORT_GROUPS = [("THE WEEK ON THE EGX", ["hook", "egx30", "days"]),
+                       ("THE WEEK'S GAINERS & LOSERS", ["gainers", "losers", "why"]),
+                       ("SECTORS THIS WEEK", ["sectors", "market"]),
+                       ("EGP · GOLD · NEXT WEEK", ["fx", "gold", "watch"])]
 SHORT_MIN, SHORT_MAX = 65.0, 90.0
 FONTS_DIR = ROOT / "fonts"
 
@@ -394,7 +393,7 @@ def short_frames(scenes, label, work):
     d = work / "vcta"
     d.mkdir(exist_ok=True)
     for f in range(INTRO):
-        anim_v.draw_v(cta, "FULL REVIEW ON THE CHANNEL", label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
+        anim_v.draw_v(cta, "FULL BREAKDOWN ON YOUTUBE", label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
     print(f"[render] vertical Shorts frames done in {time.time() - t0:.0f}s", flush=True)
 
 
@@ -528,19 +527,22 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         captions_ass(pieces, lang, ass)
         out = out_dir / "shorts" / f"{lang.upper()}_{gi}.mp4"
         out.parent.mkdir(exist_ok=True)
-        flt = (f"[0:v]fps={FPS},scale=1112:1978,crop=1080:1920:x='32*t/{length:.2f}':y='58-58*t/{length:.2f}',"
+        flt = (f"[0:v]fps={FPS},"          # shown 1:1, no zoom or drift
                f"ass=filename='{ass}':fontsdir='{FONTS_DIR}',format=yuv420p[v];"
                f"[1:a]afade=t=out:st={max(0, length - 0.6):.2f}:d=0.6[a]")
         run([ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(vl),
              "-f", "concat", "-safe", "0", "-i", str(al),
              "-filter_complex", flt, "-map", "[v]", "-map", "[a]", "-t", f"{length:.3f}",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-tune", "animation", "-r", str(FPS),
+             "-c:a", "aac", "-b:a", "192k",
              "-movflags", "+faststart", str(out)])
         made.append((out, title, length))
     return made
 
 
 def yt_text(D, R, lang, chaps, total, short_list):
+    if D.get("mode") == "weekly":
+        return yt_text_weekly(D, R, lang, chaps, total, short_list)
     e = D["indices"]["EGX30"]
     date_en = script.dlabel(D["session_date"], "en")
     date_ar = script.dlabel(D["session_date"], "ar")
@@ -582,63 +584,131 @@ def yt_text(D, R, lang, chaps, total, short_list):
              "TOP GAINERS & LOSERS": ("Top gainers & losers", "أكتر الأسهم ارتفاعاً وتراجعاً"),
              "WHERE THE MONEY WENT": ("Most traded stocks & sectors", "الأكثر تداولاً والقطاعات"),
              "EGP · GOLD · WHAT'S NEXT": ("Egyptian pound, gold & what's next", "الجنيه والدهب واللي جاي")}
-    for p, t, length in short_list:
-        ne, na = names.get(t, (t, t))
-        st = f"{ne} | EGX30 {R.p(e['change'])} | {date_en} #shorts" if lang == "en" else \
-             f"{na} | البورصة المصرية اليوم | {date_ar} #shorts"
-        txt += f"\n=== SHORT {p.name} ({length:.0f}s) ===\nTITLE:\n{st}\nDESCRIPTION:\n" + \
-               ("Full daily review on the channel. Not investment advice. AI voice." if lang == "en"
-                else "المراجعة الكاملة على القناة. ليست توصية. صوت بالذكاء الاصطناعي.") + "\n"
+    txt += shorts_text(D, R, lang, short_list, names, e["change"])
     return txt
 
 
-def main():
-    args = sys.argv[1:]
-    cfg = json.loads((ROOT / "config.json").read_text())
-    silent = "--silent" in args
-    if "--data" in args:
-        D = json.loads(Path(args[args.index("--data") + 1]).read_text())
+def shorts_text(D, R, lang, short_list, names, chg):
+    date_en = script.dlabel(D["session_date"], "en")
+    date_ar = script.dlabel(D["session_date"], "ar")
+    txt = ""
+    for p, t, length in short_list:
+        ne, na = names.get(t, (t, t))
+        st = f"{ne} | EGX30 {R.p(chg)} | {date_en} #shorts" if lang == "en" else \
+             f"{na} | البورصة المصرية اليوم | {date_ar} #shorts"
+        txt += f"\n=== SHORT {p.name} ({length:.0f}s) ===\nTITLE:\n{st}\nDESCRIPTION:\n" + \
+               ("Full breakdown on YouTube: @EGXStocksToday. Data only, not investment advice. AI-generated voice." if lang == "en"
+                else "التحليل الكامل على يوتيوب: @EGXStocksToday. بيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.") + "\n"
+    return txt
+
+
+WEEKLY_SHORT_NAMES = {"THE WEEK ON THE EGX": ("The week on the EGX", "البورصة المصرية في أسبوع"),
+                      "THE WEEK'S GAINERS & LOSERS": ("Top gainers & losers of the week", "أكتر الأسهم ارتفاعاً وتراجعاً في الأسبوع"),
+                      "SECTORS THIS WEEK": ("Sectors this week", "القطاعات الأسبوع ده"),
+                      "EGP · GOLD · NEXT WEEK": ("Egyptian pound, gold & next week", "الجنيه والدهب والأسبوع الجاي")}
+
+
+def yt_text_weekly(D, R, lang, chaps, total, short_list):
+    e = D["indices"]["EGX30"]
+    w = e["Perf.W"]
+    end_en = script.dlabel(D["session_date"], "en")
+    end_ar = script.dlabel(D["session_date"], "ar")
+    if lang == "en":
+        title = f"EGX30 {R.p(w)} this week | Egyptian Stock Market Weekly Review | week ending {end_en}"
+        desc = [f"Weekly review of the Egyptian Exchange (EGX), the trading week ending {end_en}.",
+                f"EGX30 closed the week at {R.n(e['close'])} ({R.p(w)} on the week).", "", "Chapters:"] + chaps + ["",
+                "Sources: TradingView (EGX prices, 1-week performance, sectors, FX, global metals), Central Bank of Egypt, "
+                "egypt.gold-price-today.com and isagha.com, Google News (last 7 days).",
+                f"Data fetched {D['fetched_at']}.", "Not investment advice. This video shows data only.",
+                "The voiceover is AI-generated (synthetic voice).", "", "#EGX30 #EgyptStocks #EGX #البورصة_المصرية"]
+        tags = "EGX30 weekly, Egyptian stock market, EGX, Egypt stocks this week, Egyptian Exchange, EGP, gold price Egypt"
     else:
-        import collect
-        try:
-            D = collect.build(cfg, ROOT / "state", force="--force" in args)
-        except collect.NoNewSession as e:
-            print("No video today:", e)
-            return
-    out = ROOT / "videos" / D["session_date"]
-    work = out / "_work"
+        title = f"البورصة المصرية في أسبوع | إيجي إكس 30 {R.p(w)} | الأسبوع المنتهي {end_ar}"
+        desc = [f"المراجعة الأسبوعية للبورصة المصرية، الأسبوع المنتهي {end_ar}.",
+                f"إيجي إكس 30 قفل الأسبوع عند {R.n(e['close'])} ({R.p(w)} على الأسبوع).", "", "الفصول:"] + chaps + ["",
+                "المصادر: تريدنج فيو، البنك المركزي المصري، مواقع أسعار الدهب، أخبار جوجل (آخر 7 أيام).",
+                f"وقت سحب البيانات {D['fetched_at']}.", "رصد للأرقام وليس توصية.", "التعليق الصوتي مولد بالذكاء الاصطناعي.",
+                "", "#البورصة_المصرية #EGX30 #البورصة_اليوم"]
+        tags = "البورصة المصرية, البورصة الأسبوع ده, EGX30, الأسهم المصرية, ملخص البورصة الأسبوعي"
+    txt = (f"=== WEEKLY REVIEW ({int(total // 60)}:{int(total % 60):02d}) ===\nTITLE:\n{title}\n\nDESCRIPTION:\n"
+           + "\n".join(desc) + f"\n\nTAGS:\n{tags}\n\nTick YouTube's 'altered or synthetic content' box (AI voice).\n")
+    txt += shorts_text(D, R, lang, short_list, WEEKLY_SHORT_NAMES, w)
+    return txt
+
+
+def collect_data(args, cfg):
+    """stage 1: fetch today's (or this week's) numbers. Returns D or None (no video today)."""
+    import collect
+    weekly = "--weekly" in args
+    try:
+        if weekly:
+            return collect.build_weekly(cfg, ROOT / "state", force="--force" in args)
+        return collect.build(cfg, ROOT / "state", force="--force" in args)
+    except collect.NoNewSession as e:
+        print("No video today:", e)
+        return None
+
+
+def set_mode(D):
+    """daily vs Friday weekly review: which script, graphics wording, Shorts and length limit"""
+    global MAX_SECS, SHORT_GROUPS
+    if D.get("mode") == "weekly":
+        import weekly
+        anim.RELABEL.clear()
+        anim.RELABEL.update(weekly.RELABEL)
+        anim.RELABEL_SUB[:] = weekly.RELABEL_SUB
+        MAX_SECS = 690                 # 11:30; the review aims for 8-12 min
+        SHORT_GROUPS = WEEKLY_SHORT_GROUPS
+        label = "WEEK ENDING " + script.dlabel(D["session_date"], "en").upper()
+        return weekly.build, label
+    MAX_SECS = 390
+    SHORT_GROUPS = DAILY_SHORT_GROUPS
+    return script.build, script.dlabel(D["session_date"], "en")
+
+
+def build_parts(D, langs, parts, out, silent=False, extras=True):
+    """stage 2: make the requested pieces. parts ⊆ {"review", "shorts"}; several machines can each run one piece."""
+    builder, label = set_mode(D)
+    weekly_mode = D.get("mode") == "weekly"
+    tag = "_".join(langs) + "_" + "_".join(parts)
+    work = out / f"_work_{tag}"
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    (out / "data.json").write_text(json.dumps(D, ensure_ascii=False, indent=1))
-
-    scenes, R = script.build(D)
-    bad = script.check_numbers([s["en"] for s in scenes] + [s["ar"] for s in scenes], R)
+    scenes, R = builder(D)
+    texts = [s["en"] for s in scenes] + [s["ar"] for s in scenes]
+    bad = script.check_numbers(texts, R)
     if bad:
         raise RuntimeError(f"Number check FAILED, nothing rendered: {bad[:5]}")
     print(f"[check] all numbers in both scripts trace to data.json ({len(scenes)} scenes)")
+    banned = script.banned_hits([clean(script.cut(t)) for t in texts] + list(script.SHORT_CTA.values()))
+    if banned:
+        raise RuntimeError(f"Banned-words check FAILED (no buy/sell/advice words allowed), nothing rendered: {banned[:5]}")
+    print("[check] banned-words check passed (English + Arabic)")
 
-    label = script.dlabel(D["session_date"], "en")
-    render_frames(scenes, label, work)
-    short_frames(scenes, label, work)
-    tick, tw = anim.ticker_strip(D["ticker"])
-    tick_p = work / "ticker.png"
-    tick.save(tick_p)
-
-    report = {}
-    langs = ("en", "ar")
+    for sc in scenes:   # highlight beats are counted on the full script, before any trimming
+        sc["_nb"] = min(sc["en"].count("¦"), sc["ar"].count("¦"))
     t0 = time.time()
+    import threading
+    def frames():
+        if "review" in parts:
+            render_frames(scenes, label, work)
+        if "shorts" in parts:
+            short_frames(scenes, label, work)
+    th = threading.Thread(target=frames)      # draw pictures while the voices are being made
+    th.start()
+
     for sc in scenes:
-        sc["_full"] = {lang: sc[lang] for lang in langs}
-        for lang in langs:
+        sc["_full"] = {lang: sc[lang] for lang in ("en", "ar")}
+        for lang in ("en", "ar"):
             sc[lang] = script.cut(sc[lang])
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
-    jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
+    if "shorts" in parts:
+        jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
     res = tts_many(jobs, silent)
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
-    cta_durs = dict(zip(langs, res[len(langs) * len(scenes):]))
+    cta_durs = dict(zip(langs, res[len(langs) * len(scenes):])) if "shorts" in parts else {}
     for lang in langs:
-        # too long? drop optional sentences (least important first) and re-voice only the scenes that changed
         for level in "abcde":
             total = sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang]))
             if total <= MAX_SECS:
@@ -650,39 +720,99 @@ def main():
                     sc[lang] = new
                     changed.append(i)
             if changed:
-                print(f"[{lang}] {total:.0f}s is over 6:30, cutting optional lines (level {level}) in {len(changed)} scenes", flush=True)
+                print(f"[{lang}] {total:.0f}s is over the limit, cutting optional lines (level {level}) in {len(changed)} scenes", flush=True)
                 nd = tts_many([(clean(scenes[i][lang]), lang, work / f"{lang}_{i:02d}.mp3") for i in changed], silent)
                 for i, d in zip(changed, nd):
                     durs_all[lang][i] = d
         print(f"[{lang}] voice length {sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang])):.0f}s", flush=True)
-    print(f"[tts] all voice lines done in {time.time() - t0:.0f}s", flush=True)
-    for lang in ("en", "ar"):
-        (out / f"script_{lang.upper()}.md").write_text(
-            "\n\n".join(f"## {s['kind']}\n{clean(s[lang])}" for s in scenes), encoding="utf-8")
+    print(f"[tts] voice lines done in {time.time() - t0:.0f}s", flush=True)
+    th.join()
+    print(f"[render] pictures ready {time.time() - t0:.0f}s after start", flush=True)
 
-    def build_lang(lang):
+    tick, tw = anim.ticker_strip(D["ticker"])
+    tick_p = work / "ticker.png"
+    tick.save(tick_p)
+    report = {}
+    for lang in langs:
         t1 = time.time()
         durs = durs_all[lang]
         lst, lens, total, starts = timeline(scenes, lang, work, durs)
-        audio = build_audio(lang, work, lens)
-        video = out / f"review_{lang.upper()}.mp4"
-        encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
-        make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
-        sh = shorts(scenes, lang, starts, durs, video, D, out, work, cta_durs[lang])
-        chaps = chapters(scenes, starts, lang)
-        (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, sh), encoding="utf-8")
-        ok = 300 <= total <= MAX_SECS + 15
-        print(f"[{lang}] review {total / 60:.2f} min ({'OK' if ok else 'OUTSIDE 5:00-6:30'}), "
-              f"{len(sh)} shorts, encoded in {time.time() - t1:.0f}s", flush=True)
-        return {"seconds": round(total, 1), "in_5_to_6m30": ok, "shorts": [(p.name, round(l, 1)) for p, _, l in sh]}
-
-    for lang in langs:  # one at a time: the GitHub runner (2 CPUs, 7 GB) gets killed if both encode together
-        report[lang] = build_lang(lang)
-    thumbnail(D, R, out / "thumbnail.png")
-    import post
-    post.instagram(D, R, out)
-    (out / "report.json").write_text(json.dumps(report, indent=1))
+        rep = {}
+        if "review" in parts:
+            (out / f"script_{lang.upper()}.md").write_text(
+                "\n\n".join(f"## {s['kind']}\n{clean(s[lang])}" for s in scenes), encoding="utf-8")
+            audio = build_audio(lang, work, lens)
+            video = out / f"review_{lang.upper()}.mp4"
+            encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
+            make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
+            chaps = chapters(scenes, starts, lang)
+            (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, []), encoding="utf-8")
+            lo, hi = (480, MAX_SECS + 15) if weekly_mode else (300, MAX_SECS + 15)
+            rep["review_seconds"] = round(total, 1)
+            rep["review_length_ok"] = lo <= total <= hi
+        if "shorts" in parts:
+            sh = shorts(scenes, lang, starts, durs, None, D, out, work, cta_durs[lang])
+            names = WEEKLY_SHORT_NAMES if weekly_mode else None
+            (out / f"youtube_shorts_{lang}.txt").write_text(
+                shorts_text(D, R, lang, sh, names or {
+                    "EGX30 TODAY": ("EGX30 today", "إيجي إكس 30 النهارده"),
+                    "TOP GAINERS & LOSERS": ("Top gainers & losers", "أكتر الأسهم ارتفاعاً وتراجعاً"),
+                    "WHERE THE MONEY WENT": ("Most traded stocks & sectors", "الأكثر تداولاً والقطاعات"),
+                    "EGP · GOLD · WHAT'S NEXT": ("Egyptian pound, gold & what's next", "الجنيه والدهب واللي جاي")},
+                    D["indices"]["EGX30"]["Perf.W"] if weekly_mode else D["indices"]["EGX30"]["change"]),
+                encoding="utf-8")
+            rep["shorts"] = [(p.name, round(l, 1)) for p, _, l in sh]
+        print(f"[{lang}] {tag} done in {time.time() - t1:.0f}s: {rep}", flush=True)
+        report[lang] = rep
+    if extras:
+        thumbnail(D, R, out / "thumbnail.png")
+        import post
+        post.daily_posts(D, R, out)
+    (out / f"report_{tag}.json").write_text(json.dumps(report, indent=1))
     shutil.rmtree(work, ignore_errors=True)
+    return report
+
+
+def main():
+    """
+      make.py                         everything on one machine (local tests)
+      make.py --stage data            fetch the numbers -> videos/<date>/data.json  (add --weekly on Fridays)
+      make.py --stage build --data F --lang en --part review     one piece (GitHub runs 4 of these at once)
+    """
+    args = sys.argv[1:]
+    cfg = json.loads((ROOT / "config.json").read_text())
+    silent = "--silent" in args
+    stage = args[args.index("--stage") + 1] if "--stage" in args else "all"
+    if "--data" in args:
+        D = json.loads(Path(args[args.index("--data") + 1]).read_text())
+    elif stage in ("data", "all"):
+        D = collect_data(args, cfg)
+        if D is None:
+            return
+    else:
+        raise SystemExit("--stage build needs --data")
+    out = ROOT / "videos" / (D.get("review_date") or D["session_date"])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "data.json").write_text(json.dumps(D, ensure_ascii=False, indent=1))
+    if stage == "data":
+        (ROOT / "videos" / "LATEST").write_text(str(out.relative_to(ROOT)))
+        # check everything now, before 4 machines start: numbers + banned words
+        builder, _ = set_mode(D)
+        scenes, R = builder(D)
+        texts = [s["en"] for s in scenes] + [s["ar"] for s in scenes]
+        bad = script.check_numbers(texts, R)
+        banned = script.banned_hits([clean(script.cut(t)) for t in texts])
+        if bad or banned:
+            raise RuntimeError(f"Checks FAILED, no video: numbers {bad[:3]} banned {banned[:3]}")
+        print(f"[data] ready: {out} ({len(scenes)} scenes, checks passed)")
+        return
+    if stage == "build":
+        langs = [args[args.index("--lang") + 1]] if "--lang" in args else ["en", "ar"]
+        parts = [args[args.index("--part") + 1]] if "--part" in args else ["review", "shorts"]
+        extras = "--extras" in args
+        build_parts(D, langs, parts, out, silent, extras)
+        return
+    build_parts(D, ["en", "ar"], ["review", "shorts"], out, silent, True)
     e = D["indices"]["EGX30"]
     print(f"EGX review ready: {D['session_date']} EGX30 {e['change']:+.2f}% -> {out}")
 

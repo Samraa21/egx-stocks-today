@@ -137,3 +137,79 @@ class _Fit:
 
     def tl(self, s, size, w="b"):
         return self.d.textlength(s, font=F(size, w))
+
+
+# ---------------------------------------------------------------- 2 posts a day (Mr Samra, 2 Dec 2026)
+def _week_view(D):
+    """Friday: same cards, but every move is the week's move"""
+    import copy
+    D2 = copy.deepcopy(D)
+    for v in D2["indices"].values():
+        if v.get("Perf.W") is not None:
+            v["change"] = v["Perf.W"]
+            v["change_abs"] = v["close"] - v["close"] / (1 + v["Perf.W"] / 100)
+    return D2
+
+
+def daily_posts(D, R, out_dir):
+    """post 1: the numbers card; post 2: the top movers card. Friday: the week's versions."""
+    weekly = D.get("mode") == "weekly"
+    D1 = _week_view(D) if weekly else D
+    instagram(D1, R, out_dir)
+    (out_dir / "instagram_post.png").rename(out_dir / "instagram_1_numbers.png")
+    (out_dir / "instagram_caption.txt").rename(out_dir / "instagram_1_caption.txt")
+    if weekly:   # small wording swap on the numbers card caption
+        p = out_dir / "instagram_1_caption.txt"
+        p.write_text(p.read_text(encoding="utf-8").replace(" today (", " this week (").replace("النهارده (", "الأسبوع ده (")
+                     .replace("Full daily review", "Full weekly review"), encoding="utf-8")
+    movers_card(D, R, out_dir, weekly)
+
+
+def movers_card(D, R, out_dir, weekly=False):
+    base = _bg()
+    ov = Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    fit = _Fit(d)
+
+    def card(box, hl=None):
+        d.rounded_rectangle(box, 26, fill=(255, 255, 255, 23), outline=(255, 255, 255, 51) if not hl else A(hl, 0.9),
+                            width=1 if not hl else 3)
+
+    d.text((60, 60), "EGX STOCKS TODAY", font=F(52, "x"), fill=WHITE)
+    d.text((60, 128), ("WEEK ENDING " if weekly else "") + script.dlabel(D["session_date"], "en").upper(),
+           font=F(28, "b"), fill=ACC)
+    d.text((PW - 60, 76), "THE WEEK'S MOVERS" if weekly else "TODAY'S MOVERS", font=F(28, "b"), fill=MUTED, anchor="ra")
+    lim = R.n(D["min_value_traded"] / 1e6)
+    for j, (key, title, colr) in enumerate((("gainers", "TOP 5 GAINERS", UP), ("losers", "TOP 5 LOSERS", DOWN))):
+        y0 = 200 + j * 540
+        card([50, y0, 1030, y0 + 510])
+        d.text((90, y0 + 30), title + (" OF THE WEEK" if weekly else ""), font=F(34, "x"), fill=colr)
+        rows = (D.get(key) or [])[:5]
+        mx = max([abs(s["change"]) for s in rows] or [1])
+        for i, s in enumerate(rows):
+            y = y0 + 110 + i * 78
+            d.text((90, y), s["name"], font=F(40, "x"), fill=WHITE, anchor="lm")
+            d.text((90, y + 30), anim.Canvas.fit(fit, script.sname(s, "en", 3), 20, "r", 260), font=F(20, "r"), fill=MUTED, anchor="lm")
+            L = 360 * abs(s["change"]) / mx
+            d.rounded_rectangle([370, y - 14, 370 + max(L, 4), y + 14], 10, fill=A(colr, 0.85))
+            d.text((990, y), f"{arrow(s['change'])} {R.pw(s['change'])}%", font=F(34, "d"), fill=colr, anchor="rm")
+    d.text((PW / 2, 1268), f"Stocks with at least EGP {lim}M traded{' on Thursday' if weekly else ''} · Full review on YouTube @EGXStocksToday",
+           font=F(22, "b"), fill=WHITE, anchor="mm")
+    d.text((PW / 2, 1308), "Data: TradingView  ·  Data only, not investment advice", font=F(20, "r"), fill=MUTED, anchor="mm")
+    Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_2_movers.png", quality=95)
+
+    g, lo = (D.get("gainers") or [])[:3], (D.get("losers") or [])[:3]
+    when_en, when_ar = ("this week", "الأسبوع ده") if weekly else ("today", "النهارده")
+    cap = [f"The EGX's biggest movers {when_en} ({script.dlabel(D['session_date'], 'en')})."]
+    if g:
+        cap.append("Top gainers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in g))
+    if lo:
+        cap.append("Top losers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in lo))
+    cap += ["Full review (English + Arabic) on YouTube: @EGXStocksToday", "",
+            f"أكتر الأسهم حركة في البورصة المصرية {when_ar}.",
+            ("الأكثر ارتفاعاً: " + "، ".join(f"{s['name']} {R.p(s['change'])}" for s in g)) if g else "",
+            ("الأكثر تراجعاً: " + "، ".join(f"{s['name']} {R.p(s['change'])}" for s in lo)) if lo else "",
+            "المراجعة الكاملة على يوتيوب: البورصة المصرية اليوم @EGXStocksToday", "",
+            "Data only, not investment advice. | بيانات فقط وليست توصية.", "",
+            "#EGX #EGX30 #EgyptStocks #البورصة_المصرية #الأسهم_المصرية #topgainers"]
+    (out_dir / "instagram_2_caption.txt").write_text("\n".join(x for x in cap if x is not None), encoding="utf-8")

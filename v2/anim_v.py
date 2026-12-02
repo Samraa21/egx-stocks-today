@@ -43,7 +43,7 @@ class VCanvas(anim.Canvas):
         self.d = ImageDraw.Draw(self.ov)
         d = self.d
         d.text((VW / 2, 120), "EGX STOCKS TODAY", font=F(58, "x"), fill=WHITE, anchor="mm")
-        d.text((VW / 2, 190), date_label.upper(), font=F(32, "b"), fill=ACC, anchor="mm")
+        d.text((VW / 2, 190), anim.L(date_label.upper()), font=F(32, "b"), fill=ACC, anchor="mm")
         w = d.textlength(title, font=F(44, "x")) + 70
         d.rounded_rectangle([VW / 2 - w / 2, 250, VW / 2 + w / 2, 330], 40, fill=(255, 255, 255, 30),
                             outline=(255, 255, 255, 70), width=2)
@@ -202,7 +202,7 @@ def v_most(C, v, p, beat, bp):
         L = 560 * vt / mx * ease((p - 0.2 - 0.08 * i) / 0.6)
         by = y + rh - 70
         C.d.rounded_rectangle([90 + dx, by, 90 + dx + max(L, 2), by + 28], 10, fill=A((56, 189, 248), e))
-        C.t((110 + dx + L, by + 14), f"EGP {m} M", 32, "b", (56, 189, 248), e, "lm")
+        C.t((110 + dx + L, by + 14), f"EGP {m} {v.get('unit', 'M')}", 32, "b", (56, 189, 248), e, "lm")
 
 
 def v_sectors(C, v, p, beat, bp):
@@ -253,25 +253,26 @@ def v_why(C, v, p, beat, bp):
 
 
 def v_cta(C, v, p, beat, bp):
+    """one ending for every app (YouTube Shorts, TikTok, Reels): no Subscribe button, points to YouTube"""
     ch = v["raw_change"]
     a = stag(p, 0, 4)
-    C.t((VW / 2, 560 - 30 * (1 - a)), "THE FULL DAILY REVIEW", 58, "x", WHITE, a, "mm")
-    C.t((VW / 2, 640 - 30 * (1 - a)), "IS ON THE CHANNEL", 58, "x", WHITE, a, "mm")
+    C.t((VW / 2, 560 - 30 * (1 - a)), "THE FULL BREAKDOWN", 60, "x", WHITE, a, "mm")
+    C.t((VW / 2, 642 - 30 * (1 - a)), "IS ON YOUTUBE", 60, "x", WHITE, a, "mm")
     b = stag(p, 1, 4)
     C.card([110, 760, 970, 1060], b)
     C.t((VW / 2, 840), "EGX30 TODAY", 36, "b", MUTED, b, "mm")
     C.t((VW / 2, 930), v["close"], 96, "x", WHITE, b, "mm")
     C.pill(VW / 2, 1020, pct_label(v["change"], ch), 34, col(ch), b)
     c = stag(p, 2, 4)
-    w = 620 * c
-    C.d.rounded_rectangle([VW / 2 - w / 2, 1180, VW / 2 + w / 2, 1320], 70, fill=A((239, 68, 68), c))
-    C.t((VW / 2, 1250), "SUBSCRIBE", 64, "x", WHITE, c, "mm")
+    C.card([150, 1170 + 20 * (1 - c), 930, 1330 + 20 * (1 - c)], c, hl=c)
+    C.t((VW / 2, 1222 + 20 * (1 - c)), "YouTube", 34, "b", MUTED, c, "mm")
+    C.t((VW / 2, 1282 + 20 * (1 - c)), "@EGXStocksToday", 56, "x", ACC, c, "mm")
     d = stag(p, 3, 4)
-    C.t((VW / 2, 1420), "@EGXStocksToday · every trading day", 36, "b", ACC, d, "mm")
+    C.t((VW / 2, 1420), "New review every trading day", 36, "b", WHITE, d, "mm")
 
 
 FN = {"hook": v_hook, "egx30": v_egx30, "market": v_market, "fx": v_fx, "gold": v_gold, "most": v_most,
-      "sectors": v_sectors, "watch": v_watch, "why": v_why, "cta": v_cta,
+      "sectors": v_sectors, "days": v_sectors, "watch": v_watch, "why": v_why, "cta": v_cta,
       "gainers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "gainers"),
       "losers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "losers")}
 

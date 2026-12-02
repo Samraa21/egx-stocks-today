@@ -69,10 +69,10 @@ def stocks(lang="en"):
 
 def fx():
     rows = _tv("forex", {"symbols": {"tickers": ["FX_IDC:USDEGP", "FX_IDC:EUREGP"]},
-                         "columns": ["name", "close", "change", "change_abs", "Perf.1M"]})
+                         "columns": ["name", "close", "change", "change_abs", "Perf.1M", "Perf.W"]})
     out = {}
     for x in rows:
-        d = dict(zip(["name", "close", "change", "change_abs", "perf_1m"], x["d"]))
+        d = dict(zip(["name", "close", "change", "change_abs", "perf_1m", "perf_w"], x["d"]))
         if d["close"]:
             out[d["name"]] = d
     return out or None
@@ -80,10 +80,10 @@ def fx():
 
 def metals_global():
     rows = _tv("cfd", {"symbols": {"tickers": ["TVC:GOLD", "TVC:SILVER"]},
-                       "columns": ["name", "close", "change", "change_abs"]})
+                       "columns": ["name", "close", "change", "change_abs", "Perf.W"]})
     out = {}
     for x in rows:
-        d = dict(zip(["name", "close", "change", "change_abs"], x["d"]))
+        d = dict(zip(["name", "close", "change", "change_abs", "perf_w"], x["d"]))
         if d["close"]:
             out[d["name"].lower()] = d
     return out or None
@@ -114,9 +114,12 @@ def gold_local():
     return out
 
 
+NEWS_WINDOW = "1d"     # the Friday review sets "7d"
+
+
 def _rss(q, lang):
     hl, gl, ceid = ("ar", "EG", "EG:ar") if lang == "ar" else ("en-US", "US", "US:en")
-    url = (f"https://news.google.com/rss/search?q={urllib.parse.quote(q + ' when:1d')}"
+    url = (f"https://news.google.com/rss/search?q={urllib.parse.quote(q + ' when:' + NEWS_WINDOW)}"
            f"&hl={hl}&gl={gl}&ceid={ceid}")
     r = requests.get(url, headers=H, timeout=30)
     r.raise_for_status()
@@ -282,4 +285,96 @@ def build(cfg, state_dir: Path, force=False):
     state_dir.mkdir(parents=True, exist_ok=True)
     hist_file.write_text(json.dumps(hist, indent=0))
     sf.write_text(json.dumps({"fingerprint": fp, "date": today}))
+    return data
+
+
+def build_weekly(cfg, state_dir: Path, force=False):
+    """Friday review: the week that ended at Thursday's close. Same sources as the daily video.
+    Week moves use TradingView's 1-week performance (Perf.W) at Thursday's close."""
+    global NEWS_WINDOW
+    now = now_cairo()
+    if now.weekday() != 4 and not force:
+        raise NoNewSession("The weekly review runs on Fridays.")
+    wf = state_dir / "last_weekly.json"
+    if wf.exists() and not force and json.loads(wf.read_text()).get("date") == now.strftime("%Y-%m-%d"):
+        raise NoNewSession("This week's review was already made (backup run).")
+    NEWS_WINDOW = "7d"
+    t = now.strftime("%Y-%m-%d %H:%M Cairo")
+    idx = indices()
+    if "EGX30" not in idx or idx["EGX30"].get("Perf.W") is None:
+        raise RuntimeError("EGX30 weekly change missing from TradingView. No video with missing data.")
+    st = stocks("en")
+    ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
+    for s in st:
+        s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+        s["day_change"] = s.get("change")
+        s["change"] = s.get("Perf.W")          # this week's move
+    traded = [s for s in st if s.get("change") is not None and s.get("close")]
+    odd = [s for s in traded if abs(s["change"]) > 45]   # weekly limit-up/down streaks can reach ~40%
+    for s in odd:
+        print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% this week looks like a data/split error", flush=True)
+    traded = [s for s in traded if abs(s["change"]) <= 45]
+    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
+    gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
+    losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
+    most = sorted(traded, key=lambda s: -(s.get("Value.Traded") or 0))[:5]
+    caps = [s for s in traded if s.get("market_cap_basic")]
+    mcap = sum(s["market_cap_basic"] for s in caps)
+    mcap_prev = sum(s["market_cap_basic"] / (1 + s["change"] / 100) for s in caps)
+    sec = {}
+    for s in caps:
+        if not s.get("sector"):
+            continue
+        a = sec.setdefault(s["sector"], {"w": 0.0, "wc": 0.0, "n": 0})
+        a["w"] += s["market_cap_basic"]
+        a["wc"] += s["market_cap_basic"] * s["change"]
+        a["n"] += 1
+    sectors = sorted([{"sector": k, "change": v["wc"] / v["w"], "count": v["n"]}
+                      for k, v in sec.items() if v["n"] >= 3 and v["w"] > 0], key=lambda x: -x["change"])
+    heat = sorted(caps, key=lambda s: -s["market_cap_basic"])[:40]
+    horizon = (now + dt.timedelta(days=8)).timestamp()
+    upcoming = []
+    for s in traded:
+        for field, kind in (("earnings_release_next_date", "earnings"), ("dividend_ex_date_upcoming", "ex-dividend")):
+            ts = s.get(field)
+            if ts and now.timestamp() < ts <= horizon:
+                upcoming.append({"symbol": s["name"], "name": s.get("description"), "name_ar": s.get("name_ar"),
+                                 "kind": kind, "date": dt.datetime.fromtimestamp(ts, CAIRO).strftime("%Y-%m-%d")})
+    upcoming.sort(key=lambda u: u["date"])
+    movers_news = {}
+    for s in gainers[:2] + losers[:2]:
+        movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
+    hist_file = state_dir / "history.json"
+    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
+    week_start = (now - dt.timedelta(days=6)).strftime("%Y-%m-%d")     # Saturday before
+    days = [r for r in hist.get("EGX30", []) if r["date"] >= week_start]
+    thu = now - dt.timedelta(days=1)
+    data = {
+        "mode": "weekly",
+        "session_date": thu.strftime("%Y-%m-%d"),
+        "review_date": now.strftime("%Y-%m-%d"),
+        "week_start": (thu - dt.timedelta(days=4)).strftime("%Y-%m-%d"),
+        "fetched_at": t,
+        "sources": {"market": "TradingView EGX scanner (1-week performance)", "fx": "TradingView (FX_IDC)",
+                    "metals_global": "TradingView (TVC)", "news": "Google News (last 7 days)",
+                    "history": "Halan Borsa / TradingView daily closes"},
+        "indices": idx,
+        "breadth": {"up": sum(s["change"] > 0 for s in traded), "down": sum(s["change"] < 0 for s in traded),
+                    "flat": sum(s["change"] == 0 for s in traded)},
+        "value_traded": sum((s.get("Value.Traded") or 0) for s in traded),
+        "market_cap": mcap, "market_cap_change": mcap - mcap_prev,
+        "gainers": gainers, "losers": losers, "most_traded": most,
+        "sectors": sectors, "heatmap": [{"name": s["name"], "cap": s["market_cap_basic"], "change": s["change"]} for s in heat],
+        "ticker": [{"name": s["name"], "close": s["close"], "change": s["change"]} for s in most[:5] + [x for x in st[5:20] if x in traded][:10]],
+        "fx": _safe(fx), "cbe": _safe(cbe_rates), "metals": _safe(metals_global), "gold_local": _safe(gold_local),
+        "news_en": _safe(news, "en") or [], "news_ar": _safe(news, "ar") or [],
+        "movers_news": movers_news, "upcoming": upcoming[:6],
+        "egx30_history": hist["EGX30"][-30:],
+        "week_days": days,
+        "giants": [{k: s.get(k) for k in ("name", "description", "name_ar", "close", "change", "market_cap_basic")}
+                   for s in heat[:8]],
+        "min_value_traded": cfg["min_value_traded_egp"],
+    }
+    state_dir.mkdir(parents=True, exist_ok=True)
+    wf.write_text(json.dumps({"date": now.strftime("%Y-%m-%d")}))
     return data

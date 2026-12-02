@@ -203,7 +203,8 @@ def build(D):
         mcap_chg=(R.bn(abs(D["market_cap_change"])), D["market_cap_change"]) if D.get("market_cap") else None)
 
     # 4 Drivers (Egypt-only headlines)
-    ne, na = D.get("news_en") or [], D.get("news_ar") or []
+    ne = [h for h in (D.get("news_en") or []) if not has_banned(h["title"])]
+    na = [h for h in (D.get("news_ar") or []) if not has_banned(h["title"])]
     if ne or na:
         top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
@@ -235,13 +236,17 @@ def build(D):
 
     # 7 Why (only real headlines)
     mn = D.get("movers_news") or {}
+    def _ok(h):
+        return h and not has_banned(h["title"])
     picks = [s for s in (D.get("gainers") or [])[:3] + (D.get("losers") or [])[:3]
-             if (mn.get(s["name"]) or {}).get("en") or (mn.get(s["name"]) or {}).get("ar")][:4]
+             if _ok((mn.get(s["name"]) or {}).get("en")) or _ok((mn.get(s["name"]) or {}).get("ar"))][:4]
     if picks:
         en7, ar7, items = ["Some of today's biggest movers were in the news."], ["وفيه أسهم من اللي اتحركت جامد كانت في الأخبار النهاردة."], []
         for s in picks:
             h = (mn.get(s["name"]) or {})
             he, ha = h.get("en"), h.get("ar")
+            he = he if he and not has_banned(he["title"]) else None
+            ha = ha if ha and not has_banned(ha["title"]) else None
             if he:
                 en7.append(f"¦{sname(s, 'en')}: {R.q(he['title'])}.")
             else:
@@ -304,8 +309,8 @@ def build(D):
             o = cbe.get(k)
             parts_en, parts_ar = [], []
             if o:
-                parts_en.append(f"the Central Bank's official rate for the {lab_en} is {R.n(o['buy'], 2)} to buy and {R.n(o['sell'], 2)} to sell")
-                parts_ar.append(f"سعر {lab_ar} الرسمي في البنك المركزي {R.n(o['buy'], 2)} للشراء و{R.n(o['sell'], 2)} للبيع")
+                parts_en.append(f"the Central Bank's official rate for the {lab_en} is between {R.n(o['buy'], 2)} and {R.n(o['sell'], 2)} pounds")
+                parts_ar.append(f"سعر {lab_ar} الرسمي في البنك المركزي بين {R.n(o['buy'], 2)} و{R.n(o['sell'], 2)} جنيه")
             if m:
                 parts_en.append(f"on the market feed the {lab_en} is at {R.n(m['close'], 2)} pounds, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent on the day")
                 parts_ar.append(f"وعلى بيانات السوق {lab_ar} عند {R.n(m['close'], 2)} جنيه، {'طالع' if m['change'] > 0 else 'نازل'} {R.pw(m['change'])} في المية في اليوم")
@@ -371,7 +376,26 @@ def build(D):
     return sc, R
 
 
+# one ending that works on YouTube Shorts, TikTok, Instagram and Facebook (no "subscribe", no button)
 SHORT_CTA = {
-    "en": "That's the short version. The full daily review is on the channel, so subscribe to EGX Stocks Today.",
-    "ar": "ده الملخص السريع، والمراجعة الكاملة على القناة، فاشترك في البورصة المصرية اليوم.",
+    "en": "That's the short version. The full breakdown is on YouTube, on EGX Stocks Today.",
+    "ar": "ده الملخص السريع، والتحليل الكامل على يوتيوب، على قناة البورصة المصرية اليوم.",
 }
+
+# ---------------------------------------------------------------- banned words (FRA: no investment advice)
+BANNED_EN = re.compile(r"\b(buy|buying|sell|selling|you should|target price|price target|targets?)\b", re.I)
+BANNED_AR = re.compile(r"(اشتري|اشترى|إشتري|تشتري|(?<!\w)(و|ف)?(ال|لل|ب)?بيع(ه|ها|وا)?(?!\w)|نصيحة استثمارية)")
+
+
+def has_banned(text):
+    return bool(BANNED_EN.search(text) or BANNED_AR.search(text))
+
+
+def banned_hits(texts):
+    """words the pipeline must never say; the video is stopped if any appear"""
+    out = []
+    for t in texts:
+        for rx in (BANNED_EN, BANNED_AR):
+            for m in rx.finditer(t):
+                out.append((m.group(0), t[max(0, m.start() - 40): m.end() + 30]))
+    return out
