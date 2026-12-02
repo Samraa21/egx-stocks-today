@@ -173,43 +173,36 @@ def render_frames(scenes, label, work):
             for f in range(BEAT):
                 anim.draw(sc, label, 1.0, b, (f + 1) / BEAT).save(d / f"b{b:02d}_{f:02d}.jpg", quality=93)
         sc["_nb"] = nb
-    bake_transitions(scenes, work)
+    bake_transitions(scenes, work, label)
     print(f"[render] frames done in {time.time() - t0:.0f}s")
 
 
-TF = 15  # transition frames (0.5 s) blended over the start of each scene
+TF = 10  # transition frames (~0.33 s) played before each scene's own build-in
+
+CONTENT_BOX = (0, 92, 1920, 962)   # between the header and the chapter bar; header, chapter bar and ticker never move
 
 
-def bake_transitions(scenes, work):
-    """the first TF intro frames of every scene (after the first) also show the previous scene leaving:
-    a fade, slide or push that changes from scene to scene and from day to day"""
-    import random
+def bake_transitions(scenes, work, label=""):
+    """One calm, consistent transition (Mr Samra, 2 Dec 2026: the random slides/pushes/zooms looked bad).
+    Only the content area changes: the old content lifts up a little and fades away to the empty background,
+    then the new scene's cards build in (its normal intro). Header, chapter bar and ticker stay still."""
     from PIL import Image
-    rnd = random.Random(str(work))
+    x0, y0, x1, y1 = CONTENT_BOX
     for i in range(1, len(scenes)):
         prev = work / f"s{i - 1:02d}"
         nb = scenes[i - 1]["_nb"]
         last = Image.open(prev / (f"b{nb - 1:02d}_{BEAT - 1:02d}.jpg" if nb else f"i{INTRO - 1:03d}.jpg")).convert("RGB")
-        kind = rnd.choice(["fade", "slideleft", "slideup", "push", "fade", "zoom"])
         d = work / f"s{i:02d}"
-        Wd, Hd = last.size
+        empty = anim.draw(scenes[i], label, 0.0).convert("RGB")   # the new scene before anything has appeared
+        bg = empty.crop((x0, y0, x1, y1))
         for f in range(TF):
-            a = ease_io((f + 1) / (TF + 1))
-            new = Image.open(d / f"i{f:03d}.jpg").convert("RGB")
-            if kind == "fade":
-                fr = Image.blend(last, new, a)
-            elif kind == "slideleft":
-                fr = new.copy(); fr.paste(last, (-int(Wd * a), 0))
-            elif kind == "slideup":
-                fr = new.copy(); fr.paste(last, (0, -int(Hd * a)))
-            elif kind == "push":
-                fr = Image.new("RGB", last.size); fr.paste(last, (-int(Wd * a), 0)); fr.paste(new, (Wd - int(Wd * a), 0))
-            else:  # zoom: old picture grows and fades
-                s = 1 + 0.15 * a
-                z = last.resize((int(Wd * s), int(Hd * s)))
-                z = z.crop(((z.width - Wd) // 2, (z.height - Hd) // 2, (z.width - Wd) // 2 + Wd, (z.height - Hd) // 2 + Hd))
-                fr = Image.blend(z, new, a)
-            fr.save(d / f"i{f:03d}.jpg", quality=93)
+            a = ease_io((f + 1) / TF)
+            lift = int(36 * a)
+            old = bg.copy()
+            old.paste(last.crop((x0, y0 + lift, x1, y1)), (0, 0))
+            fr = empty.copy()
+            fr.paste(Image.blend(old, bg, a), (x0, y0))
+            fr.save(d / f"t{f:02d}.jpg", quality=93)
 
 
 def ease_io(x):
@@ -234,6 +227,10 @@ def timeline(scenes, lang, work, audio_durs):
         total = slot(sc, audio_durs[i])
         starts.append(T)
         t = 0.0
+        if i > 0:                      # old scene fades out first
+            for f in range(TF):
+                lines += [f"file '{d / f't{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+                t += fdt
         for f in range(INTRO):
             lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
             t += fdt
@@ -264,7 +261,8 @@ def build_audio(lang, work, lens):
     for i, L in enumerate(lens):
         src = work / f"{lang}_{i:02d}.mp3"
         out = work / f"{lang}_{i:02d}.wav"
-        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{L:.4f}",
+        delay = f"adelay={int(TF * 1000 / FPS)}:all=1," if i > 0 else ""   # voice starts after the fade-out
+        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", delay + VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{L:.4f}",
              "-ar", "48000", "-ac", "2", str(out)])
         parts.append(out)
     lst = work / f"alist_{lang}.txt"
@@ -287,18 +285,9 @@ def glow_png(work):
 
 def encode(lst, lens, audio, ticker_png, ticker_w, out, total, seed):
     """slow camera drift (direction changes every scene), drifting light, progress bar, scrolling ticker, voice"""
-    import random
-    rnd = random.Random(seed)
-    xs, ys, T = [], [], 0.0
-    for L in lens:
-        dx, dy = rnd.choice([(1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, 1)])
-        x0, y0 = (38 if dx < 0 else 0 if dx > 0 else 19), (20 if dy < 0 else 0 if dy > 0 else 10)
-        g = f"between(t\\,{T:.3f}\\,{T + L:.3f})"
-        xs.append(f"{g}*({x0}+{dx * 38}*(t-{T:.3f})/{L:.3f})")
-        ys.append(f"{g}*({y0}+{dy * 20}*(t-{T:.3f})/{L:.3f})")
-        T += L
-    X = "min(38\\,max(0\\," + "+".join(xs) + "))"
-    Y = "min(20\\,max(0\\," + "+".join(ys) + "))"
+    # one smooth, continuous camera float for the whole video (the old per-scene drift jumped at every scene change)
+    X = "19+19*sin(t/13)"
+    Y = "10+10*sin(t/17)"
     glow = glow_png(Path(str(audio)).parent)
     flt = (f"[0:v]fps={FPS},crop=1920:{anim.TICKER_Y}:0:0,scale=1958:1020,crop=1920:{anim.TICKER_Y}:x='{X}':y='{Y}',"
            f"pad=1920:1080:0:0:color=0x080810,format=rgb24[base];[1:v]format=rgba[g];"

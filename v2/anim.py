@@ -64,7 +64,7 @@ def count_str(s, p):
     except ValueError:
         return s
     dec = len(core.split(".")[1]) if "." in core else 0
-    cur = v * ease(p) if v else 0
+    cur = v * (0.7 + 0.3 * ease(p)) if v else 0
     out = f"{cur:,.{dec}f}"
     return s[: len(s) - len(s.lstrip("+−-"))] + out + ("%" if s.endswith("%") else "")
 
