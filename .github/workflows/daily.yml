@@ -70,7 +70,6 @@ jobs:
         run: |
           git config user.name "egx-bot"
           git config user.email "egx-bot@users.noreply.github.com"
-          cp "${{ steps.out.outputs.dir }}/data.json" state/last_data.json || true
           git add state/
           git diff --cached --quiet || git commit -m "state: ${{ steps.out.outputs.date }}"
           for i in 1 2 3; do

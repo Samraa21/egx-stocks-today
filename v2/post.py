@@ -163,6 +163,7 @@ def daily_posts(D, R, out_dir):
         p.write_text(p.read_text(encoding="utf-8").replace(" today (", " this week (").replace("النهارده (", "الأسبوع ده (")
                      .replace("Full daily review", "Full weekly review"), encoding="utf-8")
     movers_card(D, R, out_dir, weekly)
+    facebook_captions(out_dir)
 
 
 def movers_card(D, R, out_dir, weekly=False):
@@ -213,3 +214,93 @@ def movers_card(D, R, out_dir, weekly=False):
             "Data only, not investment advice. | بيانات فقط وليست توصية.", "",
             "#EGX #EGX30 #EgyptStocks #البورصة_المصرية #الأسهم_المصرية #topgainers"]
     (out_dir / "instagram_2_caption.txt").write_text("\n".join(x for x in cap if x is not None), encoding="utf-8")
+
+
+YT_LINK = "https://www.youtube.com/@EGXStocksToday"
+
+
+def facebook_captions(out_dir):
+    """Facebook allows links in posts: same 2 posts, captions with the YouTube link (the plan's FB CTA)"""
+    for n in (1, 2):
+        src = out_dir / f"instagram_{n}_caption.txt"
+        if not src.exists():
+            continue
+        t = src.read_text(encoding="utf-8")
+        t = (t.replace("on YouTube: @EGXStocksToday", f"on YouTube: {YT_LINK}")
+              .replace("على يوتيوب: البورصة المصرية اليوم @EGXStocksToday", f"على يوتيوب: {YT_LINK}"))
+        lines = [x for x in t.split("\n") if not x.startswith("#")]   # Facebook: hashtags matter little
+        (out_dir / f"facebook_{n}_caption.txt").write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+
+
+def extra_posts(D, scenes, out_dir):
+    """one Instagram/Facebook card for the series episode. Quiz: the first question as a comment poll."""
+    import anim_x
+    base = _bg()
+    ov = Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    v0 = scenes[0]["vis"]
+    acc = tuple(v0["accent"])
+    d.text((PW / 2, 90), "EGX STOCKS TODAY", font=F(54, "x"), fill=WHITE, anchor="mm")
+    s = v0["series_en"]
+    w = d.textlength(s, font=F(40, "x")) + 70
+    d.rounded_rectangle([PW / 2 - w / 2, 150, PW / 2 + w / 2, 230], 40, fill=A(acc, 1))
+    d.text((PW / 2, 190), s, font=F(40, "x"), fill=(12, 12, 24), anchor="mm")
+    q = next((x for x in scenes if x["kind"] == "x_quiz"), None)
+
+    def wrap(t, size, maxw, n):
+        out, cur = [], ""
+        for word in t.split():
+            tt = (cur + " " + word).strip()
+            if d.textlength(tt, font=F(size, "x")) <= maxw:
+                cur = tt
+            else:
+                out.append(cur)
+                cur = word
+        return (out + [cur])[:n]
+    if q:
+        y = 330
+        for line in wrap(q["vis"]["question"], 56, PW - 140, 3):
+            d.text((PW / 2, y), line, font=F(56, "x"), fill=WHITE, anchor="mm")
+            y += 72
+        y += 40
+        for i, o in enumerate(q["vis"]["options"]):
+            d.rounded_rectangle([90, y, PW - 90, y + 150], 26, fill=(255, 255, 255, 24), outline=(255, 255, 255, 60))
+            d.ellipse([120, y + 40, 190, y + 110], fill=A(acc, 1))
+            d.text((155, y + 75), "ABCD"[i], font=F(38, "x"), fill=(12, 12, 24), anchor="mm")
+            d.text((220, y + 75), o, font=F(42, "b"), fill=WHITE, anchor="lm")
+            y += 175
+        d.text((PW / 2, PH - 120), "Comment A, B, C or D · answer in the video", font=F(34, "b"), fill=ACC, anchor="mm")
+        cap_en = ("EGX Quiz: " + q["vis"]["question"] + "\nComment A, B, C or D. The answer (and 4 more questions) is in today's "
+                  "quiz on YouTube: @EGXStocksToday")
+        cap_ar = "مسابقة البورصة: اكتب إجابتك في الكومنتات (A أو B أو C أو D). الإجابة والأسئلة الباقية في حلقة النهارده على يوتيوب: @EGXStocksToday"
+    else:
+        t = v0["title"]
+        size = 130
+        while size > 60 and d.textlength(t, font=F(size, "x")) > PW - 120:
+            size -= 6
+        d.text((PW / 2, 470), t, font=F(size, "x"), fill=WHITE, anchor="mm")
+        y = 600
+        for line in wrap(v0.get("sub") or "", 40, PW - 160, 2):
+            d.text((PW / 2, y), line, font=F(40, "x"), fill=MUTED, anchor="mm")
+            y += 56
+        pts = next((x["vis"].get("points") for x in scenes if x["kind"] == "x_points"), None) or []
+        y = 790
+        for key, text in pts[:3]:
+            d.rounded_rectangle([90, y, PW - 90, y + 120], 24, fill=(255, 255, 255, 24), outline=(255, 255, 255, 60))
+            d.text((130, y + 60), key, font=F(32, "x"), fill=A(acc, 1), anchor="lm")
+            tx = text
+            while tx and d.textlength(tx, font=F(30, "b")) > PW - 520:
+                tx = tx[:-2]
+            d.text((PW - 130, y + 60), tx, font=F(30, "b"), fill=WHITE, anchor="rm")
+            y += 140
+        d.text((PW / 2, PH - 120), "Full episode on YouTube · @EGXStocksToday", font=F(34, "b"), fill=ACC, anchor="mm")
+        cap_en = f"{s.title()}: {t}. {v0.get('sub') or ''}\nFull episode on YouTube: @EGXStocksToday"
+        cap_ar = f"{v0.get('series_ar') or ''}: الحلقة كاملة على يوتيوب: البورصة المصرية اليوم @EGXStocksToday"
+    d.text((PW / 2, PH - 60), "Data and education only · Not investment advice", font=F(26, "b"), fill=MUTED, anchor="mm")
+    Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_extra.png", quality=95)
+    tags = "#EGX #EGX30 #EgyptStocks #البورصة_المصرية #تعليم_مالي"
+    (out_dir / "instagram_extra_caption.txt").write_text(f"{cap_en}\n\n{cap_ar}\n\nData and education only, not investment advice.\n{tags}\n",
+                                                         encoding="utf-8")
+    (out_dir / "facebook_extra_caption.txt").write_text(
+        f"{cap_en}\n\n{cap_ar}\n".replace("@EGXStocksToday", YT_LINK).replace("YouTube: " + YT_LINK, "YouTube: " + YT_LINK),
+        encoding="utf-8")

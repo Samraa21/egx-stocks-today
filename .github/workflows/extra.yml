@@ -1,0 +1,75 @@
+name: EGX series video
+
+# The extra daily series (Mr Samra, 2 Dec 2026): one more video every day, two on Saturday, EN + AR, 4 Shorts each.
+#   Sun Spotlight · Mon Explained · Tue Quiz · Wed Spotlight · Thu Explained · Fri EGX vs the World · Sat Explained + Quiz
+# Built from the latest daily numbers, so it runs in the morning and is ready ~08:00-08:30 Barcelona.
+# One machine makes everything (the episodes are short, so this uses fewer GitHub minutes than splitting it up).
+on:
+  schedule:
+    # UTC. Each run makes the next episode not made yet today; extra runs skip themselves when all are done.
+    - cron: "38 6 * * *"
+    - cron: "9 7 * * *"
+    - cron: "41 7 * * 6"     # Saturday: second episode
+  workflow_dispatch:
+    inputs:
+      series:
+        description: "Force one series (spotlight, explained, world, quiz). Empty = today's schedule"
+        type: string
+        default: ""
+      force:
+        description: "Make it even if it was already made today"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: egx-extra
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q -r requirements.txt
+      - name: Make the episode (EN + AR video, 4 + 4 Shorts, thumbnail, post)
+        run: |
+          FLAGS="--extra"
+          if [ -n "${{ github.event.inputs.series }}" ]; then FLAGS="$FLAGS --series ${{ github.event.inputs.series }}"; fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
+          rm -f videos/LATEST
+          python -u v2/make.py --stage data $FLAGS
+          if [ -f videos/LATEST ]; then
+            D=$(cat videos/LATEST)
+            python -u v2/make.py --stage build --data "$D/data.json" --extras
+            rm -rf "$D"/_work_*
+            echo "DIR=$D" >> "$GITHUB_ENV"; echo "NAME=$(basename "$D")" >> "$GITHUB_ENV"
+          fi
+      - name: Save state (series rotation, stops duplicates)
+        if: env.DIR != ''
+        run: |
+          git config user.name "egx-bot"
+          git config user.email "egx-bot@users.noreply.github.com"
+          git add state/
+          git diff --cached --quiet || git commit -m "state: series $NAME"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs -q || { git rebase --abort 2>/dev/null; git fetch -q origin main; git reset --soft origin/main; git commit -qm "state: series $NAME" || true; }
+            git push && break
+            sleep 5
+          done
+      - uses: actions/upload-artifact@v4
+        if: env.DIR != ''
+        with:
+          name: EGX_${{ env.NAME }}
+          path: ${{ env.DIR }}
+          retention-days: 14

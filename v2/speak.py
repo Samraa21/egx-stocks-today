@@ -111,8 +111,13 @@ AR_FIX = [
 NUM = r"\d[\d,]*(?:\.\d+)?"
 
 
+ARABIC_NUMBER_WORDS = False   # 2 Dec 2026: with Hamed, Mr Samra picked "the voice reads the digits itself" (sample C)
+
+
 def arabic(text):
     t = text.replace("−", "-").replace("%", " في المية")
+    if not ARABIC_NUMBER_WORDS:
+        return _arabic_words_only(t)
     # big money: 10.31 مليار -> عشرة مليار وتلتمية وعشرة مليون
     def big(m):
         v = float(m.group(1).replace(",", ""))
@@ -135,6 +140,15 @@ def arabic(text):
     t = re.sub(NUM, lambda m: ar_decimal(m.group(0)), t)
     t = t.replace("واحد مليون", "مليون").replace("واحد مليار", "مليار")
     # Latin words left in Arabic speech: tickers -> Arabic letter names; dotted domains dropped
+    t = re.sub(r"\b[\w.-]+\.(com|net|org|eg)\b", "", t)
+    t = re.sub(r"\b[A-Z]{2,6}\b", lambda m: ar_letters(m.group(0)), t)
+    for a, b in AR_FIX:
+        t = t.replace(a, b)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+def _arabic_words_only(t):
+    """digits stay as digits (the voice reads them); only names, tickers and tricky words are fixed"""
     t = re.sub(r"\b[\w.-]+\.(com|net|org|eg)\b", "", t)
     t = re.sub(r"\b[A-Z]{2,6}\b", lambda m: ar_letters(m.group(0)), t)
     for a, b in AR_FIX:

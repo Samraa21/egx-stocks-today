@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
 import anim  # noqa: E402
+import anim_v  # noqa: E402
 import script  # noqa: E402
 import speak  # noqa: E402
 
@@ -38,6 +39,13 @@ VOICE_FX_BY_LANG = {
     # English (Andrew): untouched voice, only evened-out loudness
     "en": "loudnorm=I=-16:TP=-1.5:LRA=7",
 }      # 6:30 per review video
+DRAW, DRAW_V, VFN = anim.draw, anim_v.draw_v, anim_v.FN   # the extra series swaps in anim_x
+SEG_X = {"intro": ("Intro", "المقدمة"), "facts": ("The basics", "الأساسيات"), "range": ("52-week range", "المدى في 52 أسبوع"),
+         "performance": ("Performance", "الأداء"), "valuation": ("Behind the price", "ورا السعر"),
+         "summary": ("In short", "باختصار"), "what": ("What it is", "يعني إيه"), "example": ("A real example", "مثال حقيقي"),
+         "why": ("Why it matters", "ليه مهم"), "careful": ("Keep in mind", "خلي بالك"), "compare": ("The comparison", "المقارنة"),
+         "dollar": ("In dollar terms", "بالدولار"), "outro": ("Outro", "الختام"),
+         **{f"q{i}": (f"Question {i}", f"السؤال {i}") for i in range(1, 6)}}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
@@ -168,10 +176,10 @@ def render_frames(scenes, label, work):
         d = work / f"s{i:02d}"
         d.mkdir(parents=True, exist_ok=True)
         for f in range(INTRO):
-            anim.draw(sc, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=93)
+            DRAW(sc, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=93)
         for b in range(nb):
             for f in range(BEAT):
-                anim.draw(sc, label, 1.0, b, (f + 1) / BEAT).save(d / f"b{b:02d}_{f:02d}.jpg", quality=93)
+                DRAW(sc, label, 1.0, b, (f + 1) / BEAT).save(d / f"b{b:02d}_{f:02d}.jpg", quality=93)
         sc["_nb"] = nb
     bake_transitions(scenes, work, label)
     print(f"[render] frames done in {time.time() - t0:.0f}s")
@@ -193,7 +201,7 @@ def bake_transitions(scenes, work, label=""):
         nb = scenes[i - 1]["_nb"]
         last = Image.open(prev / (f"b{nb - 1:02d}_{BEAT - 1:02d}.jpg" if nb else f"i{INTRO - 1:03d}.jpg")).convert("RGB")
         d = work / f"s{i:02d}"
-        empty = anim.draw(scenes[i], label, 0.0).convert("RGB")   # the new scene before anything has appeared
+        empty = DRAW(scenes[i], label, 0.0).convert("RGB")   # the new scene before anything has appeared
         bg = empty.crop((x0, y0, x1, y1))
         for f in range(TF):
             a = ease_io((f + 1) / TF)
@@ -330,7 +338,7 @@ def chapters(scenes, starts, lang):
             continue
         seen.add(seg)
         st = 0 if not out else st
-        name = (SEG_TITLE if lang == 'en' else SEG_TITLE_AR)[seg]
+        name = (SEG_TITLE if lang == 'en' else SEG_TITLE_AR).get(seg) or SEG_X.get(seg, (seg, seg))[lang != "en"]
         out.append(f"{int(st // 60)}:{int(st % 60):02d} {name}")
     return out
 
@@ -369,31 +377,39 @@ SHORT_MIN, SHORT_MAX = 65.0, 90.0
 FONTS_DIR = ROOT / "fonts"
 
 
+def scene_idx(scenes, ks):
+    """a Short's scenes: by kind (daily/weekly) or by position (extra series)"""
+    kinds = [s["kind"] for s in scenes]
+    out = []
+    for k in ks:
+        i = k if isinstance(k, int) else (kinds.index(k) if k in kinds else None)
+        if i is not None and scenes[i]["kind"] in VFN and i not in out:
+            out.append(i)
+    return out
+
+
 def short_frames(scenes, label, work):
     """vertical frames for every scene a Short may use (rendered once, shared by both voices)"""
-    import anim_v
     t0 = time.time()
-    kinds = [s["kind"] for s in scenes]
     done = set()
     for title, ks in SHORT_GROUPS:
-        for k in ks:
-            if k not in kinds or k in done or k not in anim_v.FN:
+        for i in scene_idx(scenes, ks):
+            if i in done:
                 continue
-            done.add(k)
-            i = kinds.index(k)
+            done.add(i)
             sc = scenes[i]
             d = work / f"v{i:02d}"
             d.mkdir(parents=True, exist_ok=True)
             for f in range(INTRO):
-                anim_v.draw_v(sc, title, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
+                DRAW_V(sc, title, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
             for bb in range(sc["_nb"]):
                 for f in range(BEAT):
-                    anim_v.draw_v(sc, title, label, 1.0, bb, (f + 1) / BEAT).save(d / f"b{bb:02d}_{f:02d}.jpg", quality=92)
+                    DRAW_V(sc, title, label, 1.0, bb, (f + 1) / BEAT).save(d / f"b{bb:02d}_{f:02d}.jpg", quality=92)
     cta = {"kind": "cta", "vis": scenes[0]["vis"]}
     d = work / "vcta"
     d.mkdir(exist_ok=True)
     for f in range(INTRO):
-        anim_v.draw_v(cta, "FULL BREAKDOWN ON YOUTUBE", label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
+        DRAW_V(cta, "FULL BREAKDOWN ON YOUTUBE", label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=92)
     print(f"[render] vertical Shorts frames done in {time.time() - t0:.0f}s", flush=True)
 
 
@@ -481,13 +497,11 @@ def scene_lines(d, sc, lang, total, durs_i, fdt):
 
 def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
     """native 9:16 Shorts, 65-90 s: own vertical layout, same voice lines as the long video, captions burned in"""
-    import anim_v
-    kinds = [s["kind"] for s in scenes]
     made = []
     fdt = 1 / FPS
     cta_slot = cta_dur + 0.4
     for gi, (title, ks) in enumerate(SHORT_GROUPS, 1):
-        idx = [kinds.index(k) for k in ks if k in kinds and k in anim_v.FN]
+        idx = scene_idx(scenes, ks)
         sel, tot = [], 0.0
         for j in idx:
             if tot + durs[j] + PAD + cta_slot <= SHORT_MAX or not sel:
@@ -641,6 +655,10 @@ def collect_data(args, cfg):
     import collect
     weekly = "--weekly" in args
     try:
+        if "--extra" in args:
+            import extra
+            ser = args[args.index("--series") + 1] if "--series" in args else None
+            return extra.collect_extra(cfg, ROOT / "state", force="--force" in args, series=ser)
         if weekly:
             return collect.build_weekly(cfg, ROOT / "state", force="--force" in args)
         return collect.build(cfg, ROOT / "state", force="--force" in args)
@@ -651,7 +669,14 @@ def collect_data(args, cfg):
 
 def set_mode(D):
     """daily vs Friday weekly review: which script, graphics wording, Shorts and length limit"""
-    global MAX_SECS, SHORT_GROUPS
+    global MAX_SECS, SHORT_GROUPS, DRAW, DRAW_V, VFN, SHORT_MIN
+    if D.get("mode") == "extra":
+        import anim_x
+        import extra
+        DRAW, DRAW_V, VFN = anim_x.draw, anim_x.draw_v, anim_x.FN_V
+        MAX_SECS, SHORT_MIN = 720, 0.0      # no trimming; Shorts keep their natural length
+        return extra.build, script.dlabel(D["review_date"], "en")
+    DRAW, DRAW_V, VFN, SHORT_MIN = anim.draw, anim_v.draw_v, anim_v.FN, 65.0
     if D.get("mode") == "weekly":
         import weekly
         anim.RELABEL.clear()
@@ -676,6 +701,11 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         shutil.rmtree(work)
     work.mkdir(parents=True)
     scenes, R = builder(D)
+    extra_mode = D.get("mode") == "extra"
+    if extra_mode:
+        import extra
+        global SHORT_GROUPS
+        SHORT_GROUPS = extra.short_groups(scenes)
     texts = [s["en"] for s in scenes] + [s["ar"] for s in scenes]
     bad = script.check_numbers(texts, R)
     if bad:
@@ -729,7 +759,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
     th.join()
     print(f"[render] pictures ready {time.time() - t0:.0f}s after start", flush=True)
 
-    tick, tw = anim.ticker_strip(D["ticker"])
+    tick, tw = anim.ticker_strip(D.get("ticker") or D["base"]["ticker"])
     tick_p = work / "ticker.png"
     tick.save(tick_p)
     report = {}
@@ -746,12 +776,21 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
             encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
             make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
             chaps = chapters(scenes, starts, lang)
-            (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, []), encoding="utf-8")
-            lo, hi = (480, MAX_SECS + 15) if weekly_mode else (300, MAX_SECS + 15)
+            if extra_mode:
+                (out / f"youtube_{lang}.txt").write_text(extra.yt_text(D, R, scenes, lang, chaps, total), encoding="utf-8")
+            else:
+                (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, []), encoding="utf-8")
+            lo, hi = (90, MAX_SECS) if extra_mode else (480, MAX_SECS + 15) if weekly_mode else (300, MAX_SECS + 15)
             rep["review_seconds"] = round(total, 1)
             rep["review_length_ok"] = lo <= total <= hi
         if "shorts" in parts:
             sh = shorts(scenes, lang, starts, durs, None, D, out, work, cta_durs[lang])
+            if extra_mode:
+                (out / f"youtube_shorts_{lang}.txt").write_text(extra.shorts_text(D, scenes, lang, sh), encoding="utf-8")
+                rep["shorts"] = [(p.name, round(l, 1)) for p, _, l in sh]
+                print(f"[{lang}] {tag} done in {time.time() - t1:.0f}s: {rep}", flush=True)
+                report[lang] = rep
+                continue
             names = WEEKLY_SHORT_NAMES if weekly_mode else None
             (out / f"youtube_shorts_{lang}.txt").write_text(
                 shorts_text(D, R, lang, sh, names or {
@@ -764,7 +803,11 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
             rep["shorts"] = [(p.name, round(l, 1)) for p, _, l in sh]
         print(f"[{lang}] {tag} done in {time.time() - t1:.0f}s: {rep}", flush=True)
         report[lang] = rep
-    if extras:
+    if extras and extra_mode:
+        extra.thumbnail(D, scenes, out / "thumbnail.png")
+        import post
+        post.extra_posts(D, scenes, out)
+    elif extras:
         thumbnail(D, R, out / "thumbnail.png")
         import post
         post.daily_posts(D, R, out)
@@ -791,11 +834,13 @@ def main():
             return
     else:
         raise SystemExit("--stage build needs --data")
-    out = ROOT / "videos" / (D.get("review_date") or D["session_date"])
+    out = ROOT / "videos" / (D.get("out_name") or D.get("review_date") or D["session_date"])
     out.mkdir(parents=True, exist_ok=True)
     (out / "data.json").write_text(json.dumps(D, ensure_ascii=False, indent=1))
     if stage == "data":
         (ROOT / "videos" / "LATEST").write_text(str(out.relative_to(ROOT)))
+        if not D.get("mode"):            # the extra series builds on the latest daily numbers
+            (ROOT / "state" / "last_data.json").write_text(json.dumps(D, ensure_ascii=False, indent=1))
         # check everything now, before 4 machines start: numbers + banned words
         builder, _ = set_mode(D)
         scenes, R = builder(D)
