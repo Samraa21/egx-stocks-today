@@ -28,11 +28,16 @@ INTRO = 54          # frames of entrance animation per scene
 BEAT = 12           # frames per highlight transition
 PAD = 0.6           # silence after each scene (s)
 VOICES = {"en": "en-US-AndrewNeural", "ar": "ar-EG-ShakirNeural"}
-RATE = {"en": "+4%", "ar": "+0%"}   # Arabic at normal speed, as in the sample Mr Samra approved   # calm voices; length is kept under 6:30 by cutting words, not speeding up
+RATE = {"en": "+0%", "ar": "+0%"}   # both at normal speed (Mr Samra picked A1 Andrew untouched, 2 Dec 2026)   # Arabic at normal speed, as in the sample Mr Samra approved   # calm voices; length is kept under 6:30 by cutting words, not speeding up
 MAX_SECS = 390
 # voice clean-up: cut low rumble, soften boxiness, add clarity, tame "s" sounds, even loudness
-VOICE_FX = ("highpass=f=70,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=2.5,deesser=i=0.3,"
-            "loudnorm=I=-16:TP=-1.5:LRA=7")      # 6:30 per review video
+VOICE_FX_BY_LANG = {
+    # Arabic (Shakir): clean-up filter, chosen by ear
+    "ar": "highpass=f=70,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=2.5,deesser=i=0.3,"
+          "loudnorm=I=-16:TP=-1.5:LRA=7",
+    # English (Andrew): untouched voice, only evened-out loudness
+    "en": "loudnorm=I=-16:TP=-1.5:LRA=7",
+}      # 6:30 per review video
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
@@ -259,7 +264,7 @@ def build_audio(lang, work, lens):
     for i, L in enumerate(lens):
         src = work / f"{lang}_{i:02d}.mp3"
         out = work / f"{lang}_{i:02d}.wav"
-        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", VOICE_FX + ",apad", "-t", f"{L:.4f}",
+        run([ff(), "-y", "-loglevel", "error", "-i", str(src), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{L:.4f}",
              "-ar", "48000", "-ac", "2", str(out)])
         parts.append(out)
     lst = work / f"alist_{lang}.txt"
@@ -508,7 +513,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
             lns, last, t = scene_lines(work / f"v{i:02d}", scenes[i], lang, durs[i] + PAD, durs[i], fdt)
             lines += lns
             wav = work / f"short_{lang}_{i:02d}.wav"
-            run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_{i:02d}.mp3"), "-af", VOICE_FX + ",apad", "-t", f"{t:.4f}",
+            run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_{i:02d}.mp3"), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{t:.4f}",
                  "-ar", "48000", "-ac", "2", str(wav)])
             alines.append(f"file '{wav}'")
             pieces.append((T, work / f"{lang}_{i:02d}.json"))
@@ -521,7 +526,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         lines += [f"file '{d / f'i{INTRO - 1:03d}.jpg'}'", f"duration {max(0.04, hold - INTRO * fdt):.4f}",
                   f"file '{d / f'i{INTRO - 1:03d}.jpg'}'"]
         wav = work / f"short_{lang}_cta_{gi}.wav"
-        run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_cta.mp3"), "-af", VOICE_FX + ",apad", "-t", f"{hold:.4f}",
+        run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_cta.mp3"), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{hold:.4f}",
              "-ar", "48000", "-ac", "2", str(wav)])
         alines.append(f"file '{wav}'")
         pieces.append((T, work / f"{lang}_cta.json"))
