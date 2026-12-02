@@ -709,7 +709,7 @@ def _titles(D, scenes):
     ser = D["series"]
     if ser == "spotlight":
         p = D["pick"]
-        en = f"{p['name']} Stock Spotlight: {p.get('description') or p['name']} in numbers | EGX | {dt_en}"
+        en = f"{p['name']} Stock Spotlight: {script.short_name(p, 'en', 4)} in numbers | EGX | {dt_en}"
         ar = f"سهم تحت المجهر: {p.get('name_ar') or p['name']} بالأرقام | البورصة المصرية | {dt_ar}"
     elif ser == "explained":
         T = TOPICS[D["topic"]]
@@ -722,7 +722,8 @@ def _titles(D, scenes):
         n = sum(s["kind"] == "x_quiz" for s in scenes)
         en = f"EGX Quiz: can you get {n}/{n}? Egyptian stock market quiz | {dt_en}"
         ar = f"مسابقة البورصة: تقدر تجاوب على الـ{n}؟ | البورصة المصرية | {dt_ar}"
-    return en[:100], ar[:100]
+    fit = lambda t: t if len(t) <= 100 else t.rsplit(" | ", 1)[0][:100]   # YouTube's limit: drop the date first
+    return fit(en), fit(ar)
 
 
 def yt_text(D, R, scenes, lang, chaps, total):
