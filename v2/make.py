@@ -116,7 +116,8 @@ def tts_many(jobs, silent=False, workers=6):
                 [[k * step, step * 0.9, w] for k, w in enumerate(words)], ensure_ascii=False))
             out.append(dur(path))
         return out
-    Communicate = hq_communicate()
+    import edge_tts
+    Communicate = edge_tts.Communicate   # standard quality: Mr Samra preferred it over 96 kbps (2 Dec 2026)
     sem = asyncio.Semaphore(workers)
 
     async def once(spoken, lang, path):
