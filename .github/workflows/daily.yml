@@ -74,5 +74,9 @@ jobs:
           cp "${{ steps.out.outputs.dir }}/data.json" state/last_data.json || true
           git add state/last_snapshot.json state/history.json state/last_data.json
           git diff --cached --quiet || git commit -m "state: ${{ steps.out.outputs.date }}"
-          git pull --rebase -q || true
-          git push
+          # if another run saved state meanwhile, keep this run's state files (newest data) and retry
+          for i in 1 2 3; do
+            git pull --rebase -X theirs -q || { git rebase --abort 2>/dev/null; git fetch -q origin main; git reset --soft origin/main; git commit -qm "state: ${{ steps.out.outputs.date }}" || true; }
+            git push && break
+            sleep 5
+          done
