@@ -23,8 +23,9 @@ SERIES = {
     "quiz": {"en": "EGX QUIZ", "ar": "مسابقة البورصة", "accent": (244, 114, 182)},
 }
 # Cairo weekday (Mon=0) -> series; Saturday makes two
-SCHEDULE = {6: ["spotlight"], 0: ["explained"], 1: ["quiz"], 2: ["spotlight"], 3: ["explained"], 4: ["world"],
-            5: ["explained", "quiz"]}
+# Quiz removed by Mr Samra (2 Dec 2026); its code stays but is never scheduled.
+SCHEDULE = {6: ["spotlight"], 0: ["explained"], 1: ["spotlight"], 2: ["explained"], 3: ["spotlight"], 4: ["world"],
+            5: ["explained", "spotlight"]}
 
 SPOT_COLS = ["name", "description", "close", "change", "Perf.W", "Perf.1M", "Perf.YTD", "Perf.Y",
              "price_52_week_high", "price_52_week_low", "market_cap_basic", "sector", "Value.Traded",
