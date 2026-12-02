@@ -8,6 +8,10 @@ on:
     # Build takes ~10 min -> ready around 14:00-14:45 Barcelona, well before 16:00.
     - cron: "47 11 * * 0-4"
     - cron: "17 12 * * 0-4"
+    # extra backups (2 Dec 2026: GitHub skipped both runs above). Each one skips itself if today's video exists.
+    - cron: "39 12 * * 0-4"
+    - cron: "3 13 * * 0-4"
+    - cron: "27 13 * * 0-4"
   workflow_dispatch:
     inputs:
       force:
