@@ -1,0 +1,43 @@
+name: Free open-source voices test
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [kokoro, chatter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Install
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          if [ "${{ matrix.engine }}" = "kokoro" ]; then pip install -q "kokoro>=0.9" soundfile; else pip install -q chatterbox-tts; fi
+      - run: python -u tools/oss_tts_test.py ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.engine }}
+          path: voice_samples
+  publish:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - run: |
+          mkdir -p voice_samples && cp -r dl/*/* voice_samples/ 2>/dev/null || true
+          git config user.name "egx-bot"; git config user.email "egx-bot@users.noreply.github.com"
+          git checkout --orphan voice-samples
+          git rm -rq --cached . ; git add -f voice_samples
+          git commit -qm "open-source voice samples"
+          git push -f origin voice-samples
