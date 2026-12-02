@@ -21,8 +21,8 @@ jobs:
       - name: Make light copies (git can't hold files over 100 MB)
         run: |
           mkdir -p share
-          d=$(dirname "$(find dl -name data.json | head -1)")
-          for L in EN AR; do ffmpeg -loglevel error -y -i "$d/review_$L.mp4" -vf scale=1280:-2 -c:v libx264 -preset veryfast -crf 27 -c:a aac -b:a 128k "share/review_$L.mp4"; done
+          d=$(ls -d dl/EGX_* | head -1)
+          for L in EN AR; do ffmpeg -loglevel error -y -i "$d/review_$L.mp4" -c:v libx264 -preset medium -crf 25 -c:a aac -b:a 128k "share/review_$L.mp4"; done
           cp "$d"/shorts/*.mp4 share/ 2>/dev/null || true
           cp "$d"/instagram_* "$d"/thumbnail.png "$d"/youtube_*.txt "$d"/report_*.json share/ 2>/dev/null || true
           ls -la share
