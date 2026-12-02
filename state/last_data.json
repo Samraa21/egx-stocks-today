@@ -1,6 +1,6 @@
 {
  "session_date": "2026-12-02",
- "fetched_at": "2026-12-02 15:09 Cairo",
+ "fetched_at": "2026-12-02 16:14 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -53,13 +53,13 @@
   }
  },
  "breadth": {
-  "up": 74,
+  "up": 71,
   "down": 159,
-  "flat": 63
+  "flat": 66
  },
- "value_traded": 8966266407.335787,
+ "value_traded": 8966340428.56491,
  "market_cap": 4058907298644.41,
- "market_cap_change": -20323429562.77295,
+ "market_cap_change": -20190187236.240234,
  "gainers": [
   {
    "name": "COPR",
@@ -149,8 +149,8 @@
    "close": 0.99,
    "change": -13.913043478260864,
    "change_abs": -0.15999999999999992,
-   "volume": 467786749,
-   "Value.Traded": 463108881.51,
+   "volume": 467786750,
+   "Value.Traded": 463108882.5,
    "market_cap_basic": 1290888169,
    "sector": "Industrial Services",
    "Perf.W": -37.34177215189874,
@@ -279,8 +279,8 @@
    "close": 0.99,
    "change": -13.913043478260864,
    "change_abs": -0.15999999999999992,
-   "volume": 467786749,
-   "Value.Traded": 463108881.51,
+   "volume": 467786750,
+   "Value.Traded": 463108882.5,
    "market_cap_basic": 1290888169,
    "sector": "Industrial Services",
    "Perf.W": -37.34177215189874,
@@ -314,7 +314,7 @@
   },
   {
    "sector": "Process Industries",
-   "change": 2.0457781346798494,
+   "change": 2.0311578736486986,
    "count": 42
   },
   {
@@ -329,12 +329,12 @@
   },
   {
    "sector": "Retail Trade",
-   "change": -0.3633291352965525,
+   "change": -0.3129260276979051,
    "count": 6
   },
   {
    "sector": "Consumer Durables",
-   "change": -0.4863890993831182,
+   "change": -0.48632442000521137,
    "count": 7
   },
   {
@@ -348,18 +348,18 @@
    "count": 14
   },
   {
-   "sector": "Finance",
-   "change": -0.7104188780208245,
-   "count": 80
-  },
-  {
    "sector": "Consumer Services",
-   "change": -0.7425699406076145,
+   "change": -0.6550633478269888,
    "count": 12
   },
   {
+   "sector": "Finance",
+   "change": -0.6966837925369201,
+   "count": 80
+  },
+  {
    "sector": "Consumer Non-Durables",
-   "change": -0.9106881942538069,
+   "change": -0.9275823055948762,
    "count": 12
   },
   {
@@ -374,12 +374,12 @@
   },
   {
    "sector": "Health Technology",
-   "change": -1.367181369662115,
+   "change": -1.4976383046410746,
    "count": 11
   },
   {
    "sector": "Industrial Services",
-   "change": -2.085639742941343,
+   "change": -2.0870872792141806,
    "count": 12
   },
   {
@@ -389,7 +389,7 @@
   },
   {
    "sector": "Technology Services",
-   "change": -2.8709498059873826,
+   "change": -2.87041163848036,
    "count": 5
   }
  ],
@@ -512,7 +512,7 @@
   {
    "name": "FAITA",
    "cap": 33378610375.644836,
-   "change": 0.19940179461615173
+   "change": 0.6979062811565422
   },
   {
    "name": "FAIT",
@@ -552,7 +552,7 @@
   {
    "name": "CIEB",
    "cap": 29400000572,
-   "change": 0.8481764206955168
+   "change": 1.357082273112809
   },
   {
    "name": "RAYA",
@@ -567,7 +567,7 @@
   {
    "name": "FERC",
    "cap": 25900000000,
-   "change": 1.809390110747148
+   "change": 1.544220870379028
   },
   {
    "name": "SCEM",
@@ -682,10 +682,10 @@
   },
   "EUREGP": {
    "name": "EUREGP",
-   "close": 58.5143,
-   "change": -0.0790633975744822,
-   "change_abs": -0.04630000000000223,
-   "perf_1m": -6.392846001871688
+   "close": 58.5085,
+   "change": -0.08896766768100552,
+   "change_abs": -0.05210000000000292,
+   "perf_1m": -6.402124443093564
   }
  },
  "cbe": {
@@ -701,25 +701,25 @@
  "metals": {
   "gold": {
    "name": "GOLD",
-   "close": 3631.45,
-   "change": 0.6820355712047883,
-   "change_abs": 24.59999999999991
+   "close": 3650.02,
+   "change": 1.196889252394751,
+   "change_abs": 43.17000000000007
   },
   "silver": {
    "name": "SILVER",
-   "close": 43.559,
-   "change": 0.912776555079343,
-   "change_abs": 0.39399999999999835
+   "close": 44.32,
+   "change": 2.675778987605702,
+   "change_abs": 1.1550000000000011
   }
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-02T15:08:13+02:00",
-  "k21": 5755.0,
-  "k24": 6575.0,
+  "updated": "2026-12-02T16:08:15+02:00",
+  "k21": 5760.0,
+  "k24": 6585.0,
   "check_source": "isagha.com",
-  "check_k21": 5705.0,
-  "check_diff_pct": 0.8688097306689836,
+  "check_k21": 5715.0,
+  "check_diff_pct": 0.78125,
   "silver999": 80.0,
   "silver_source": "isagha.com"
  },
@@ -749,16 +749,10 @@
    "pub": "Tue, 01 Dec 2026 16:51:38 GMT"
   },
   {
-   "title": "Egypt’s quest for export-oriented growth",
-   "source": "Emerging Europe",
-   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9Odk41dlFiUVp1MEZ1WE1vbVNqSGFDSzBGOVZTa1RxNFZtZG1UZVowXzNnTDd4dUZKem9pQkdFY3ZqZEctTmlFaHB2OEFYOS1zT0dzMDNqeHk1RlFQSGVFR2h4dUFUZV9ScEJSNFFscnE2dHJZZ1p3?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:25:42 GMT"
-  },
-  {
-   "title": "Egypt's Grand Mufti takes part in 27th International Islamic Fiqh Academy Council session in Malaysia",
-   "source": "Egypt Today",
-   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQQlVDLUtTUnZQd1NHMEJDcjBRZ051YXBZQXFfeVd3RzZERmNUd3VjRW5JeThRVDVqS1N1ODZ2X3ZWMXBLc3hWRjlubVNKTFJxRmEzWUYzd2tmNnExNGpOX1hYVWR5aUI4TWU3eHJBMFo3WjNLQmtxaWVxRHNsYWlfSlo4UFQ3ZW9nc1o5UTM0NVVnUmdvVUJiSWxVVmNObnhiSEhUUzZ4SQ?oc=5",
-   "pub": "Wed, 02 Dec 2026 10:38:00 GMT"
+   "title": "Upper Egypt Mills Company J.S.C (UEFM.CA) latest stock news and headlines",
+   "source": "Yahoo Finance UK",
+   "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5jS212YmdIcXRtc3lCQjQ3Yzd4U0xfa0VBT0xMMjNyVWFRWldxY0xxd2tVX1A2b3k2WkNLVDE0c3B5RnZoTF9lbm8weG50S3hVSnZKMnh3c2VJTnJP?oc=5",
+   "pub": "Wed, 02 Dec 2026 08:31:09 GMT"
   },
   {
    "title": "Egypt Explores Consolidation of MOPCO, Abu Qir Fertilizers",
@@ -767,10 +761,28 @@
    "pub": "Wed, 02 Dec 2026 10:38:20 GMT"
   },
   {
-   "title": "Egypt, WFEO seek stronger engineering co-operation",
-   "source": "Egyptian Gazette",
-   "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPekVvUHZDUzRDSTk1Nm5iTEtrbWx1YVdLd0xzdVBsZVNWNU1aNWFHdlIxZm5hZ001R1NOQ3pCNmFITHd4cU51bFRXOTVwQldEbUJoUmpPRmJManF0UVptczJ0V2ViMEI3QUNERXRBa2dNYXZfazBVM1lhWTFJRFkxcUFrdkpXcEVQLXI0R1dn?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:01:21 GMT"
+   "title": "Egypt’s quest for export-oriented growth",
+   "source": "Emerging Europe",
+   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9Odk41dlFiUVp1MEZ1WE1vbVNqSGFDSzBGOVZTa1RxNFZtZG1UZVowXzNnTDd4dUZKem9pQkdFY3ZqZEctTmlFaHB2OEFYOS1zT0dzMDNqeHk1RlFQSGVFR2h4dUFUZV9ScEJSNFFscnE2dHJZZ1p3?oc=5",
+   "pub": "Wed, 02 Dec 2026 09:25:42 GMT"
+  },
+  {
+   "title": "MNT-Halan launches Egypt's first multi-issue charitable fund with $370K first close",
+   "source": "Dealroom",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQMWJQeWNMalIxYXMxOVJueWlXblh5RHhSeDJpdVhHNnhoRm0xSEFVSkNDZUNKbUlDTWpTaE0yRXJDUHdoVkx1cGh6eExhQjk4ZjFFanVsbExqY3JrdV9JTTR1MzU2SlZGWlhReHNUUU9RMUxGRWdWNmNxWV9xQTI5N0JyNG52bkpiMVluc2RFLWJQMUxJandYbTdHcHVpLXE0S1U0ZW4zSi1RY1pHWDBnZWhxbXBaRE0?oc=5",
+   "pub": "Wed, 02 Dec 2026 08:12:23 GMT"
+  },
+  {
+   "title": "Egypt studies merger of state-owned Mopco, Abu Qir Fertilizers to create larger entity - Markets & Companies - Business",
+   "source": "Ahram Online",
+   "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE84UjNqSG0wRFFRbzVVTGl6X25OOTFyNEI4blBEVnJKeHFGVlZHeGhvOGxpYmVmbXJJRl9DVFFKNk9YNEdKUDNtY0pJTVd1RTFUdkVaMUxCTFU?oc=5",
+   "pub": "Wed, 02 Dec 2026 14:05:39 GMT"
+  },
+  {
+   "title": "Egypt's Grand Mufti takes part in 27th International Islamic Fiqh Academy Council session in Malaysia",
+   "source": "Egypt Today",
+   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQQlVDLUtTUnZQd1NHMEJDcjBRZ051YXBZQXFfeVd3RzZERmNUd3VjRW5JeThRVDVqS1N1ODZ2X3ZWMXBLc3hWRjlubVNKTFJxRmEzWUYzd2tmNnExNGpOX1hYVWR5aUI4TWU3eHJBMFo3WjNLQmtxaWVxRHNsYWlfSlo4UFQ3ZW9nc1o5UTM0NVVnUmdvVUJiSWxVVmNObnhiSEhUUzZ4SQ?oc=5",
+   "pub": "Wed, 02 Dec 2026 10:38:00 GMT"
   },
   {
    "title": "Arabic edition of 5th volume of 'Xi Jinping: The Governance of China' lauded in Cairo",
@@ -779,25 +791,25 @@
    "pub": "Tue, 01 Dec 2026 21:14:09 GMT"
   },
   {
-   "title": "Exchange Rates: US Dollar, Euro And British Pound Today On 1 December 2026",
-   "source": "NileFM",
-   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOaHJ3TjgwVTJBYmVRTDZWWFNvNWNrazB4b2ZGYktEM2dUVmU1dFBsU3JfUUhmWUQzSjVpYnVKZ3BrQzNQRTBQS3NnT3BGMVhXV3Q1M1pHTmFmc281NzJVWGNZQXBab1BEemp6aDVoaUwzakcwRFcxVmhwMEoxbGR1b2Zzb3NVVE5ySl9aZGVHSTlBWkdGY1ZmNTBraTJQNy1Vay11bEhXc29hVGlpQ2NV?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:27:54 GMT"
-  },
-  {
-   "title": "Egypt, Iraq agree to draft pact to regulate labour mobility - Foreign Affairs - Egypt",
-   "source": "Ahram Online",
-   "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1NbXIwQVhSSHJvMW1XdmV5ZVN2UmFULTlZUy1va1I4NW5UMm8xRnlXOUJpWE9tN3JKSFdBdWFZbkNhRjZyYW9odEZHX0JGNkpkXzdQV3BuTXY?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:17:07 GMT"
-  },
-  {
-   "title": "Jumia and mylo Partner to Bring Buy Now, Pay Later (BNPL) to Online Shoppers Across Egypt",
-   "source": "TradingView",
-   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQSzRsMDVvSXNma1R2enlZME5wZnlGcVQ2bERKN2NjdGlVUDdSM2NHcUpfMUJuZWJEcVBaTGljZ2loSkhzOFRnMzBYS2YxQ3NPN2ZORDBmN21PTVZIWGhDdG8zNHA4dlZBWUpOVlY1czdZcW1TU3htNk5zbGxzZXR3VklBbWlkTlU5WTgtMk5TZExzZWxNcnNqSWJrQmRyTTZFNGV6NHU4bl9nbTFFUm9mOEpuR09tYkdvb2xzdlJVV0ZOdG1yQm54N0xjQi01NkhhUXhrVkZfVUF5VDFTSmhJ?oc=5",
-   "pub": "Wed, 02 Dec 2026 12:30:00 GMT"
+   "title": "Egypt, WFEO seek stronger engineering co-operation",
+   "source": "Egyptian Gazette",
+   "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPekVvUHZDUzRDSTk1Nm5iTEtrbWx1YVdLd0xzdVBsZVNWNU1aNWFHdlIxZm5hZ001R1NOQ3pCNmFITHd4cU51bFRXOTVwQldEbUJoUmpPRmJManF0UVptczJ0V2ViMEI3QUNERXRBa2dNYXZfazBVM1lhWTFJRFkxcUFrdkpXcEVQLXI0R1dn?oc=5",
+   "pub": "Wed, 02 Dec 2026 09:01:21 GMT"
   }
  ],
  "news_ar": [
+  {
+   "title": "مؤشر البورصة الرئيسي يتراجع 0.64% والسبعيني ينخفض أكثر من 1%",
+   "source": "جريدة حابي",
+   "link": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxQa0hjNS1UQ0h4QzI2S1dXNGJrbDJRMXJFSWtvYTRkNkViMDhoZW9BYmFUY3Bza01qcmI4TDJ3WEI0eE8tellpN0Jod2xfbDl6ZHpKSFdOMGp6amxDNzlRaFVJR0psOXU2czdxeXRzd2x6MHY2V21xU2twdDR3UWI0VEJTbnF1Unh2NW1MQ0ZrTlYybEQySng5TWdVXzdkV0xEWHpfS3o4RlNkbGpnU2MwSloyRktEUGczeUVHNWhxZGZoYkFPcXpZVzBocTF6TVB2VnlZQmNIVlp5Qy1CS052OWMybXZha0duS2RReDJUZFFFQnhULW9NckltdFFaZzE2c3hheXdyMFU0dDhjS1ZPcG1ZZkZ0NTFXbThPZHJxX0licmN0VmxjZ3ZRODBNOGhRaFNiWDdwRlBYV2FkOTFJa0dsc0NBZ0htdWZST0Q5cUY?oc=5",
+   "pub": "Wed, 02 Dec 2026 13:50:22 GMT"
+  },
+  {
+   "title": "تراجع جماعي لمؤشرات البورصة المصرية بختام تعاملات اليوم",
+   "source": "بوابة الأهرام",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9KXzZSU2NTS21yUktnRjZSdU5mNnlSZUNtanVrN3NYU1IwR0xlNWRIZkQ5SkhMbkZMUmN6dVo1TDN4dWw2NDZaNkFkRHNnMmxKZ2hpbkh3?oc=5",
+   "pub": "Wed, 02 Dec 2026 14:06:00 GMT"
+  },
   {
    "title": "البورصة المصرية تربح 36.8 مليار جنيه بختام تعاملات الأربعاء 2 ديسمبر 2026",
    "source": "المصدر",
@@ -805,16 +817,10 @@
    "pub": "Wed, 02 Dec 2026 12:43:00 GMT"
   },
   {
-   "title": "مؤشر البورصة الرئيسي يرتفع 0.16% والسبعيني ينخفض 0.17%",
-   "source": "جريدة حابي",
-   "link": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxQWkc4cUU3UUk1S2FmTnVFOGJyQnRwVG5QaUhfS1Rtbk8wSjdrR0xaY2J1SXpfWXdfWWVjckx0dnZkWm5mdmJpTWhPNW5fdVJxOHZaalhRWU5KYlZTS3dwVHZkUDVFWFZ4d3ZRX2ZmbFBKQmFGdlVUYU5GTTlhU20zdEF4Zjc5em92TGJCTEdsaU5MTWw1cV9lenBFVGh2MTdHaHpUTEZlLXhXSUhlNU1yeWZLQnJYczZLSXlFc1FaYzRMamFMMUJLTzB3dEg0UnROQ3ZXSXE3ZlU1QTRNRGl2eEpmcS1DYUcyX3gtVmhNTWRHUHBXaXBQVnlGdjB1MTQ1OGp2Uk9aTTR0QVFqSXFFR3gxODExblVVcWJHWGtFQVAxU2c4S3JwTk05TGhvSEZ3SG15ZWR1OVFMdm9YZ19vRE1zZkgzN1paenVvS01tbWFPRVE?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:07:05 GMT"
-  },
-  {
-   "title": "العرب والأجانب يقودون ارتفاع البورصة بمستهل تعاملات الأربعاءد",
+   "title": "البورصة تعتمد زيادة رأسمال \"ثمار\" إلى 100 مليون جنيه عبر أسهم مجانية",
    "source": "جريدة البورصة",
-   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1GZTdCYTctS29YOVFKVGYxeFByQ2VUMFFyT01RejhjQ2JzM1pzNGEzbnJadkpXZ1kyUkN0RkdUTkN0bWM0STB5TFZidDN3N1hzUm5SS29B?oc=5",
-   "pub": "Wed, 02 Dec 2026 09:08:45 GMT"
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1KYWwzandCcnJBaUNpM0ZubkZyS0ZlNHRHRTkxaTlwRjlqWVM1TXJsTXBYcHZ5dUtnMGZQS1I4aHNuZ1BUMVdmbWVvelBLSWEycnRQbkVR?oc=5",
+   "pub": "Wed, 02 Dec 2026 14:03:45 GMT"
   },
   {
    "title": "أسهم موبكو وأبو قير تقفز مع دراسة مصر جمعهما في كيان استثماري أكبر",
@@ -829,16 +835,16 @@
    "pub": "Wed, 02 Dec 2026 09:44:00 GMT"
   },
   {
-   "title": "قناة CNBC عربية/بورصة مصر تعيد التداول على \"موبكو\" و\"أبوقير\" بعد إفصاح الشركتين عن دراسة حكومية لتكوين كيان أكبر",
-   "source": "Howl.Link",
-   "link": "https://news.google.com/rss/articles/CBMiO0FVX3lxTFA5d3B0S2xGYnl2bnoxX0dXQ1VVVlFWLTFMUlpfN3lwXzdwYllzMDhuaGs0SDU4Q3NRY1RB?oc=5",
-   "pub": "Wed, 02 Dec 2026 10:22:33 GMT"
+   "title": "نهاية سلسلة صعود لـ3 جلسات.. مبيعات الأجانب تضغط على البورصة بجلسة الأربعاء",
+   "source": "اليوم السابع",
+   "link": "https://news.google.com/rss/articles/CBMi5wNBVV95cUxNeDdBRkI4cU1PUUpSaW5YNEJxNU1HLXhMWWVrQVlsSkwxT2Z4YkhXblNWeHhLdU1ac0ljcHdpdWhRZkM0MllRYm54cHV4Q2tvUFE5VWRDRVJ4MzIzZG9xOEdWRUtDSHVEQVZsbDZzdG5rVGZqdDZRbWE2a0xXSHJ3YmF4V2pmWnFHelp3NHVRYzBPWk43dTV4VUJhU1psLWFpa21WbXFGbWQyLVE1X2xMYkJQV3V5SENqaVEwcmRPUjlhSTJvc0lMQWtnTk01dmRiSkdhSENJQVFVajgtYXQ0bG8tR0l3aXcwWWNrazBzdy1TbGJkMWRNenhFdlVVTkJJcnNzazRKYXFKVVgyc0tobG00SDdIWlNpdVhyUHhpM2kxYjBzRGdHclhPLTBnTjJ0bmdTSEZYenFmVjJrMXU2UW1xTmJGaGxnc2R0Q2JKdGJGYV8tODhRdVZrcmVic2NoeDNZaVhBb3RWSF9wQ25qQjJnX0piWkpUdXFZZ2lMX3RFN1dnZWdEUlJQVFJfcE5yOXFLSTVKdHdqel9Pb1BlWVViQnJZTWlLUnBjczJpaEVwWFFlZzkwM1AxeERtN2NVZWc0TFF4WTEyTmUtNzllWnlQTmFlTEF1NjE3M3R2WjZpUmh2TTZj0gHiA0FVX3lxTE5VOXF5OERVanJDZ3VTZDI1WWZyN0JnMHhCMmFRaEVjRTVtYWZoQlZIRy1TaE45VGNKS3BPNzNoR3NpSTdId0d0NWlwVXlBOTY5bHNuRHJDV0gyaEphM0NaNXYyZ1IwUzV1eVUycTUzRGg5NWZhcnBoVDZseGtrSWtxN1JoZ0ZLbXVpR0xpa0hNMEx0TEJFNnBQUXBlei0tRVVkQkdPRnRDaWJiWnQwaWNkSS0xeG9Pcm5mYzJfaUZPNGNTQkltQ3dsRnpfN1hET3JMbTdhSy1JZUVIN1Yzbm56RTJfSXh0Q1RncUhVWHZsWjAxYTM4UDE5WmN4LU15MzY2Xy1xNkNGOVRRZktxRF96X2NmUnNqakp0WFRhTHcwZVlQTFBUVGhRMl9peUlxQWJXTzF3M0R6ZXRpZ2l1cFNJdjI3UEtjRGt1NUZDMnFNSG5ET1d6MnJyb3ltX05YVTJkdmJMOFFCa2pnNG1jU0IyTG5LZi1kRDFrX2s1WXN4WlFjdFZoei1uaC12VE9KSFd2dFp5WVZkOWxRdHE2MTFiUll2alV2TGFxeHZqZ3Z3WVFROVBMamNKbXJqemdKNUc0QmNmMkw5aTBhc2wya1l4aHFsTV9oQXEwcjh4QUlMZnd3?oc=5",
+   "pub": "Wed, 02 Dec 2026 13:05:00 GMT"
   },
   {
-   "title": "مؤشرات البورصة المصرية تتباين في مستهل تعاملات الأربعاء",
-   "source": "جريدة المال",
-   "link": "https://news.google.com/rss/articles/CBMijgNBVV95cUxNQjd4NDNMOEh1UFdHWUdqdGJBQzFrOWlnNTZhZlNXWGJGT0FheTdZSDkwSldVRlhtdmZkcHo1U3NEWVo5Wk8xdTl0ZUVGZ2V5QXp4NFVjWEZMTTBtdHVsX3MzRXpoaVZXRThKaDB1VUVpc0EwaE9zcWRldWowS2tDemp4QXRXTDNsQzdvTTV0ZWJLa3FXUHIzVG1yMkhGR2xRRzhSNndOenZfWi1OU3JuNEx4dWh2Q2RXOV9XUGwxSTdBUW9McUdUU2VPNFN2V0plN1ZMcHcxWUxKYkdEdWg2dE9vTFhva1VmUWo4cmdqU1N4NUpQWHJacWtFRGtBYkRlcXRoelUwbldVU3BzNTVTc1ZiX2VOU0VfV256eWVLMTh0MlJpWXhMeU5lMXVCeDRGaTFlNDl3c0JuekN3WjBuOXV6b3Q0MjlzTUZLT0Z4X0hqREQ0a1pmbk1iUTJVMUY5U2hteUNSTVNkd3JqaWd3OWpEUld5VnFQQVljckRTbVBTQW1aeTh5U3pvcXZQdw?oc=5",
-   "pub": "Wed, 02 Dec 2026 08:45:17 GMT"
+   "title": "البورصة المصرية توقف التداول على أسهم \"موبكو\" و\"أبو قير\"",
+   "source": "موقع 24",
+   "link": "https://news.google.com/rss/articles/CBMisANBVV95cUxPdEpTZWRMaE90aGRhbzdsVWJ3WUlJRDQ4WFFHZWxxeUNXV2V3NlhhY2N5TlFfbmwtZGgwWUl2ZGpZZFBrSGJxQUYwUlZiTWFKSUF2NXI4QmNRWUxhQTFSYkhncGM0dGd3b3Q0R2hFUU1wc2F0cFlEazFYOWt5YmhmSFV3Wk4yd0tZSmlwNTBJUTk1Y1M0UTRWQmZYYmZmdkJyeWppalAzN2hZSzVDZUxaSW1wV3lpTjhHVzJpdHNJN3JfUG1vYjBLc1RnUU1lZkV3YlNlSldSR3hBMjA2UUF0dzhCREtCWkNhRFVIbTJyMm5ENWZNbkkzVnp5ZWhMZThqOUdxR25EbWZMZmE5N1hDRENEWDh5WkhJdGJOa28tb2JTVnVWVHFyd0FGY09wc2M5ZHNkTjhjRkZUbURhT1VKanJrdjh3MkNQYS1iSU5Zd0g1RnNYY2xMd3pDVTlVMDAxQVQxZkt6NGtkOW9ETlUzNnRtVUcxZkdIcWQ0Mk9SOE9BaTk2Y3VvVWFMYmpGMUNPWEFHeHZYeXplWk10djc4Sk5FV1hjbnhRb0stRDZRZGM?oc=5",
+   "pub": "Wed, 02 Dec 2026 12:03:00 GMT"
   },
   {
    "title": "بورصة مصر تواصل الصعود.. وصفقة اندماج محتملة تقود المكاسب",
@@ -853,22 +859,16 @@
    "pub": "Wed, 02 Dec 2026 08:42:00 GMT"
   },
   {
-   "title": "صعود مؤشرات البورصة وتراجع الأسهم الصغيرة.. والتداولات تتجاوز 2 مليار جنيه",
-   "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMirwRBVV95cUxNa1VkR2ZZVmNJSTMtWkJ4UzAwcUVYdXZVY1pZSWtTVEtjc2hXak1JNV82ekVncEVJdk1PMDRaVHJ0YndrQmdZWC1LSUF2NVRIcVlBT0NYUEkzcDVOVS1hZkFUUnBlbEltakZ3a2NYekxlM2U1Mi03Qllnd21PV2dsSkdsSkExSjBGaFN3UGFueTNEYWVQRmxTR042am5SckROOTRzcXF2OXBoOWVhQTNOYzlncWpQR21GZnE3cVpNbkNfMGc2cjZyRU54WXM5TnF4S3pkRnZMRk9TTXlsbF8yVkd2dEFvWTN1MzBwcGlxZmZUTEpJWW15Nkd0ZWs3eEFXR3pmcWtERFQyYUphcFhHZkJhZDdfLWU2Z09ndmVYaVNTWGhRV3pWS2ZoN2tGN2Y0V3FtdVlMSTdzUDBEaXAzdS1LM3BHX0I2dGh2TkhzSUVQSl9BdElMZHF3bzlIT3F0NjdOREFiYVhYTUhNdEFHOFZfaTZrdm1lYVRMcTZCY1VmZm5HTG16UnFvSFlFME51UVd5eGszTGlTUVJGQ005MzY3RkppN0pGTzRXeE1Yb3BJeExVSnVuVmx6TlBTT3QtWkhuNjc2ZEh0czFsbUl2QXRKZTlOZnFsdFgtQldvR1BieXhDUDB6STFHVTFSRnhqX0xhOUxLR0MyVGVKUnVjcmZrXzFKTmF0Mnd3cGhOZ3hKWkVoY01mdlZmaGxNX0p6LS1SWV8yVnM2XzhnZWZB0gGqBEFVX3lxTFBLUFlkcldMSmxndHpBTHAxVGZvNVRFYldEZFVMQkt4TGpWbDM5Smx4eTZNajMzbWNGbmVzRkpBQ3h0TlFad2dqRjM4TDR2aGIzNW15M3dTNUtmY0VmVjItWWFSX0tUX2tZWmVyanM4UE9yUVlVZFBhSGZfNmV3Q2FpNlo4TmdqbHloVFFsSV9tdjBkRUFLNUxTTUc1V0FWdXhGY05sNTg4NzVIUHFwVGdVZVFwdVZnY2VpTWxkd2tfWnF1dU13X3ZfUlZTOVRxUVBIQjNlQW9oN3BPY2tkQmVRRWNmbG1HT0JSRXBIR1J5WGpYNFdQSlV3R1ZvVFpfUmg0a0piNUllM3BqNHVfNlotUklUTlNvRklYVlRRd2g4SGNaYklTaDVGakw1ZW9QX2piVGJxbVpLZldTTmozd1RFYXJkVVNERVg5TmNSUTlDc2JMakhtb1ZucG5DclBaOUZZNnJBbjE2VlFxMjI2WVF2eUZjaHVvYVYyM0twakk0V2hoYm5GbTR5Y250M1pNSDdJT1o2a2dyRVFCSjE1TWxmd3hkS1AwMGxWZDNLRTVOeDJlMFlfZ3JXTVI3bU9qLU9vSmpRTHF1SWs1WlJQV0RDZFNXSTVHbXA1RmdueVF0REVheHJheGpETF9IY3lKV1UtT3BySVdGNHBiY19jZ0lXLUpnVFpqZmh1eFJ6SW9PWnkxY1ByaWRNSm85d0NVTXVrT21fZFJ2ZUZR?oc=5",
-   "pub": "Wed, 02 Dec 2026 08:53:00 GMT"
+   "title": "مؤشر البورصة الرئيسي يرتفع 0.16% والسبعيني ينخفض 0.17%",
+   "source": "جريدة حابي",
+   "link": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxQWkc4cUU3UUk1S2FmTnVFOGJyQnRwVG5QaUhfS1Rtbk8wSjdrR0xaY2J1SXpfWXdfWWVjckx0dnZkWm5mdmJpTWhPNW5fdVJxOHZaalhRWU5KYlZTS3dwVHZkUDVFWFZ4d3ZRX2ZmbFBKQmFGdlVUYU5GTTlhU20zdEF4Zjc5em92TGJCTEdsaU5MTWw1cV9lenBFVGh2MTdHaHpUTEZlLXhXSUhlNU1yeWZLQnJYczZLSXlFc1FaYzRMamFMMUJLTzB3dEg0UnROQ3ZXSXE3ZlU1QTRNRGl2eEpmcS1DYUcyX3gtVmhNTWRHUHBXaXBQVnlGdjB1MTQ1OGp2Uk9aTTR0QVFqSXFFR3gxODExblVVcWJHWGtFQVAxU2c4S3JwTk05TGhvSEZ3SG15ZWR1OVFMdm9YZ19vRE1zZkgzN1paenVvS01tbWFPRVE?oc=5",
+   "pub": "Wed, 02 Dec 2026 09:07:05 GMT"
   },
   {
-   "title": "مقترح بضم \"أبوقير للأسمدة\" و\"موبكو\" المصريتين المدرجتين في البورصة - ماذا نعرف؟",
-   "source": "Zawya",
-   "link": "https://news.google.com/rss/articles/CBMiyAVBVV95cUxPdGllakx5YnVLNk9UOWdXSkM2b1EzSXVvaVJaNEZaU2V3Q3Z3MXNkakVrcnhyZkNadkZYNnBOTGZXOXZ2Y3NrQVlkcGNUVmtQaUtydkJ3NHB0VEhaRW52VGV0TER6UGtsODc5anZHcTZ3ek9RQ3dYNmtoVnNvVHVpT3A4bzk3UXBva1ktOU5RWUstU0JCMUVvbllYcXhDSzFjbWc2OGowVmY2THRxOFpmd0J2dUtEX1R5OGpLYW00MjNtYmI4bkhkdXRabUhabk9MSWsySENyMXpiZHBnUUdaNFZuaEd1bFRpR05DQTJ3YU1OVS1OT21LeFJTVklYZHQ0bnUtcHd0ZnY4Qk5tamlaZkZ4YjA2b3R6NGlyd1hLQ1oyNnNuWklTLUg2MjNqSVhZbGhGX0FzdlZxM3pTd1VucVFVeUN1Y19qVklnZ0NTeDRqMWZ0ZWtQYXUwX2tJM0cteF85TEk2RkdJWUotRWN3Z0g0alZhV28xel9YWVg4NWhNc080LWlMWE5GejBmWmhuekVEbi0xUHVTeHB4Nm94bnVGZmpldm9FT180SzlSdHZCdlBwSTBRSkxrVGgzTHFxc3dXZUd6Y1dUVGJVTDFOY0tkWk5qUHY5ajk1Z1VxNmxxVGJjTS1FeEpSYWdxQmNLVjlpOHNSclFoanc5SmR4ZWowdktaSmxiSWNDdFRZQnZBUTdYTXhORGd3UmhOcVNqcUUwLXktc2t2R2kwT0d6Y3Fnc0draENlVDBWZlZCdVRHT2UxS0hWQ21senhJUWpsZ21qNlNMamNfNUxESEdwN0Vib004LUtoRzZ1YVI4Z3lLNFNxdlZfLTJNVWNZWkdoemdpeE5wRG9hR0hzUUE5Mm9nZDc0R1owUGk0SXhvTXZoQ3R0aDhpaE4yckgxNzdLQk1veHFQTHZ4bHZvV3JRNHZBTzRtVGlN?oc=5",
-   "pub": "Wed, 02 Dec 2026 11:27:00 GMT"
-  },
-  {
-   "title": "البورصة المصرية تدخل ديسمبر بدعم التاريخ.. والقيمة العادلة ترصد صعوداً حتى 43%",
-   "source": "Investing.com",
-   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1wZ2V2OUZBS1dzNGtER0V3VGxRMGxRUHNkTnVsVXVjc0h2dHFtSHB3Rm1vbWRvR1pkbVRtcWN1ekZRQnllUWNsYmRmclp4dW9DaXZHVFlJektFekl6UlpGVGtKcnlBVjhuR1JvYUhydG4?oc=5",
-   "pub": "Wed, 02 Dec 2026 07:26:00 GMT"
+   "title": "العرب والأجانب يقودون ارتفاع البورصة بمستهل تعاملات الأربعاءد",
+   "source": "جريدة البورصة",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1GZTdCYTctS29YOVFKVGYxeFByQ2VUMFFyT01RejhjQ2JzM1pzNGEzbnJadkpXZ1kyUkN0RkdUTkN0bWM0STB5TFZidDN3N1hzUm5SS29B?oc=5",
+   "pub": "Wed, 02 Dec 2026 09:08:45 GMT"
   }
  ],
  "movers_news": {
