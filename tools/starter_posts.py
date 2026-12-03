@@ -60,9 +60,9 @@ save(base, ov, "starter_1_welcome.png")
 base, ov, d = canvas()
 logo(d, 90, 80)
 d.text((PW / 2, 250), "WHAT WE POST", font=F(56, "x"), fill=WHITE, anchor="mm")
-items = [("Daily review", "6-minute video after every session, English + Arabic"),
-         ("Short clips", "8 short videos a day: EGX30, movers, sectors, EGP & gold"),
-         ("Daily cards", "The day's numbers and top movers, right here"),
+items = [("Daily review", "Video after every session, English + Arabic"),
+         ("Daily episode", "Stock Spotlight · Finance Explained · EGX vs the World"),
+         ("Short clips & cards", "Shorts every day + the day's numbers and top movers"),
          ("Friday review", "The whole week in one video, every Friday")]
 for i, (h, t) in enumerate(items):
     y = 340 + i * 215
@@ -79,11 +79,11 @@ base, ov, d = canvas()
 logo(d, 90, 80)
 d.text((PW / 2, 250), "WHEN", font=F(56, "x"), fill=WHITE, anchor="mm")
 rows = [("SUN – THU", "Daily review after the close", "around 3 PM Cairo", UP),
-        ("FRIDAY", "Weekly review", "morning", ACC),
-        ("SATURDAY", "No market today", "see you Sunday", MUTED)]
+        ("EVERY DAY", "A new episode", "Spotlight · Explained · EGX vs the World", ACC),
+        ("FRIDAY", "Weekly review", "the whole week in one video", (96, 165, 250))]
 for i, (day, what, when, c) in enumerate(rows):
     y = 350 + i * 270
-    card(d, [70, y, 1010, y + 235], c if i < 2 else None)
+    card(d, [70, y, 1010, y + 235], c)
     d.text((115, y + 45), day, font=F(40, "x"), fill=c)
     d.text((115, y + 110), what, font=F(46, "x"), fill=WHITE)
     d.text((115, y + 172), when, font=F(30, "r"), fill=MUTED)
@@ -115,17 +115,18 @@ caps = {
         "#EGX #EGX30 #EgyptStocks #البورصة_المصرية #البورصة_اليوم"],
     "starter_2_what_we_post": [
         "What you'll get here:",
-        "1. A 6-minute review after every session (English + Arabic)",
-        "2. 8 short clips a day",
-        "3. Daily cards: the numbers and the top movers",
+        "1. A review after every session (English + Arabic)",
+        "2. A new episode every day: Stock Spotlight, Finance Explained or EGX vs the World",
+        "3. Short clips and daily cards: the numbers and the top movers",
         "4. A Friday review of the whole week", "",
-        "هتلاقي هنا: مراجعة يومية بعد كل جلسة، فيديوهات قصيرة كل يوم، كروت بالأرقام وأكتر الأسهم حركة، ومراجعة أسبوعية كل جمعة.", "",
+        "هتلاقي هنا: مراجعة يومية بعد كل جلسة، حلقة جديدة كل يوم (سهم تحت المجهر، الفلوس ببساطة، البورصة المصرية والعالم)، فيديوهات قصيرة وكروت بالأرقام، ومراجعة أسبوعية كل جمعة.", "",
         "#EGX #EgyptStocks #البورصة_المصرية"],
     "starter_3_when": [
         "When we post:",
         "Sunday to Thursday: the daily review after the close, around 3 PM Cairo time.",
+        "Every day: a new episode (Stock Spotlight, Finance Explained or EGX vs the World).",
         "Friday: the weekly review.", "",
-        "مواعيدنا: من الحد للخميس بعد قفلة البورصة، والمراجعة الأسبوعية كل جمعة.", "",
+        "مواعيدنا: من الحد للخميس بعد قفلة البورصة، وحلقة جديدة كل يوم، والمراجعة الأسبوعية كل جمعة.", "",
         "#EGX #EGX30 #البورصة_المصرية"],
     "starter_4_follow": [
         "The full videos are on YouTube: @EGXStocksToday (link in bio).",
