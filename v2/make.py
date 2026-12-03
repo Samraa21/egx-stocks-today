@@ -495,6 +495,13 @@ def scene_lines(d, sc, lang, total, durs_i, fdt):
     return lines, last, t
 
 
+def full_line(line, d, full):
+    for k in range(INTRO - 1):
+        if line == f"file '{d / f'i{k:03d}.jpg'}'":
+            return f"file '{full}'"
+    return line
+
+
 def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
     """native 9:16 Shorts, 65-90 s: own vertical layout, same voice lines as the long video, captions burned in"""
     made = []
@@ -513,6 +520,9 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         lines, alines, pieces, T = [], [], [], 0.0
         for i in sel:
             lns, last, t = scene_lines(work / f"v{i:02d}", scenes[i], lang, durs[i] + PAD, durs[i], fdt)
+            if i == sel[0]:   # 3 Dec 2026: first scene starts fully drawn, so the apps' automatic cover isn't a blank frame
+                full = str(work / f"v{i:02d}" / f"i{INTRO - 1:03d}.jpg")
+                lns = [full_line(l, work / f"v{i:02d}", full) for l in lns]
             lines += lns
             wav = work / f"short_{lang}_{i:02d}.wav"
             run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_{i:02d}.mp3"), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{t:.4f}",
