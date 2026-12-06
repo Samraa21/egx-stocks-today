@@ -1,6 +1,6 @@
 {
- "session_date": "2026-12-03",
- "fetched_at": "2026-12-03 16:37 Cairo",
+ "session_date": "2026-12-06",
+ "fetched_at": "2026-12-06 15:18 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -11,295 +11,295 @@
  "indices": {
   "EGX30": {
    "name": "EGX30",
-   "close": 50909.9,
-   "change": -0.3885850690198275,
-   "change_abs": -198.59999999999854,
-   "open": 51176.1,
-   "high": 51247.7,
-   "low": 50837.1,
-   "Perf.W": 0.7336893613064003,
-   "Perf.1M": 5.276011456103894,
-   "Perf.YTD": 21.67002050541793,
+   "close": 50810.8,
+   "change": -0.19465762061995515,
+   "change_abs": -99.09999999999854,
+   "open": 50934.6,
+   "high": 50940.7,
+   "low": 50599.2,
+   "Perf.W": 0.9554956397688082,
+   "Perf.1M": -0.07807199535893863,
+   "Perf.YTD": 21.433180538494273,
    "price_52_week_high": 56937.2,
    "price_52_week_low": 40232.5
   },
   "EGX70 EWI": {
    "name": "EGX70EWI",
-   "close": 17492.2,
-   "change": -0.5412966100731246,
-   "change_abs": -95.20000000000073,
-   "open": 17588.4,
-   "high": 17618.1,
-   "low": 17471.2,
-   "Perf.W": 3.6636245110821424,
-   "Perf.1M": 7.322011436424777,
-   "Perf.YTD": 33.04076665652571,
+   "close": 17342,
+   "change": -0.8586684350739229,
+   "change_abs": -150.20000000000073,
+   "open": 17495,
+   "high": 17520.2,
+   "low": 17342,
+   "Perf.W": 2.556520813497574,
+   "Perf.1M": 0.7628974998111597,
+   "Perf.YTD": 31.898387587465773,
    "price_52_week_high": 22168.6,
    "price_52_week_low": 11337
   },
   "EGX100 EWI": {
    "name": "EGX100EWI",
-   "close": 23303.4,
-   "change": -0.6865690724285561,
-   "change_abs": -161.09999999999854,
-   "open": 23470.4,
-   "high": 23487.7,
-   "low": 23281.7,
-   "Perf.W": 2.8965797398376854,
-   "Perf.1M": 6.36839174373066,
-   "Perf.YTD": 33.51935461691839,
+   "close": 23148.8,
+   "change": -0.6634225048705432,
+   "change_abs": -154.60000000000218,
+   "open": 23306.7,
+   "high": 23321.7,
+   "low": 23148.8,
+   "Perf.W": 1.951492356544826,
+   "Perf.1M": 0.2572609076026134,
+   "Perf.YTD": 32.63355717003185,
    "price_52_week_high": 28506.4,
    "price_52_week_low": 16072.4
   }
  },
  "breadth": {
-  "up": 73,
-  "down": 158,
-  "flat": 65
+  "up": 84,
+  "down": 144,
+  "flat": 68
  },
- "value_traded": 9022985867.737865,
- "market_cap": 4047633325638.244,
- "market_cap_change": -26498742586.39258,
+ "value_traded": 6061955606.308092,
+ "market_cap": 4015231013967.2983,
+ "market_cap_change": -16038402034.740723,
  "gainers": [
   {
-   "name": "GTWL",
-   "description": "Golden Textiles & Clothes Wool",
-   "close": 120,
-   "change": 6.799572801708793,
-   "change_abs": 7.640000000000001,
-   "volume": 1822908,
-   "Value.Traded": 218748960,
-   "market_cap_basic": 1604878714,
+   "name": "SUGR",
+   "description": "Delta Sugar",
+   "close": 54.35,
+   "change": 6.988188976377961,
+   "change_abs": 3.5500000000000043,
+   "volume": 1985599,
+   "Value.Traded": 107917305.65,
+   "market_cap_basic": 7223662068,
    "sector": "Process Industries",
-   "Perf.W": -6.46192220749863,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:GTWL",
-   "name_ar": "جولدن تكس"
-  },
-  {
-   "name": "MBEG",
-   "description": "MB for Engineering & Contracting",
-   "close": 5.35,
-   "change": 5.940594059405938,
-   "change_abs": 0.2999999999999998,
-   "volume": 7390564,
-   "Value.Traded": 39539517.4,
-   "market_cap_basic": 1022848349,
-   "sector": "Distribution Services",
-   "Perf.W": 9.18367346938774,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:MBEG",
-   "name_ar": "إم بي"
-  },
-  {
-   "name": "UBEE",
-   "description": "United Bank SAE",
-   "close": 16,
-   "change": 5.401844532279316,
-   "change_abs": 0.8200000000000003,
-   "volume": 306336,
-   "Value.Traded": 4901376,
-   "market_cap_basic": 16698000336.000002,
-   "sector": "Finance",
-   "Perf.W": -3.6144578313253093,
+   "Perf.W": 9.510376788232922,
    "earnings_release_next_date": 1804075200,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:UBEE",
-   "name_ar": "United Bank SAE"
+   "symbol": "EGX:SUGR",
+   "name_ar": "الدلتا للسكر"
   },
   {
-   "name": "CRST",
-   "description": "Creast Mark For Contracting And Real Estate Development",
-   "close": 1.04,
-   "change": 5.0505050505050555,
-   "change_abs": 0.050000000000000044,
-   "volume": 517546240,
-   "Value.Traded": 538248089.6,
-   "market_cap_basic": 1111286371,
-   "sector": "Industrial Services",
-   "Perf.W": -29.729729729729726,
+   "name": "TANM",
+   "description": "Tanmiya for Real Estate Investment",
+   "close": 5.44,
+   "change": 5.426356589147292,
+   "change_abs": 0.28000000000000025,
+   "volume": 9004825,
+   "Value.Traded": 48986248,
+   "market_cap_basic": 750779978,
+   "sector": "Finance",
+   "Perf.W": 5.836575875486395,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:CRST",
-   "name_ar": "ليفت سلاب مصر"
+   "symbol": "EGX:TANM",
+   "name_ar": "Tanmiya for Real Estate Investment"
   },
   {
-   "name": "ASCM",
-   "description": "ASEC Co. for Mining",
-   "close": 56.3,
-   "change": 4.646840148698885,
-   "change_abs": 2.5,
-   "volume": 1162785,
-   "Value.Traded": 65464795.5,
-   "market_cap_basic": 2958999958,
-   "sector": "Non-Energy Minerals",
-   "Perf.W": 26.602203732853607,
+   "name": "ABUK",
+   "description": "Abou Kir Fertilizers & Chemical Industries Co.",
+   "close": 72.45,
+   "change": 4.969574036511166,
+   "change_abs": 3.430000000000007,
+   "volume": 2912923,
+   "Value.Traded": 211041271.35,
+   "market_cap_basic": 87094658816,
+   "sector": "Process Industries",
+   "Perf.W": -1.4151585249693728,
+   "earnings_release_next_date": 1802174400,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:ABUK",
+   "name_ar": "ابوقير للاسمدة"
+  },
+  {
+   "name": "FWRY",
+   "description": "Fawry For Banking Technology And Electronic Payment",
+   "close": 18.62,
+   "change": 4.022346368715097,
+   "change_abs": 0.7200000000000024,
+   "volume": 15245757,
+   "Value.Traded": 283875995.34000003,
+   "market_cap_basic": 60976763862,
+   "sector": "Technology Services",
+   "Perf.W": 8.255813953488383,
+   "earnings_release_next_date": 1804075200,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:FWRY",
+   "name_ar": "Fawry For Banking Technology And Electronic Payment"
+  },
+  {
+   "name": "MPCO",
+   "description": "Mansourah Poultry Co.",
+   "close": 2.08,
+   "change": 4.0000000000000036,
+   "change_abs": 0.08000000000000007,
+   "volume": 116097332,
+   "Value.Traded": 241482450.56,
+   "market_cap_basic": 2000000000,
+   "sector": "Process Industries",
+   "Perf.W": 11.229946524064168,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:ASCM",
-   "name_ar": "اسيك للتعدين"
+   "symbol": "EGX:MPCO",
+   "name_ar": "المنصورة للدواجن"
   }
  ],
  "losers": [
   {
-   "name": "COPR",
-   "description": "Cooper for Commercial Investment & Real Estate Development",
-   "close": 0.474,
-   "change": -6.876227897838906,
-   "change_abs": -0.03500000000000003,
-   "volume": 459913800,
-   "Value.Traded": 217999141.2,
-   "market_cap_basic": 802510953,
-   "sector": "Finance",
-   "Perf.W": 13.12649164677804,
+   "name": "SDTI",
+   "description": "Sharm Dreams Co. for Tourism Investment",
+   "close": 89.1,
+   "change": -5.414012738853512,
+   "change_abs": -5.1000000000000085,
+   "volume": 596616,
+   "Value.Traded": 53158485.599999994,
+   "market_cap_basic": 4991230376,
+   "sector": "Consumer Services",
+   "Perf.W": 5.970504281636532,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:COPR",
-   "name_ar": "العقارية للبنوك الوطنية للتنمية"
+   "symbol": "EGX:SDTI",
+   "name_ar": "شارم دريمز"
   },
   {
-   "name": "ACAMD",
-   "description": "Arab Co. for Asset Management & Development",
-   "close": 1.85,
-   "change": -6.091370558375629,
-   "change_abs": -0.11999999999999988,
-   "volume": 71680942,
-   "Value.Traded": 132609742.7,
-   "market_cap_basic": 2608436349,
-   "sector": "Finance",
-   "Perf.W": -1.069518716577541,
+   "name": "VERT",
+   "description": "Vertika for Industry & Trade",
+   "close": 3.19,
+   "change": -3.9156626506024064,
+   "change_abs": -0.1299999999999999,
+   "volume": 465333,
+   "Value.Traded": 1484412.27,
+   "market_cap_basic": 85049652,
+   "sector": "Technology Services",
+   "Perf.W": -17.142857142857146,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:ACAMD",
-   "name_ar": "العربية لإدارة وتطوير الأصول"
+   "symbol": "EGX:VERT",
+   "name_ar": "فرتيكا"
   },
   {
-   "name": "MOIN",
-   "description": "Mohandes Insurance Co.",
-   "close": 30.42,
-   "change": -5.96599690880989,
-   "change_abs": -1.9299999999999997,
-   "volume": 391230,
-   "Value.Traded": 11901216.600000001,
-   "market_cap_basic": 8410999603,
-   "sector": "Finance",
-   "Perf.W": 1.264980026631167,
+   "name": "HBCO",
+   "description": "Heibco for Commercial Investments & Real Estate Development",
+   "close": 8.2,
+   "change": -3.868698710433764,
+   "change_abs": -0.33000000000000007,
+   "volume": 597288,
+   "Value.Traded": 4897761.6,
+   "market_cap_basic": null,
+   "sector": "Industrial Services",
+   "Perf.W": -22.714420358152687,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:MOIN",
-   "name_ar": "المهندس للتأمين"
+   "symbol": "EGX:HBCO",
+   "name_ar": "Heibco for Commercial Investments & Real Estate Development"
   },
   {
-   "name": "MFPC",
-   "description": "Misr Fertilizers Production Company MOPCO",
-   "close": 38.55,
-   "change": -4.932182490752158,
-   "change_abs": -2,
-   "volume": 13234434,
-   "Value.Traded": 510187430.7,
-   "market_cap_basic": 116303080356,
-   "sector": "Process Industries",
-   "Perf.W": 4.161037557416912,
-   "earnings_release_next_date": 1804075200,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:MFPC",
-   "name_ar": "موبكو"
-  },
-  {
-   "name": "ACTF",
-   "description": "Act Financial",
-   "close": 2.07,
-   "change": -4.60829493087558,
-   "change_abs": -0.10000000000000009,
-   "volume": 14700310,
-   "Value.Traded": 30429641.7,
-   "market_cap_basic": 2479379784,
-   "sector": "Finance",
-   "Perf.W": -5.045871559633042,
+   "name": "CSAG",
+   "description": "Canal Shipping Agencies Co.",
+   "close": 34.34,
+   "change": -3.7556053811659087,
+   "change_abs": -1.3399999999999963,
+   "volume": 185876,
+   "Value.Traded": 6382981.840000001,
+   "market_cap_basic": 10704000092,
+   "sector": "Transportation",
+   "Perf.W": -10.057621791513872,
    "earnings_release_next_date": null,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:ACTF",
-   "name_ar": "Act Financial"
+   "symbol": "EGX:CSAG",
+   "name_ar": "القناة للتوكيلات الملاحية"
+  },
+  {
+   "name": "ROTO",
+   "description": "Rowad Tourism (Al Rowad) Co",
+   "close": 30.55,
+   "change": -3.506001263423877,
+   "change_abs": -1.1099999999999994,
+   "volume": 187642,
+   "Value.Traded": 5732463.100000001,
+   "market_cap_basic": 548091585,
+   "sector": "Finance",
+   "Perf.W": 0.32840722495895375,
+   "earnings_release_next_date": null,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:ROTO",
+   "name_ar": "الرواد"
   }
  ],
  "most_traded": [
   {
-   "name": "MLIC",
-   "description": "Misr Life Insurance",
-   "close": 13.06,
-   "change": 2.0312499999999982,
-   "change_abs": 0.2599999999999998,
-   "volume": 92818485,
-   "Value.Traded": 1212209414.1000001,
-   "market_cap_basic": null,
-   "sector": "Finance",
-   "Perf.W": 1206,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:MLIC",
-   "name_ar": "Misr Life Insurance"
-  },
-  {
    "name": "EAST",
    "description": "Eastern Company",
-   "close": 33.77,
-   "change": 0.8059701492537408,
-   "change_abs": 0.2700000000000031,
-   "volume": 23683778,
-   "Value.Traded": 799801183.0600001,
-   "market_cap_basic": 100500000000,
+   "close": 33.48,
+   "change": -0.8587503701510399,
+   "change_abs": -0.29000000000000625,
+   "volume": 24393553,
+   "Value.Traded": 816696154.4399999,
+   "market_cap_basic": 101310001373,
    "sector": "Consumer Non-Durables",
-   "Perf.W": 2.240387526491075,
+   "Perf.W": 1.3623978201634748,
    "earnings_release_next_date": 1802088000,
    "dividend_ex_date_upcoming": null,
    "symbol": "EGX:EAST",
    "name_ar": "ايسترن كومباني"
   },
   {
-   "name": "CRST",
-   "description": "Creast Mark For Contracting And Real Estate Development",
-   "close": 1.04,
-   "change": 5.0505050505050555,
-   "change_abs": 0.050000000000000044,
-   "volume": 517546240,
-   "Value.Traded": 538248089.6,
-   "market_cap_basic": 1111286371,
-   "sector": "Industrial Services",
-   "Perf.W": -29.729729729729726,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:CRST",
-   "name_ar": "ليفت سلاب مصر"
-  },
-  {
-   "name": "MFPC",
-   "description": "Misr Fertilizers Production Company MOPCO",
-   "close": 38.55,
-   "change": -4.932182490752158,
-   "change_abs": -2,
-   "volume": 13234434,
-   "Value.Traded": 510187430.7,
-   "market_cap_basic": 116303080356,
-   "sector": "Process Industries",
-   "Perf.W": 4.161037557416912,
+   "name": "FWRY",
+   "description": "Fawry For Banking Technology And Electronic Payment",
+   "close": 18.62,
+   "change": 4.022346368715097,
+   "change_abs": 0.7200000000000024,
+   "volume": 15245757,
+   "Value.Traded": 283875995.34000003,
+   "market_cap_basic": 60976763862,
+   "sector": "Technology Services",
+   "Perf.W": 8.255813953488383,
    "earnings_release_next_date": 1804075200,
    "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:MFPC",
-   "name_ar": "موبكو"
+   "symbol": "EGX:FWRY",
+   "name_ar": "Fawry For Banking Technology And Electronic Payment"
+  },
+  {
+   "name": "MPCO",
+   "description": "Mansourah Poultry Co.",
+   "close": 2.08,
+   "change": 4.0000000000000036,
+   "change_abs": 0.08000000000000007,
+   "volume": 116097332,
+   "Value.Traded": 241482450.56,
+   "market_cap_basic": 2000000000,
+   "sector": "Process Industries",
+   "Perf.W": 11.229946524064168,
+   "earnings_release_next_date": null,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:MPCO",
+   "name_ar": "المنصورة للدواجن"
+  },
+  {
+   "name": "CCAP",
+   "description": "QALA For Financial Investments",
+   "close": 5.7,
+   "change": 0.7067137809187285,
+   "change_abs": 0.040000000000000036,
+   "volume": 37410961,
+   "Value.Traded": 213242477.70000002,
+   "market_cap_basic": 18205234744,
+   "sector": "Finance",
+   "Perf.W": 3.2608695652174027,
+   "earnings_release_next_date": 1796904000,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:CCAP",
+   "name_ar": "القلعة للاستشارات المالية"
   },
   {
    "name": "ABUK",
    "description": "Abou Kir Fertilizers & Chemical Industries Co.",
-   "close": 69.02,
-   "change": -2.210257863417402,
-   "change_abs": -1.5600000000000023,
-   "volume": 5158131,
-   "Value.Traded": 356014201.62,
-   "market_cap_basic": 89063191505,
+   "close": 72.45,
+   "change": 4.969574036511166,
+   "change_abs": 3.430000000000007,
+   "volume": 2912923,
+   "Value.Traded": 211041271.35,
+   "market_cap_basic": 87094658816,
    "sector": "Process Industries",
-   "Perf.W": -6.171832517672656,
+   "Perf.W": -1.4151585249693728,
    "earnings_release_next_date": 1802174400,
    "dividend_ex_date_upcoming": null,
    "symbol": "EGX:ABUK",
@@ -308,166 +308,166 @@
  ],
  "sectors": [
   {
+   "sector": "Process Industries",
+   "change": 1.7546486123543332,
+   "count": 41
+  },
+  {
+   "sector": "Producer Manufacturing",
+   "change": 0.5433774231263083,
+   "count": 10
+  },
+  {
    "sector": "Technology Services",
-   "change": 0.4539763418887586,
-   "count": 5
-  },
-  {
-   "sector": "Finance",
-   "change": 0.249201426780183,
-   "count": 79
-  },
-  {
-   "sector": "Consumer Services",
-   "change": -0.05369299803962147,
-   "count": 14
-  },
-  {
-   "sector": "Non-Energy Minerals",
-   "change": -0.17990102576539765,
-   "count": 15
-  },
-  {
-   "sector": "Consumer Non-Durables",
-   "change": -0.44848191896536277,
-   "count": 12
-  },
-  {
-   "sector": "Retail Trade",
-   "change": -0.7005573377837456,
-   "count": 6
-  },
-  {
-   "sector": "Transportation",
-   "change": -0.8045692360695811,
-   "count": 3
-  },
-  {
-   "sector": "Health Technology",
-   "change": -0.8102834124950405,
-   "count": 11
-  },
-  {
-   "sector": "Health Services",
-   "change": -0.9318076536588819,
+   "change": 0.45926144612077385,
    "count": 5
   },
   {
    "sector": "Distribution Services",
-   "change": -1.1925375292904035,
+   "change": 0.2803075129426829,
    "count": 11
   },
   {
-   "sector": "Consumer Durables",
-   "change": -1.244383803632348,
-   "count": 7
+   "sector": "Utilities",
+   "change": 0.0948485900892937,
+   "count": 3
+  },
+  {
+   "sector": "Consumer Non-Durables",
+   "change": -0.24807064671701623,
+   "count": 12
+  },
+  {
+   "sector": "Health Technology",
+   "change": -0.308138964323669,
+   "count": 11
+  },
+  {
+   "sector": "Finance",
+   "change": -0.5422643778085583,
+   "count": 80
+  },
+  {
+   "sector": "Consumer Services",
+   "change": -0.5642882521928111,
+   "count": 12
+  },
+  {
+   "sector": "Non-Energy Minerals",
+   "change": -1.1021264956297767,
+   "count": 14
   },
   {
    "sector": "Communications",
-   "change": -1.563886093898875,
+   "change": -1.14970747722043,
    "count": 3
   },
   {
-   "sector": "Commercial Services",
-   "change": -1.9585240659023488,
-   "count": 4
+   "sector": "Retail Trade",
+   "change": -1.1542696430604136,
+   "count": 6
   },
   {
-   "sector": "Utilities",
-   "change": -1.9875483617975833,
+   "sector": "Consumer Durables",
+   "change": -1.193475477508545,
+   "count": 7
+  },
+  {
+   "sector": "Transportation",
+   "change": -1.584654184518623,
    "count": 3
-  },
-  {
-   "sector": "Producer Manufacturing",
-   "change": -2.260788287096467,
-   "count": 10
-  },
-  {
-   "sector": "Process Industries",
-   "change": -2.33559836794443,
-   "count": 42
   },
   {
    "sector": "Industrial Services",
-   "change": -2.3913796259410134,
+   "change": -2.0875842915588443,
    "count": 12
+  },
+  {
+   "sector": "Commercial Services",
+   "change": -2.178353691561449,
+   "count": 4
+  },
+  {
+   "sector": "Health Services",
+   "change": -2.3649475415823757,
+   "count": 5
   }
  ],
  "heatmap": [
   {
    "name": "COMI",
-   "cap": 428706933248,
-   "change": 0.07942811755360947
+   "cap": 429047441895,
+   "change": -0.3968253968253968
   },
   {
    "name": "SWDY",
-   "cap": 255267923009,
-   "change": -2.7824337914850767
+   "cap": 248079686508,
+   "change": 0.7672413793103453
   },
   {
    "name": "ETEL",
-   "cap": 226169932984,
-   "change": -1.3359498830100462
+   "cap": 223148408861,
+   "change": -0.93329253365973
   },
   {
    "name": "TMGH",
-   "cap": 176391962871,
-   "change": 2.219626168224306
-  },
-  {
-   "name": "EGAL",
-   "cap": 122929129028,
-   "change": -0.5033388141337539
+   "cap": 180307208252,
+   "change": -0.22857142857143184
   },
   {
    "name": "QNBE",
-   "cap": 121639759884,
-   "change": 0.9743135518157611
+   "cap": 122824910889,
+   "change": 0
+  },
+  {
+   "name": "EGAL",
+   "cap": 122310379028,
+   "change": -1.6896563353681127
   },
   {
    "name": "MFPC",
-   "cap": 116303080356,
-   "change": -4.932182490752158
+   "cap": 110566800082,
+   "change": 1.6861219195849695
   },
   {
    "name": "HDBK",
-   "cap": 106557524255,
-   "change": 2.7323494216194604
+   "cap": 109469045918,
+   "change": -1.650165016501653
   },
   {
    "name": "EAST",
-   "cap": 100500000000,
-   "change": 0.8059701492537408
+   "cap": 101310001373,
+   "change": -0.8587503701510399
   },
   {
    "name": "ALCN",
-   "cap": 94748315110,
-   "change": -0.7547169811320817
+   "cap": 94033234151,
+   "change": -1.3624841571609625
   },
   {
    "name": "ORAS",
-   "cap": 90531737805.6731,
-   "change": -3.0223390275952693
+   "cap": 87882699926.38318,
+   "change": -2.097560975609759
   },
   {
    "name": "ABUK",
-   "cap": 89063191505,
-   "change": -2.210257863417402
+   "cap": 87094658816,
+   "change": 4.969574036511166
   },
   {
    "name": "EFIH",
-   "cap": 82853333956,
-   "change": 0.41841004184101016
+   "cap": 83200001953,
+   "change": -2.04166666666666
   },
   {
    "name": "BQDC",
-   "cap": 80977499127,
-   "change": -0.9416195856873789
+   "cap": 80215003490,
+   "change": -0.9505703422053199
   },
   {
    "name": "ADIB",
-   "cap": 71699998856,
-   "change": -0.4184100418409953
+   "cap": 71399997711,
+   "change": -1.0924369747899225
   },
   {
    "name": "EMFD",
@@ -476,118 +476,118 @@
   },
   {
    "name": "FWRY",
-   "cap": 60840506313,
-   "change": 0.22396416573347788
+   "cap": 60976763862,
+   "change": 4.022346368715097
   },
   {
    "name": "CANA",
-   "cap": 49500000000,
-   "change": 2.4242424242424154
+   "cap": 50669998169,
+   "change": -1.6272189349112343
   },
   {
    "name": "SCTS",
-   "cap": 48616049370,
-   "change": -2.124039414393361
-  },
-  {
-   "name": "EFID",
-   "cap": 45849432079,
-   "change": -4.06578346276839
+   "cap": 47583421136,
+   "change": -2.28093300475673
   },
   {
    "name": "GPPL",
-   "cap": 44503461766.00979,
+   "cap": 44454530074.28294,
    "change": 0
+  },
+  {
+   "name": "EFID",
+   "cap": 43985294678,
+   "change": 0.952380952380949
   },
   {
    "name": "ORHD",
-   "cap": 40662456307,
-   "change": -0.7181328545780976
+   "cap": 40370446136,
+   "change": -0.5424954792043445
   },
   {
    "name": "HRHO",
-   "cap": 38122956577,
-   "change": 0.564971751412424
+   "cap": 38338342709,
+   "change": -0.37453183520598454
   },
   {
    "name": "OCDI",
-   "cap": 33495846595.000004,
-   "change": -0.6543494996150951
+   "cap": 33276666588,
+   "change": -2.2471910112359486
   },
   {
    "name": "FAIT",
-   "cap": 33265290298,
-   "change": -1.6935150764147051
+   "cap": 33034503857.000004,
+   "change": 1.0294117647058865
   },
   {
    "name": "FAITA",
-   "cap": 33265290145.312313,
-   "change": 0.0990099009900881
-  },
-  {
-   "name": "PHDC",
-   "cap": 32488625542,
-   "change": -1.9366197183098492
+   "cap": 33034503777.386856,
+   "change": -0.09891196834815924
   },
   {
    "name": "JUFO",
-   "cap": 32110741389,
-   "change": 1.191021530004588
-  },
-  {
-   "name": "BIOC",
-   "cap": 30816741989,
-   "change": -0.5338753387533949
-  },
-  {
-   "name": "CIEB",
-   "cap": 29725000858,
-   "change": 0.08368200836821392
-  },
-  {
-   "name": "VLMRA",
-   "cap": 29401779801.871216,
-   "change": -1.3888888888888804
-  },
-  {
-   "name": "VLMR",
-   "cap": 29401779666.91704,
+   "cap": 32493187571,
    "change": 0
   },
   {
-   "name": "RAYA",
-   "cap": 27956873827,
-   "change": 1.0719754977029003
+   "name": "PHDC",
+   "cap": 31859446358,
+   "change": -0.35906642728905674
   },
   {
-   "name": "HELI",
-   "cap": 26434686679,
-   "change": -1.8181818181818064
+   "name": "BIOC",
+   "cap": 30652218902,
+   "change": 0.04631773969430726
+  },
+  {
+   "name": "CIEB",
+   "cap": 29900000095,
+   "change": -1.6722408026755942
+  },
+  {
+   "name": "VLMRA",
+   "cap": 29369452391.423855,
+   "change": 1.3682092555331986
+  },
+  {
+   "name": "VLMR",
+   "cap": 29369452320.64348,
+   "change": -0.15552099533437028
+  },
+  {
+   "name": "RAYA",
+   "cap": 28256565412,
+   "change": 0.15151515151516176
   },
   {
    "name": "FERC",
-   "cap": 26107998657,
-   "change": 1.428571428571439
+   "cap": 26411999512,
+   "change": -0.9995456610631479
   },
   {
-   "name": "ARCC",
-   "cap": 25446000230,
-   "change": -1.163818503241002
+   "name": "HELI",
+   "cap": 25954056463,
+   "change": -2.1604938271605025
   },
   {
    "name": "SCEM",
-   "cap": 25097984814,
-   "change": 0.80016626831549
+   "cap": 25298809540,
+   "change": 1.958762886597944
   },
   {
-   "name": "EXPA",
-   "cap": 25019999313,
-   "change": -0.35971223021583243
+   "name": "ARCC",
+   "cap": 25149854616,
+   "change": 0.10433745714710564
   },
   {
    "name": "IRON",
-   "cap": 24675793345,
-   "change": 1.1876484560569958
+   "cap": 24968854276,
+   "change": -2.9342723004694835
+  },
+  {
+   "name": "EXPA",
+   "cap": 24930000687,
+   "change": -1.3718411552346534
   },
   {
    "name": "IRAX",
@@ -597,310 +597,305 @@
  ],
  "ticker": [
   {
-   "name": "MLIC",
-   "close": 13.06,
-   "change": 2.0312499999999982
-  },
-  {
    "name": "EAST",
-   "close": 33.77,
-   "change": 0.8059701492537408
+   "close": 33.48,
+   "change": -0.8587503701510399
   },
   {
-   "name": "CRST",
-   "close": 1.04,
-   "change": 5.0505050505050555
+   "name": "FWRY",
+   "close": 18.62,
+   "change": 4.022346368715097
   },
   {
-   "name": "MFPC",
-   "close": 38.55,
-   "change": -4.932182490752158
-  },
-  {
-   "name": "ABUK",
-   "close": 69.02,
-   "change": -2.210257863417402
-  },
-  {
-   "name": "TMGH",
-   "close": 87.5,
-   "change": 2.219626168224306
-  },
-  {
-   "name": "ARAB",
-   "close": 0.27,
-   "change": -1.8181818181818195
-  },
-  {
-   "name": "ORAS",
-   "close": 738,
-   "change": -3.0223390275952693
-  },
-  {
-   "name": "GTWL",
-   "close": 120,
-   "change": 6.799572801708793
-  },
-  {
-   "name": "COPR",
-   "close": 0.474,
-   "change": -6.876227897838906
-  },
-  {
-   "name": "AMER",
-   "close": 4.13,
-   "change": 1.4742014742014646
-  },
-  {
-   "name": "COMI",
-   "close": 126,
-   "change": 0.07942811755360947
+   "name": "MPCO",
+   "close": 2.08,
+   "change": 4.0000000000000036
   },
   {
    "name": "CCAP",
-   "close": 5.66,
-   "change": -2.5817555938037775
+   "close": 5.7,
+   "change": 0.7067137809187285
+  },
+  {
+   "name": "ABUK",
+   "close": 72.45,
+   "change": 4.969574036511166
+  },
+  {
+   "name": "CRST",
+   "close": 1.02,
+   "change": -1.9230769230769247
+  },
+  {
+   "name": "ASPI",
+   "close": 0.334,
+   "change": 1.2121212121212133
+  },
+  {
+   "name": "ARAB",
+   "close": 0.264,
+   "change": -2.222222222222224
+  },
+  {
+   "name": "TMGH",
+   "close": 87.3,
+   "change": -0.22857142857143184
+  },
+  {
+   "name": "ORAS",
+   "close": 722.52,
+   "change": -2.097560975609759
+  },
+  {
+   "name": "MFPC",
+   "close": 39.2,
+   "change": 1.6861219195849695
+  },
+  {
+   "name": "AMES",
+   "close": 35.37,
+   "change": -2.829670329670333
+  },
+  {
+   "name": "SUGR",
+   "close": 54.35,
+   "change": 6.988188976377961
+  },
+  {
+   "name": "MLIC",
+   "close": 12.89,
+   "change": -1.3016845329249611
   },
   {
    "name": "ACAMD",
-   "close": 1.85,
-   "change": -6.091370558375629
-  },
-  {
-   "name": "ETEL",
-   "close": 130.72,
-   "change": -1.3359498830100462
+   "close": 1.84,
+   "change": -0.540540540540541
   }
  ],
  "fx": {
   "USDEGP": {
    "name": "USDEGP",
    "close": 53.87,
-   "change": 0.1301115241635693,
-   "change_abs": 0.07000000000000028,
-   "perf_1m": -2.585895117540687,
-   "perf_w": -1.3369963369963442
+   "change": 0.18597731076807572,
+   "change_abs": 0.09999999999999432,
+   "perf_1m": -1.4633254069873867,
+   "perf_w": -1.643235347818159
   },
   "EUREGP": {
    "name": "EUREGP",
-   "close": 58.2845,
-   "change": -0.10112523245948135,
-   "change_abs": -0.0589999999999975,
-   "perf_1m": -5.8668768401620826,
-   "perf_w": -2.829043670204429
+   "close": 58.385,
+   "change": 0.3363161268480547,
+   "change_abs": 0.1956999999999951,
+   "perf_1m": -4.9794448983311845,
+   "perf_w": -2.901238160969245
   }
  },
  "cbe": {
   "USD": {
-   "buy": 53.8681,
-   "sell": 54.0063
+   "buy": 53.869,
+   "sell": 54.0049
   },
   "EUR": {
-   "buy": 58.3391,
-   "sell": 58.4942
+   "buy": 58.3186,
+   "sell": 58.4819
   }
  },
  "metals": {
   "gold": {
    "name": "GOLD",
-   "close": 3761.7,
-   "change": 2.764649638027587,
-   "change_abs": 101.19999999999982,
-   "perf_w": 5.480546792849627
+   "close": 3795.04,
+   "change": 1.6445077725758266,
+   "change_abs": 61.40000000000009,
+   "perf_w": 6.415422362425516
   },
   "silver": {
    "name": "SILVER",
-   "close": 46.308,
-   "change": 3.978803664451227,
-   "change_abs": 1.7719999999999985,
-   "perf_w": 11.478093403948003
+   "close": 46.32,
+   "change": 0.9150326797385657,
+   "change_abs": 0.4200000000000017,
+   "perf_w": 11.506981222917673
   }
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-03T16:29:11+02:00",
-  "k21": 5820.0,
-  "k24": 6650.0,
+  "updated": "2026-12-06T15:04:07+02:00",
+  "k21": 5930.0,
+  "k24": 6775.0,
   "check_source": "isagha.com",
-  "check_k21": 5790.0,
-  "check_diff_pct": 0.5154639175257731,
-  "silver999": 82.0,
+  "check_k21": 5870.0,
+  "check_diff_pct": 1.0118043844856661,
+  "silver999": 83.0,
   "silver_source": "isagha.com"
  },
  "news_en": [
   {
-   "title": "Egypt lists Misr Life Insurance shares on EGX, expanding state privatization program - Markets & Companies - Business",
-   "source": "Ahram Online",
-   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPM0pTVDZuNnI2cWRCdXE1Z3BNVVkxMEh3dUhWaFVoT0RQMDhobUp6V1Awd1B3RFJtNHdBSU9NT2liM1BJSndiSEJmMnVKOWlqVnlRa292UF9GVk5YMUQ5RXpBSzZ2cFBfa3ZPMFZFTlpqQUJmd3lFUEstNlh6UDRlbUFLRUxxM2Nfc3dyRElwa1FEWDhudWJXWnZyRDltT1FjQ2dTVDA2WWhTNVZGTDJSY0JMMnUydw?oc=5",
-   "pub": "Thu, 03 Dec 2026 12:49:06 GMT"
-  },
-  {
-   "title": "Misr Life Insurance Rises 3% On EGX Debut",
+   "title": "Telecom Egypt Expands Subsea Network With New 200-Kilometer Cable",
    "source": "Forbes Middle East",
-   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOWDZEV2lydlNoS19CNDFUeFpKNUp0ekRmc1doaENHV0RYVUktMFlGVlVzbk04Wm1LWnRaWC1EZGpnbE93UVBYVm9QSHBZSVcxZ0RnTjRkajBHQ09PZENEQmFqaEJHdUZjbFlfZjlTOUpoa1JhMkY5WnZuZ2h1eXBpR3QtVG5SVm5PZE1TUXJPYlhFRjFBUDdjUEZvQ0hXTnNEdXF0bG1FOTFVYjY2Wllv?oc=5",
-   "pub": "Thu, 03 Dec 2026 11:09:34 GMT"
+   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNeWE0eGEzcnN4SUxwV0NjTHh2dUs3VXJyWGM3Qy1GOFVXbEdDQUEwZm1KdXlQUGRsTHUtVVEtRTVTNlQ5cXpnMjVYM3NxcTZ3NTJSTHVib29mcVRfakRPeGhQckphSVRtV2F5SlFiaUhGS2F6SmxRTVJ3UEJOVkh4OGUxZ3NkejJNcER2Y05FN1dOX182cVBPWHBRbkdkaUdtMEFJeEhOSlEzUVA5R2xlcjR4Yk5CQVpmMGNMUWY0RGQ1Yjg1?oc=5",
+   "pub": "Sun, 06 Dec 2026 11:41:02 GMT"
   },
   {
-   "title": "Egyptian Iron and Steel Company (IRON.CA) Latest Stock News & Headlines - Yahoo Finance",
-   "source": "Yahoo! Finance Canada",
-   "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE96alRVVmU5VXFCNHlCRUFqOXhNakJadWVpYjk4UmswV3p1WG5WemFoQlc1SWlOWldRM1FxSzBJMTZ5NjJCbHdXejQ4LWdPYkxLblpZREg2RXBNTHNO?oc=5",
-   "pub": "Wed, 02 Dec 2026 19:58:10 GMT"
+   "title": "China’s Crackdown on Cross-Border Gambling: What Egypt and the Global South Can Learn",
+   "source": "Modern Diplomacy",
+   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxOVTNyUVlDQlNDSnVhR2ZmeEJUNGdVaTlBcWd3eUhQM0E5ZVY3TUdYVDRiOGFVVHlHQS1rcGlLQ0lxRnNIYkI3cnFiMjVlRi1CeHB4SjRXdXRXLXRuWTVPd1dHQ2FhSkp2LW1mR3kyM2JXWVZjUENGUVg1SXZPMVBzU1pCZV9LTDBJTXB2SXBRczRkV0lUX1U4SGV3WDdJWnoyeHFOazdCM2lwaTZzWFBZZHpJaEZvLW5sQ1NFeWJXUQ?oc=5",
+   "pub": "Sat, 05 Dec 2026 17:30:27 GMT"
   },
   {
-   "title": "EGX ends Wednesday’s session lower",
-   "source": "www.businesstodayegypt.com",
-   "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQVGNvWDZMbk9LUUtmcXhVR3htczhaYkVtUjgtcktsd0hueE54WG1KMHd5X3RNXzZrQ2QxTjg5dG5iQVhKSnZoU2pjWHhyZk9CdWZZS1FYMzJKRjNlSG9kNHpRS2RKMEZGcWxScGVXdTMwTlQ5SUVtOUdzRzl3YWF4VVMxMFRvR2JncEJQUW5XWGRRaVJBQmNn?oc=5",
-   "pub": "Wed, 02 Dec 2026 16:58:24 GMT"
+   "title": "Dangote Group wins Sisi support for $10bn-plus Egypt plans",
+   "source": "DNE Africa",
+   "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBJTFUwYkhOV3FJZGl0TXZpM3o0ZENSTXBLNWJ2dTlSVGZ3UjVPOG92WjF0NlJUczVpLW84NnVYZUFKSTU5ZE8yb2ZsNEJoVFJVRjQ0b3BUTjhiU09tcEtqUVgtNk1wZ1ROZ1RUWDhnVWJVbEk?oc=5",
+   "pub": "Sun, 06 Dec 2026 11:25:00 GMT"
   },
   {
-   "title": "Indonesia, Egypt exchange experience on digital food aid reform",
-   "source": "ANTARA News",
-   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQNjVMU0NFX2RJQUt5QmdXU1Mxd01lYVhubE9IcjR2aFhETDJ2T0Y5bmZEYm0tb2Fhcy1rZ1RGbWxMTGFHY0wwSGZzVlRrSWV5TkR6dEVtNmVJQ1F4cXAzb2kyOFJEZ0FHU0VNc3AyQVg2RklSckNhZi02dzhuVkJtNjUwY3BaQXZfWDhqU1pZd3hHSmlzSThlVTgyeVZEUXFnb2d2NFVfONIBpwFBVV95cUxQNjVMU0NFX2RJQUt5QmdXU1Mxd01lYVhubE9IcjR2aFhETDJ2T0Y5bmZEYm0tb2Fhcy1rZ1RGbWxMTGFHY0wwSGZzVlRrSWV5TkR6dEVtNmVJQ1F4cXAzb2kyOFJEZ0FHU0VNc3AyQVg2RklSckNhZi02dzhuVkJtNjUwY3BaQXZfWDhqU1pZd3hHSmlzSThlVTgyeVZEUXFnb2d2NFVfOA?oc=5",
-   "pub": "Thu, 03 Dec 2026 05:18:55 GMT"
+   "title": "Exchange Rates: US Dollar, Euro And British Pound Today On 3 December 2026",
+   "source": "NileFM",
+   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNekxOdE80TGVDQVY1LTlzeHAzRFpIOEN3S3hraVhIVVlwbFlmMnUyNU12V2xvTEd6M1RWU1ktV2FjYmpEblpWbkRMaFczOWtoc2FZWVZwRVdmcWh3WHkwRk5DSUJqcVNodTVvN2Z2S3ZncjlIVUt5REswZi16R2JPd2xUZmVDa3pQSk9BQkZrbmp1UDJkQmYzSVlLVU83T1R5WkNVSmdHaVpZcjNnbEJB?oc=5",
+   "pub": "Sun, 06 Dec 2026 09:55:02 GMT"
   },
   {
-   "title": "Short selling moves closer in Egypt as regulator clears three brokers",
+   "title": "Egypt, Pakistan pledge stronger trade, investment ties",
+   "source": "Egyptian Gazette",
+   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOU05sbVBTcUg1Y1pTRTMzTXE3MTM3bXdZSlZMMXl5TTVOdWlTeERyWXFMOTlSSHRqQWlicWxjc0FlYWY3NHJ2RXVOMmdPamM4dDRKdDR3TWItcGs2ZjRRVmc4T0hROTZHcVFhY3NTdUVVN0dYUHREdm5WUTlHQ2N0ZFByck83QzVtaXd2UFIyRXpkZw?oc=5",
+   "pub": "Sat, 05 Dec 2026 14:01:47 GMT"
+  },
+  {
+   "title": "Pakistan, Türkiye, Saudi Arabia and Egypt discuss Gaza and Gulf tensions",
+   "source": "Trend News Agency",
+   "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE83X3JCVWhmNDJraVFHYmtXTlUxZVBnQWVaN1J4YVE1R1UxTDNWNG9KVjFUbDZ0MlFheVNVaTZTa1V0dnVaWVhvZ1h5SjFWcDlw?oc=5",
+   "pub": "Sat, 05 Dec 2026 18:56:08 GMT"
+  },
+  {
+   "title": "Egypt, Libya seek to deepen cooperation in financial, tax and customs systems: Kouchouk",
    "source": "Dailynewsegypt",
-   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOcFNnMndqV2VWR0tiUG1UUkpBUFhUcnZmQUVOUTF3SW5zUUFrODZrajhwWU13S1BiR0RFdjBSNWZBRDYxdUZvdUhFenM1V09VbUdKV05hSUtfR0lHN0tQWVA1UkxVcjA1SDJWQTVDUk1WaUUxNmNfcWVNa0w1MEhSSnkyLUZ4Qlp6cFNKQnp1WVZNWTFxX2RmZVBuX2tKb2FBbjNMTmhaUnNxV2FG?oc=5",
-   "pub": "Wed, 02 Dec 2026 18:06:59 GMT"
+   "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQdmRWbFZVRjhvTlkxTC1OV3R1S1o1MmlSREtwS3N5Tk1zU1N1UjUzXzlTMWFxbEp6U3ZfcjZTMXhGcFE5MjdzQ3ZCWGFUQy0zZzNLVWJjMERLQ1dHLWNnRS0tbktfT1QyemlSWjNzQUx3anl5Q3VwVFpTWms0b0dYSkF5b2ZsZ0Q3eUdBMDgwT0wyLVF0SXQ3b3ZyWE8wMkVrZ3RGQ2l0WUJUMXJSakpqTFNiOU1UOXhDODEtZlZaZjU?oc=5",
+   "pub": "Sat, 05 Dec 2026 18:07:37 GMT"
   },
   {
-   "title": "Cairo, Rabat mull expanding co-operation in housing, new cities",
-   "source": "Egyptian Gazette",
-   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxQODBqVnFUT0h2NDhzaFhRR1dIOHpCVVRicDZfU1RTeFdTUWl6dHVuNVdndmNVSWNkYzRhczNGQjF2MUJTdTh3a1J5Wkp4SXFKS3JwQWtQUmtRZXpaNWJBQ1pwb1N4ZVBvRkt1LUJNSGItRUtIaDhjUFZOc3p4d3prMEc0b2lnT2RzeEY5TXJfVmh4MEhqRzBaa3RkX0lMUQ?oc=5",
-   "pub": "Wed, 02 Dec 2026 19:10:48 GMT"
+   "title": "Egypt’s external debt rises to $164.8bn in March 2026: CBE",
+   "source": "Dailynewsegypt",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQSmNxYUQ0VWk4ZVZ3dUZUQlBWZjM1STZWZDFHSzJXTDNnQXQ0OUk1SllwS1liMUktUzFLeElIMlVEV1BHNFRsMFd6N0lsQlE0Yl9aeFJnR0xXNnZyeGtiUW80UmlDNEZiRVg3Sl9MY1lfdjYybm1uT0dXYTV5WHo3aUx5OEp1ODgwam42SHQ0akU5WU5xWWZWYXZR?oc=5",
+   "pub": "Sat, 05 Dec 2026 16:51:19 GMT"
   },
   {
-   "title": "Egypt Studies Merger of Fertilizer Giants MOPCO, Abu Qir",
-   "source": "Egypt Oil & Gas",
-   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNNC04a055RkwtdDdnUjB6b1ZSc2hUYWYzVzBEbE9FNjhtNVNfYkR1NHdqZ2VRR2RScXJBYmdEbjFYY0NnVTdHTFoxMkVNRHAwQVJUZ0d0NEJ5N295ZURXOGt1dEFJWVhNOEpYVnVkZy1iTDd4aTZSX0kzVExyN3B2ZXZueEpoRDhqN1YwOENEaUU4QQ?oc=5",
-   "pub": "Wed, 02 Dec 2026 15:19:33 GMT"
+   "title": "Gold prices in Egypt rise by EGP 70 per gram in one week",
+   "source": "Dailynewsegypt",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOVlpmU2l4UjJXa1VIMnY0cW5TUEdVcl9fbmFSZENZRkZGVlFnX0hOWFhGdHQ3SlcyY2VXUUtOZXNldE5HWWFtaHh5clVCaHBVOGRacWFpX2dDSFVtR2dXRFF0ZEtBY0dVSnAtTVY0LUF5RTR5VE9BTk5iS0tQbU1CVjI0UmlldUxDRmh3SXdSNVg5RUxndXR6QlJYSQ?oc=5",
+   "pub": "Sat, 05 Dec 2026 17:11:58 GMT"
   },
   {
-   "title": "Misr Life Insurance debuts on EGX as TMG targets triple the revenues by 2031",
-   "source": "EnterpriseAM",
-   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNZTFqS3dldWl3a3M5bEgycG5HdnZhd0VGdzZON3VPc2hSa2xsUFV0Wi1iLVozaGVyaWxlWDVlZlJ1YVFDbExWc1g1S1oxT3QyR2tDZjBhV2dBUGFoNGU0U3VFeHI5Ylc3cFJBMzhvWk1pZTYzd2h4UnpNQTFzYmpGTVZhMmZQeHhnMnVCd1ZYY0xZRHJTaDFOc2xCZ0d1aV9rRWUzZnhYeDBtaDFCN08teW9CMVlPa2hUbzlZ?oc=5",
-   "pub": "Wed, 02 Dec 2026 22:00:00 GMT"
+   "title": "Egypt, Libya Explore Cooperation on Public Debt Management, Tax and Customs Reforms",
+   "source": "Sada Elbalad English",
+   "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPQ1pLVWZWSjJoaXlCUVBhUWVBbWN6NW5KY0tLZ1NWTWp4bkdFY2xNNFdfTVBDdnpNQmFidnlhYXBTcFVCd2ZFR2RHVG9CWlVYeEUwOElZWkJ0eDlicVlDZkZfUDYtQ1VrY2s2QVRUTlpJblQyVXd1blE5ZHNETFEyZ05rbjFua256Qk9qUnRfN08zNzgzTEdyaExOcmdNZEk?oc=5",
+   "pub": "Sun, 06 Dec 2026 00:10:54 GMT"
   },
   {
-   "title": "Egypt, Italy probe expanding healthcare co-operation, medical expertise",
-   "source": "Egyptian Gazette",
-   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNa2ZVVlRFUkdZTEpuVnoxd0NTczVwdVB6R2R5Yy00cVh2UkFwMVQza1lhSGsteWFJa3RDbkg0V3BqYUM1NDVqNThzakFReXg5TnhVcEtGcHZ2em9LYUxpSThnRmF0VWUtUnZ5QThoYzdKOWtEWVRoLUZNQUIxblM2OWlNRGg0WVZFaEhMVHY2enFWczcwY3drWGxDRWV0eW1KT1dGZFlNSjI?oc=5",
-   "pub": "Wed, 02 Dec 2026 17:44:31 GMT"
+   "title": "Pakistan, S Arabia, Turkiye, Egypt urge dialogue to ease regional tensions",
+   "source": "The News Pakistan",
+   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNUG01RzVZVGlEbG1ma011X2JWcVhHZFFGOFRJLTRYUG1fZzhvb1Nzc2hqNnVOQWRPclZWZnU2MFBaSGtoQ1lhS2ExUDN4LWNHdTFka2VPc0hLVTFlU2NQa2d0TVVTVlVickJVcGg2S05UZjh3bU45RGpQSjktcjJ2c3k1eTE3VzVTWnZndUozbWszZTdkR1UtbWt5S3FmMDFzMXVzZnp3X0NmWDM1?oc=5",
+   "pub": "Sat, 05 Dec 2026 19:00:00 GMT"
   },
   {
-   "title": "Factbox| Egypt's key economic and fiscal indicators in 1Q FY26/27 - Economy - Business",
-   "source": "Ahram Online",
-   "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBuWTRFWkhwaWVSVEdMU2RQRldyVXltM0U2QWhTcmFNSlZYWFc5M2FYX0Z0V3dnX1JJVV90cEJQVEV1MlFXa0dWbGh2OVBlUGhUbVl3bDU4LUo?oc=5",
-   "pub": "Thu, 03 Dec 2026 10:13:35 GMT"
-  },
-  {
-   "title": "Egyptian billionaire Naguib Sawiris's Orascom Pyramids teams up with Vodafone Egypt",
-   "source": "Billionaires.Africa",
-   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPRC1LNG5aVFI2bWJadFNqZmV6VUcyekpGTy12dkFiUHZibGh0RUNDem5PS2pVVkF4cDhYa29MQ3FTLTRyeWRmemxHYmpwaVhIbTc4S21PV3p0akpySF9DdzZvbXliMlRVMFp4M2JYb1gwZjN4WjJqUDZJVEoxTmFENTYzTHB2ZkNJSEppTnZ2aWVuajdUd19neTA2QXc3d1p6N2J5bUltLUdtMXdFLWRXWWx0bnMzUGJ3VGNkVmxob0ZoNERM?oc=5",
-   "pub": "Thu, 03 Dec 2026 10:36:08 GMT"
+   "title": "Pakistan, Saudi Arabia, Turkiye and Egypt urges dialogue to ease regional tensions",
+   "source": "Islamabad Post",
+   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNWDNUd3hHNEpSTVppdVBqQTQ5QWN3alA3WVlCcjI2Z0FkeDZCa3JOSUFaSi13cS02QTRZTGg0aWN4a3hXaEtqM0lpWnNZNXFIdk9zZU9kN0Z1OXVMeEdXQ0FrZWtyTU9Kel9DYVZHTWw1U3B2MVBlNDBWVTF1RjFCQXJGVWNPVzQyRTNtUXpYY3d5X3NDZUR0cVZQdTJyR0dxeEVuNm9CYnFFZXpSa20w?oc=5",
+   "pub": "Sat, 05 Dec 2026 17:04:04 GMT"
   }
  ],
  "news_ar": [
   {
-   "title": "تراجع جماعي بمؤشرات البورصة المصرية عند الإغلاق",
-   "source": "الهيئة الوطنية للإعلام",
-   "link": "https://news.google.com/rss/articles/CBMirwNBVV95cUxQVjFoQWdqM3g1Y1RGeVNDNzh3alJ5dm9UQi1FSlFaV3hzN0RwVTBzVE13SUhPTHNZT2s3WmZ3SUpVdjQwQWZvU0ZnWVJrajlJX0xUZjVsbmdtdEFvb3hMXzZIRVc4UW1MTFNPRzZxMnNmajVleVpkQmpSRUdxbGl6Y1AxeXp5YXJzYnRJcHJ4cHgwcERweEJfc0JrY2p4dFgxYy1TSVI2aHV3X1JPMjdTQ0taTWVna1hSMkkxNDU1Zy04UzdYcThJTDlPNFFDeVpIZ2duWV9TOFhYZklUa0dsaFlOMHJKb3laQlBnXzh1UmZzV0dvT3RDcV92Q2c3MWFvdm5meHpINHlmYlVHX3paWGY4eXBraGY1Z01tbUNjSzF1TzVCVW1pTW1YbWMzVHpock9OM0U2QnVlamRWWmR2WVgwbUs4WDA0Z195czFVTDEwRm0yejZITTFuS0VQbnhFUThLTUpVM3lzcElwRzVScl9tMmFvVl8zR19kRl9LMElIU3NseXVDdmFSaU1QRFBQdlZ5WW83c0t0WXZVdlRHdi1nTWVwS3R1QlQ4X2JfZw?oc=5",
-   "pub": "Thu, 03 Dec 2026 13:08:00 GMT"
-  },
-  {
-   "title": "البورصة تتراجع دون مستوى 51 ألف نقطة بانخفاض 0.39%",
-   "source": "جريدة حابي",
-   "link": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxPWG5ZcWRDMV9ldFYzSEVfTXpLc2pfYjBncmU1eHhRTTd0QXJXQkFYVTZHTGI4bHNfdkpNMXhOWnNvUlZRc1p3eUwzS0dKdjNBX1ludS1oeFBoaDFlamZZR3p4T3ByRDhwRTk0V1N3Nlg0VElzMHdKak83WmlCWUpBNndxMGlXZllRMDNDTnh1cy00YWpOSWJLUlhxNEZHTm51UGpfVS1FWG9ZYlBRVmFVYVN6VWlSWU4tazd5cEhiOHEtTDJpSjAtQUFnRHdkOUl3dkQyMUZJei14MjEybURDd0dNZS14OVdMTXg0cGhXLUhYdnRZUWZQem51dlUzVWpoRFZaa2lKZHZfRjJYZWFQS2FUZEY5RzdRWWZxRGtXN2lSdGZEZ3FEOU53UHR5NG53STRpOFVOcFlHdFYydE02UTJPR2dpMVNVM3k2SUxZVnQ?oc=5",
-   "pub": "Thu, 03 Dec 2026 13:20:56 GMT"
-  },
-  {
-   "title": "البورصة المصرية تخسر 24.9 مليار جنيه بختام تعاملات الخميس 3 ديسمبر 2026",
-   "source": "المصدر",
-   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE1mWVN4TXozTmxuTFV5RG03eGY4bGlMMlJnLWJEb2Y1MnhHU3JxMGkxaTJMa3BCamNoMU9BSmlac0dNQk8xMEE?oc=5",
-   "pub": "Thu, 03 Dec 2026 12:45:00 GMT"
-  },
-  {
-   "title": "البورصة المصرية تحتفل ببدء التداول على أسهم مصر لتأمينات الحياة",
-   "source": "جريدة المال",
-   "link": "https://news.google.com/rss/articles/CBMi9gJBVV95cUxQUUhMWDYwZ3J6Um5yTXFlRUozZGQzWUJEYWNwYmJzWkxabE9oMXZhUFA2R1JXTGdlNm9JbFp4SXFGZ3NyNTdzNW1VOGJGWnRvb09WcUVkTVJpZ2IxeUFGNlpSZGpNeVF1RGJOcElyWGZRelUtZEM2c01DajQ4TWdQd1BrUDRjTmxOTmFjb2pQdjBSdjVZV3YzLWNtTGpPVHNlc1UtQmk0bk5pa3huanF6aE5EVWU3RkQ2dlBuMmYwdzdPMlRIUnRpTUFfb1BzczYyeEV5czlUbHZNclk5QkwxX0JJVnkxQml6VlhlZ1NRakt5WURuNkI0a3ZUd3NEcFdFcVFqTnJxbEpiQmpmRndEV1EzcTZqUjJDSFRxc3dVeU1ObWRsdHdkZWtsejBrN0dMQkFHUVhFdmVpYVM1dHRqelFIUTItQTdkMTNNeDMwM240Y0gxaDRwd0tRMnFCRFZ5UEdiLTR4bS1oWEU5d0ZQdjIxeHB6dw?oc=5",
-   "pub": "Thu, 03 Dec 2026 13:15:10 GMT"
-  },
-  {
-   "title": "\"إي إف جي هيرميس\" تتوقع تنفيذ 6 طروحات في بورصة مصر خلال 2027",
-   "source": "الشرق بلومبرغ",
-   "link": "https://news.google.com/rss/articles/CBMizwNBVV95cUxPY29HeV90MEhWV3R0MVFhQjk3bGVWcGFOUGMyX3Jaa1ZvNHdERjd4d3JTd1Nxa3BKQmxvZkoxakJUZi0tSkZjZDMwcU9teW01RzF0YTFUMWo0SjJwa2hJcWpmVk5vbFk3RGluTm5rMHZaa0Y0bGpUT1hIN0NUbmUyOUc4UlFib2RFVUVTamFya051OVNmX0d4MVFKTTJmSThwcU85ank3ZEgycDdsV1dxWlJOUl9MdjZHYkc2SS1xbWRGb3c1cmI3ZzE0cXdJX01xRjNueFFvRUhCQ3hxaGE0LUFmV2prZElxZDFZMVpaVm1YREFtdU1EUmd2V3J6U0oyNFFKQXBpallEODZ1SFB5eDl5MDJHTXpLOW5wOWl6Nnl6UmoydVpjSVg3UnlwMTdDSFpUb1pYMkhkeWFyNXdrY2plOUxlX0hxNFpTb1JwenA3VERacDN4WndzM1hsNUU0bk5lSWtMSlRWN2VyUXR2QWJkc0hKR0lpOGhzUmhGVVdIN3VCUFB5blpIc19lS3BTR1JKN0FNVXFQSzlyaWNJZUoxQmJ5YVI2YUpKQ3pZT1RHemRsWE1JNGU5SWtmYU9nMUNoT2tyTVZMZkNqSGEw?oc=5",
-   "pub": "Thu, 03 Dec 2026 12:04:20 GMT"
-  },
-  {
-   "title": "كيف تحرك سهم مصر لتأمينات الحياة في أولى جلسات تداوله بالبورصة المصرية؟",
-   "source": "Masrawy",
-   "link": "https://news.google.com/rss/articles/CBMi3wRBVV95cUxPOTFzZzlZd1ZBOEVVSERmTGoxYkRySWk1NVEwcXlQeEJQaTZjZUt1bmNCeXE3ME4wdTg2RGFTWkdGTHFvUU52aC1fTXA4bXR3YWJZM01NQkZrTVBrdk5UNFRlbDMzQ1pWd2p3bzlIX2FtSDczMjd4WGNHN0pWSXhld1FPa2ltR1pCc3JZYWgybWl6ZEFGTXVuRWdxQTJURE56d2ZKams2T0NySzRZVWpZdU1lTFBEUWpxQWJoTFdsWXlGQ1hIeHNXUGJZVzNSLTNIakFOc3ZueXNzLVg5MTlSMXBuZ0V3Ui0yT21lUmdFb3U5amhvV0ZjdG14Nk93SFp3UWxkSU5pYnJMNXRwMkpGekdSZGNqZE1HTU5pR3dZczRiRFBOREFSTXZJekpqOGRWS2J6aHNJOTU3WG5lYndBeFBTU1pMbWFfN1V2NHF6OUNUSzBBVWdqdEpMMnFhekNuTGphMDFvMDRuWVJhdGdxelQ1UDhTbDZ5LTBNemoxX3VObzN2VUUxMzEtUU5SNXBuUjJXcVlaWi1MY2tvdzlYUjZ4a1ZNX05va3BnLWdURVBsTjR1MV9qVXBMRWE1aXVSenA2a09ZenYxUkdNeGQtdUJ1LTJPQ1B6MWxLdVVqVWctM3hRWlB1eHFicVVvb0dtQjhXNUtmSGZlemNOdF84MFJDU3ZhOHBTbl93MFBUQTdmRmthSE1ReURFS1BBbklLc01HMEp2SXVnYkxYVnE2WHlJNWdTZEF1dmhlQWxpZ0hvYlgxMVYtNlJSdHRidjdvc0Qtek55UGhoN3JWOFJN0gHkBEFVX3lxTE9CREFvZGlhcVBQUzg5dmlma2MwS0pzSmJBVUY1Qk9scFJpRlA1QVE0UjBWYjZidjNXODdPOFgxazhZeldNcGx3d3ROQWJGRzJMSDE3VDkxX0V5WXU1aU04NXZaRUZ6dkZKVGhIYW55TU10bV9mTkxEbnBjOTBPQUVFalRuUWlMREVKSkpOSHRxZEk4WFFrRkJxSjcyY3pXUVhPY2JrQzJOUlZ4VkVfWUNkRGF3MWdocHAwV0pWTXp3Q0xsMzk0Z0ZFU0RIc3B4c2RVckxLS0tHY2Y2V1RlbzJnMThiTDFQcTRNdnhXbnRpXzV6bEtOVXMtZFVQU2JocTVybmtBekxPTDJLbjdLTGlkSUVZSVJVRFdYNmFXV2JkQWF5dXBKMklPTXpyS01uMmVuMWVsTnFEaHd6c2hXWEhvdlJMdF9ZdzJtVTREZjdzMVhRc0Z0aC02bl9WTWZjNlJUcDQyMFFJYnB4dGYtNXdXWmlsRXlPLUUwSFZ4MzZfbm5kaVlucmNiejdTMW1iYzh1OENIZEtrMFBhQmpoZXFHeDFqX2ZjUlJkZ243a3o2a25BTUlNR09XOTdBcVZ1eFMwMFFiWlQ2VzRHQUplREFkQ2pSWnVJSm9CNV9neFpkdVVmOGd4TThjMDhtTkdMVmRUMDNTWVNuRjZBdmNySlpTMUZrbWhudGEwWjYxa09uSklWVTdIN3BDa0lMaUJRVkEtMkdaZmdNbnY1Z3p0eG1WU3FVRjVtZVRZOUt5SjFKWWtNX05DZlhFTWVIbnRSQ2JkazFVWTNMX1BVV1ZSZUo4RWFCaA?oc=5",
-   "pub": "Thu, 03 Dec 2026 13:54:00 GMT"
-  },
-  {
-   "title": "اليوم.. بدء تداول سهم \"مصر لتأمينات الحياة\" في البورصة المصرية",
+   "title": "التوترات الجيوسياسية تضغط على البورصة المصرية وتؤثر على أداء الطروحات",
    "source": "العربية",
-   "link": "https://news.google.com/rss/articles/CBMihwRBVV95cUxQd3lCN29lWm1leVhlaUZiWnRVeVB3aGZRTHdmODRlM2pXTThrWFdOWUdHazNTV0pOLXdsQWF4YjBwSTBBVWNkUG5LMXJrZDVLMzRULV9GaEh1QUlOd0h0YmREa0hxSkIwamZ6ejl5RlpuM0F2V3JQbTRUQ2p1RElXMWp3Sm9td0tfbHhXRjZFZUhEeTVSMXJfbnVOVVdrUjAxTEIxWnZaaVp2Y2Q4MDdkYjZwZjFpd3N1S0g3VHpfa2FncElBUlRVbFJCWGMxN1FPNlRZdndZcHVTZzBDX1Q5Q3dST3VUSUhianV5c1Q1Qzd0MGp6YTJMYmNFQkFTcmZISnktZ3luS0N6SnJpQ3haZzg4ZGhYVTZhakpnd2RobnN5Zk8zVmZTakdXZk1oNmJpZHFMcGxQRWd4SUxHdUhLazU2NHFicnJLanA3dFpZaWFEMlVOeUtXSWUtNTk3OWU1dGZoZERvUFY4Wl9rQ29HVFlnaktqU2N4UFk3cEdHQ3dCUzZhZ2x0ZDJZdXB1TzlhNXVQWGVsWHZQZVdBUDVWNXdHTUljMmVKRWpWV0NTLWJrRTQ1X1RBbDJ4YlhBMTBGQ0poM0VMM1NoVU0wc19QQVZhUVZwSkdFbldnbDFiS3BQcmtPOXA1a0hOY2xiakZlWEtWZ2luNW8yTkxHaXRUblozUHhBUkHSAYcEQVVfeXFMUHd5QjdvZVptZXlYZWlGYlp0VXlQd2hmUUx3Zjg0ZTNqV004a1hXTllHR2szU1dKTi13bEFheGIwcEkwQVVjZFBuSzFya2Q1SzM0VC1fRmhIdUFJTndIdGJkRGtIcUpCMGpmeno5eUZabjNBdldyUG00VENqdURJVzFqd0pvbXdLX2x4V0Y2RWVIRHk1UjFyX251TlVXa1IwMUxCMVp2WmladmNkODA3ZGI2cGYxaXdzdUtIN1R6X2thZ3BJQVJUVWxSQlhjMTdRTzZUWXZ3WXB1U2cwQ19UOUN3Uk91VElIYmp1eXNUNUM3dDBqemEyTGJjRUJBU3JmSEp5LWd5bktDekpyaUN4Wmc4OGRoWFU2YWpKZ3dkaG5zeWZPM1ZmU2pHV2ZNaDZiaWRxTHBsUEVneElMR3VIS2s1NjRxYnJyS2pwN3RaWWlhRDJVTnlLV0llLTU5NzllNXRmaGREb1BWOFpfa0NvR1RZZ2pLalNjeFBZN3BHR0N3QlM2YWdsdGQyWXVwdU85YTV1UFhlbFh2UGVXQVA1VjV3R01JYzJlSkVqVldDUy1ia0U0NV9UQWwyeGJYQTEwRkNKaDNFTDNTaFVNMHNfUEFWYVFWcEpHRW5XZ2wxYktwUHJrTzlwNWtITmNsYmpGZVhLVmdpbjVvMk5MR2l0VG5aM1B4QVJB?oc=5",
-   "pub": "Thu, 03 Dec 2026 07:50:00 GMT"
+   "link": "https://news.google.com/rss/articles/CBMi2ARBVV95cUxON1kyMWNfUm1VcTZwc19uWlFSOTBSa3pGZnphWVNZZEQ4elV1bWVSNWJZUHVsc2cyNFBiQkFJbF9rMWFPellncVdJbzV3S0xoZUQyT21VMUYzckl2MENCSHVJSWU3enFvUWNPNDBraGVLQWRTU2FneWgtRXAzTkt0WnBjWFFGUWpwLVNrbmcxZ2drUHN1VDN3RDdlTy1kRTQ1UEdIbi1TbGEtQUZjOHNTdmF0cHViMVdueDJvM3hCMnp1QUhyTkNNUGo3OXlCb2pRZlRidHFmZEpSZk5oOFBKRVVMVDVrc3c3M0tKR3hReHhFREVDZExkNjRNaHpPNWxxV1JFZHJXTWxnMzR0ZDh2RmxFR0xQcHJJcGxhejhMQkp6OTdwRnA1QVdPT0ZNREhDbW5NZHBoMU02djBYNHR6ZVM4NDFXcFlIZGI0ZUxZWGtDdUk2VXk1YW9NMkFIcjN2UWtPNXIxc3JBVXc5ZXpXT21pYTgyM0lNaDhIck1NMVVqRVpZZENvNTBJcGwtaDFDc19VaEtRV0JXQWdCYWR5Sm5JYVhpN3VrTzNERmpiMWw0OG5aMTNBOVE3UTI2MmZfUDd4dDZVOGFoaGFaUl9MZGVJQXRReVByTUFGVjlyT3JaN0tvc2tBemtoeGhmWlo2bmt3am8xY3lKcWozcDZBVzBfV081d1BNczhMTXV1aTBnYzlHSFowSXdzSUFvNFdHNVdxV1JVVnRmV1RDaW80Z0N6QmlVMEs0LWFwZkJBN01hZ3JrUjFROFVRbmVEUmE3VU1IVzZ3RGLSAd4EQVVfeXFMTWREeGVwQi1RaTNsUGtSdXI1Tk1TX3M0MnhRWUtYanNmcUJkZkk1cjRWUjNxcFVBMUNVaHRFeWI0d2JzZF93N0s3NEpRa0cwRDBqRDh5b194NGZXT1NuWWh0dllTdk1rRWtYcHd6WHZ5M3lhUzFuUGc2bEdXVHR6N0E4OENXZ3dQWmhJWmlrR0ZIY2JDT3ZaeHFuWWh3Njh6bzEwRzk0TV9MdmxzdkI1SzZOdTNvYUQzY0h2YzZZUURIamZqS3kxellWYUVXcDlKNlRGLUxXS0RCNFE1TlhOdTZfQ0xFOHd3UlpuUnNQcTNIcTZZMTNMM3dCX3hJd3V5dHFBazluRUExcTJzVjJUNFRxTEQ4MWJDTlFObEVsZFBOaUlsamN3OWFSSFJrZU5kVE13TnkxSm9MYnpoUGZKeFVRNy1FYTVWOG82Tk56UzYwazdSeXowOEVTcHZYSXcxcXA2Q2RGSFE1TFNQZW93bHN0aV8xdmpKRy1va0lwMTBEdnA2b0tQMjNUc1AxYTdYbXVZeExLcVRFR0dDbFlvZUdpWEVaZHBKdHFuUk40enI1dTlRRjNHZVlDUWd3YUktRTlRWG9xNm1mbHNQXzB4R1FMQWNOYVdpeGh5MXBodURnUUxWbkp0aVB1cU10Z2IyUlBvWXdLTTlyZXdaQXBoS0dQOTFLUjczUzF6TGU3aWkwLV9IemVDXy1CQkJOd2N0X2lzVGZYWmszX2U1TVBQYjAzZ0lzUzhQaE00XzNOMGFTTmFGT2lzblllUTRIRjhLN2VqdC10ZV9CUHl6a2FB?oc=5",
+   "pub": "Sun, 06 Dec 2026 11:25:00 GMT"
   },
   {
-   "title": "فريد: طرحي \"بنك القاهرة\" و\"مصر لتأمينات الحياة\" تضيف 145 مليار جنيه للبورصة",
+   "title": "جني الأرباح يدفع البورصة للتراجع بمنتصف تعاملات الأحد",
    "source": "جريدة البورصة",
-   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE00OXlRSWh5UEZHV1FjSFJlTEl3LVlZZFJCYzBEOXg3NzFrbVN2eWJRMEpzTTVubTE3SzAzV082ZjZYa2ZwUnlJYTBiUmhtM0V2T2w3aktn?oc=5",
-   "pub": "Thu, 03 Dec 2026 09:39:22 GMT"
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5vU0FLZHlhcVJjM29hcEozb0tDN3dWSjNEajllZUpMQVZPRlFmcV9CWDByX2xqVTEtOF83U1BYcFdfQkhtU3EwemMyMVA5NnduWDc2dFR3?oc=5",
+   "pub": "Sun, 06 Dec 2026 11:37:30 GMT"
   },
   {
-   "title": "الأجانب والعرب يبيعون والمصريون يشترون.. البورصة تفقد 27 مليار جنيه في ختام الأسبوع",
-   "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMimARBVV95cUxNTzlhUVlEdkJ3RlgzSTd5YXdsc2NtTFNXbExZMlBEX1ZVN1Nyc1JTWEFvVU90YXRxWHNyMHFDV0pVY1N3M1c1Y3Bua1lxeFg3NjBlWS04N2ZzSVBLNFl6ckNYRTZxamhtOXItaXE2SV9pNlZLOEk2UlAyU0VjV004R3pHMG83WnYxUC1CTE5TUW9jUVVOWXlCRmY5OUtqYTFzQ1FpQmhFT3Ffb3UyYkRGbVV5eHNuaUFlazJYbEprdGEwUFAxUm4tcGhZbUY3MTl6OXFkTUdmbDdWZkVHY1JPSzlyU01ZbGJ0UW1DREU0Y3dIZzJaYS1DNG0yXzZ3WnprNS1XN2VkTEJtX0ZzcFlIR2ZsNDVycVozeTRMQ1F5ekU3Q2ptRHBXRmYydFZzSzhHOV9tNDBaX2hPWS03SndEUnFkeWpkbWtmYjZTZUM2c0E5dXRGUTJpQ1gxMllyZXpKUWc2NHlPXzJfakNQNjRoZ1lrOVpXX0o3MmhXUGVOS1V6S1RrNVdFMzlVZTRxWFVwQzVVaEhVRDlDMTVoeG9UUjJ2X2RsbUVONmNTWHFLcnlMWHYtdjNwNVpwUFVYOXhOYjBWVzN5NVVja1RMSl95aFl5UU12QmI2V0VSMzdaYUpuODJlem1aazZxWUdGdWhsTzgtWWpPc1Z6akwtVHBQbjFFbG11Q0dkeldWT1ZONy1hd3ZoTmVaN9IBkwRBVV95cUxOazJPTlBkWmhmblJvczA1SkVPRmFZUHd6anJsUnFwNnBfUGFJWUczWF8tWEhEUWROMEIzem5pb0xxeFpyVm5rNDhQVmdVLUJ3Nzg3V3ktNXV4dXNsX3dWZ2hJMmo5LXl5TndoNzItcy00bXN4QjNpNmwteV9CbkR1ZTd1MmJpNFNQSlpmMjhXLTQ1VlMxa1hLMGtMYTBTS21feldpRGdoMkN3M2xIMWJvc0F3VW8teUloY1FQU0dfSHo4T2tZbFRMWXBRd0Z4M0pDRWpyamdrZk10OFBtUlZzODJ3NS0xbzNFckdkZUVCR1I3d0hQUUJCVUNzU20tZEtWaVVmTlZvS09UUHowbHNvYThqV1ZSb3F3MGhNRi1xOGhSOGhnbzQwWlVabHRMRUJvTkNqUlNNUlpEV01aMTJZa2xKdkFDcnRFMTBKMlVRaUc2SG55dkFwUHRJRy1mOFU2TXBraWZkQ05NQVRlRTBiczBDcUx3NFpvY0FMa1hKbmk4MTB1eHZaeXRwaGwwcnhwQ1YwdS1nRExnbC1JZjFyNlhSd2NVMGIydU44OVU3ZnZmT3lxOTRreTdkRm5xU09yVjV0aEZDLW90ZlBSZmRpMm1aRVhWQjM1WU5CenpiZ1ZrdzBGZGUxbjl6RV9jMFV0VERBTkM3dWo3Rjh2VXVyM1NYV1lIQXNtbnptU2Z2bTJsdlk?oc=5",
-   "pub": "Thu, 03 Dec 2026 13:02:00 GMT"
+   "title": "البورصة المصرية تخسر 16.3 مليار جنيه بختام تعاملات الأحد 6 ديسمبر 2026",
+   "source": "المصدر",
+   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFBfeXJfcEdLdEJzcWx5aDJuREdPXzJESmtTS2FDaXBNOUVSdzN3WG00OTRSWktMWnlLSjFYd3hJVUptbFdRZVE?oc=5",
+   "pub": "Sun, 06 Dec 2026 12:42:00 GMT"
   },
   {
-   "title": "الحكومة المصرية تستهدف طرح شركة جديدة شهرياً اعتباراً من يناير 2027",
-   "source": "إرم بزنس",
-   "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5tUmJVZjhyYV9udHlESFZNQW5PRDdlbjgxZGJ1cFpFbS1aUUhaUUczRUV0cjVKU1hyNHZIX2lfVldzUEhGUFhmN29OWHlNZVBpbHBrOEFiUQ?oc=5",
-   "pub": "Thu, 03 Dec 2026 11:58:55 GMT"
+   "title": "مؤشرات البورصة المصرية تنخفض في بداية تعاملات جلسة اليوم",
+   "source": "Masrawy",
+   "link": "https://news.google.com/rss/articles/CBMiggRBVV95cUxQU1ljMnRVdTBXUUhqQWdVRlZ1YWVJSXV0Q040R3o0NkpvUlF5YVZOUEwtMkRhU1NzeFlaeE9IbUdFdlBRd19VOVUzT0gycEhycTRnTl9udHk0NmZtOHRkVk5YbFdxbXpySWxqUDZyeHQ3NjRORzJVZVZEMTZRc05wUVE4MHdJWGVtby1tN0Z4WWhLYjFLRVZJSjVrS1RKNlZJMHdtOGZ4SmlramV6Y2JSS2hZOGJySmRvZ014UmFvUXQ2QnlCWkQ4cXNuc3ZTNTQ0dzIyS1k3azYxdHF1cV9iamY3WDVudXV3RXppZzBMVFI3SktqanU3Yk9ITGpXeWRHcmlzelhHckFzMHZKRk56UU5VdVlkNVVoaEdtdDZOZmo0dXlsOUdMV29rcVJQdk9yVVdQbzJOUXh4OUJzTkNUS3RQVzNsZ1pKZ2ljaG10NklEaF9xZ3NLWGpvRjNXVUtDdzhmdmt6U2R5YUlvZkw2N2c3SDk0SzdsbTlDZXl6RGlmaUJPNnM3TTVaZFJVUjUxUHFxdldUeklhQXBZOXE0Nzl5NExLbVNubzlucDR5b0dqU00xVFhKT0VodFZJOU5iYWsyQU1aNThXN1JMR05fNHVvWm1UZDlVa1V2SHpIZ2E2ZExXTE9LMVNEZkx0Sm5TVm82MUxWVC13ZTZXcDZEcW1R0gGHBEFVX3lxTE9RRjUySl9QZnRrZjhPTms4ckk1ZzVzY3otbkNKVUlxRkMtMmQ1WWN2VzIweUV3ajVPd0NZeTFhZ3FGQlpadWJXSXEya2xYWTlsOVhwTkNnX2lJdy1hNURrTlRadXN0b3pia3hDazB5TmlUb1Z0akRKaTFrSDQ5TEk5SGY0N1FJTGtOcnVfeXpiQndwaUl6ZDZuZE5DM2c2YmVfTUx3SkdIeFZmQ0tHdWRzekRpTnV1SFV5U25XTVNTOTR5SlJXNTZhRFk4MVVINFNzeWFSYTltaVp5U19WMzlkZkVPVEVuT2pJZExoM0hwYWlad3lnVzV6Vksxc3R1b3E1ZUVrcmFscUxqc3pBSFV6anc0dHdUY1JiRkFDM0JfLWRRZVRFeHFlTkFvU25CbWhaLXB6SVptcy1FVU5YUFFRUWtsZmtOeENjamJyZF9ZSHNMOFR5RjJGTDFXNy1lSmNZZnBNYU50MVNndVlrZDhyaktzTXc0NGtVM3BIRzV2VTJUQzJsS0IwVzNmNzY4aGpLNlZUUTV1SW5ZbnlxVEVQNGlJVDVubjVDODlUT3pxa3pkSjZjX0pJb2ZtNlpxZEJXWUt6Q01OYTBNc2F3dk9la0ZpREZFZXpaRUMtckFicm9pTEtKYmNiRmF4aGs0NEFnd1dydjZpajEzM1p2MWhnVnpacTIwQQ?oc=5",
+   "pub": "Sun, 06 Dec 2026 09:02:00 GMT"
   },
   {
-   "title": "البورصة المصرية تتراجع 0.39% بختام تعاملات الخميس وسط تداولات 8.4 مليار جنيه",
+   "title": "تراجع مؤشرات البورصة المصرية مستهل التعاملات والثلاثيني ينخفض 0.25%",
    "source": "جريدة المال",
-   "link": "https://news.google.com/rss/articles/CBMi0gJBVV95cUxPNmU1Q0tEVFppQXVtaUJERFB3XzdtZS05S1F6bTV1TE9uTXdTUlMwWFpwRkdZVEJhU0dWLWxSczFPM21Pa1BtOWRtZ3IyRXdGSzJPNDhZdG83ZHUwLTFsMTlNdEFaN1ZUaFNnamwyaFFJelMtRGhtaGItMGs5UnZYOHJYamFXajBmeF9sZkJSeVU5UElaRnF6UWRPN1R0Vm82SUVxenJ1a214Y0h0a0ZsUUhmMG1ZTV8zc3pRa0YtOHVrcmxQSkRjd2dWVk5pbzdKZFQtd05QRTZKcWJuZDdheEZmZXJ1aE01bVlGUlQ0TFppRXptOFlXU3YxX1NaN2ZsNEdzUE1xdnJCRDRnM2EtMXZHN1l2SFQ4bUstamdheVBtWVd0czNBM044YVhyWGZONEN5TGZOSWkwUWJBLV9RYzhfdVVjbjFJZDVWcGtiaFZKZw?oc=5",
-   "pub": "Thu, 03 Dec 2026 12:50:22 GMT"
+   "link": "https://news.google.com/rss/articles/CBMi1gNBVV95cUxPTGVMdWZBZnZaNTdRTks3eU4xUG1QTVBJbTNsZ0tGcENvcmFiVkJVaHZkU1NEZjZoYkxBWm11eTZoM2NYcmd1QTgyU1BJQmNCa2J5Vl9tR1lHaHVEVk9BMDBxWFZvOVJwZm4zZzh0cXRERkdNS3NQVUM4MExRU1YzS3NjdVlCakg5c09na3J4SDhTQ0djMERqaERWQ0hjZlpST2hkUE1QR0NUcS1qNzZVWEM5d2g2a3NZMUk5cnBFRzhnb0Vxa1ZUYi1uZEUtMkpXbEdCQ294NDFLRG1hM1Yxc0toZndYQk0wd2FBNE9WcFZjOVV1X0pmWlpvQ2p4Nllna1NJMm5qLXZWZ3IyZWpCVF90aFV6RTJIUHhtUVBmZ2dXQUJ1cTRVcUlwRWM2OW9JTkhkM3RJTnFOdkFNUkdqZTVsaU9uSTdiazY4b01CWXFZZHJsem5nQWZsRERMdmFNQXFqODNDTVVkOFFscXYtX0VnQXg5M1MxZ29kSVB0eEU5QnJWcWZwbVJNemxmcExrLXc3WHdkbHBwQ2hhUk5wTjhoRmdRVWdOVi1pall6dHlNMlVGb0xXeDNQZG5tVzVzOW9QRF9UektEdVpPR3lkYWk3YkZwQQ?oc=5",
+   "pub": "Sun, 06 Dec 2026 09:37:43 GMT"
   },
   {
-   "title": "د.هاشم السيد: البورصة المصرية شريك رئيسي في نجاح برنامج الطروحات الحكومية",
+   "title": "تراجع جماعي لمؤشرات البورصة بالتعاملات الصباحية والثلاثيني ينخفض 0.42%",
    "source": "جريدة حابي",
-   "link": "https://news.google.com/rss/articles/CBMi1AJBVV95cUxQOU1ZenRWc0ZxbGtJcDE2MUt4MFNaRHZUckgtREIzeVE1WEI1TDZUdDcwUnlIRGp6REFKdmpvT0xEOGlCWl9MVVVuZEZSdFF0S1hCb2FKSThkNVZrdDV0cEcxem9vYVRvSExkZHBTNDhGR1dEOHRHWnpoS2Z1TGFMcEZTblJjcmRUajlfUVp3TnI1bEYyamdjMFpHSXhUejlKQ3JuUXpOUm1CeWkwTkRBYnBFelRQR2VHOG9Ub3hSRkRjYWVyZkx6elZYaGFyWHRCbWVxN19SVEVTS2lSWkdNallCZF84UjJLMjRZc2llQmZOV014XzBXVXBTUFFtYkNSY3ZaY0ZjaENpQVgzTGlJZ0FkdTNTUlFXbmhzTkloMkVBcFlWSllIRndEckoxUjJnUExKdDBaNlkwbmVHaE1GanMzQnYxSjlOUnNVN3VtdGIxYWhw?oc=5",
-   "pub": "Thu, 03 Dec 2026 08:29:26 GMT"
+   "link": "https://news.google.com/rss/articles/CBMi1gJBVV95cUxPUFVEQmpBWHNQcWhYQno1N1dkeDVfMnFLNXZkd3FtSTVTZlVwZTdVaDZxaFhfdEM2cFhFcXIzMWZkNWFWbHdhbnNjVFRuMUlRbFFRckdwOWRFbkVRYi1ES1U4T29uVlZoRWJJd1J3MnJDelFyLWg0UmZlaWF2MFF5ZXVJOEo1dEMtbHBGZnhzNldKYnQ5OW9UT1IxNGdyS1RPcjlKcmloYlY1b09OSFR0S09vemlaeUJzSTA4VXMzTlhCZVhzd04tR1VKNDBZc1JhT2t6bEZ6U2ZSay12UVI4bnpDYlZYNG1XYTlRcmVZdGRvRWc5clhYcVB4VHBfMmk2WksxaW1vZ054WWJFZTJ0Mm1mNlJCSmt3WVFmazltV3dWVXViV203Tnh0bWRXWDZyM24zeEd4Ry1sb0RoV2ExcHhmeUEyN1BhQ0lNRXJ1WXlZOTB4Y1E?oc=5",
+   "pub": "Sun, 06 Dec 2026 09:04:31 GMT"
+  },
+  {
+   "title": "بداية أسبوع حمراء.. البورصة تخسر 17 مليار جنيه بضغوط مبيعات عربية",
+   "source": "اليوم السابع",
+   "link": "https://news.google.com/rss/articles/CBMi2ANBVV95cUxQbkJydHY3dDI1SzFWX0lmRjVCMThOdGVkbjI3c0JnbUxybXF3b3E1S1JQcTFJdmhMUzE0aGlsUFFBOGRmMmJEaHRqRVJHQjJEOFl6dG9yY0ZPLXF6VTJ2dUUyVjFsOG9MQ0xxNENRaENJU055M3lzLVdobmdfa29hS1RHeXZGa2RveXQtUkt6SmRhVmJNTjBkakEyZWx6ZWhhTkNhRXY2NDQxck5CTUlLN09lNVFfZ1EyYmEzUXpNRXlQaF9RT0RYNDV1eTJDX3JNcGl0Uk9Ca2Z2VkJEVWUwcHFWc1RNWDBQQmNRQlRUWUtQcGtNNWVIeWJFNEZQSm1YRmxaYnVuei1FUDRVZGhHTXhycE5GUWxBTGUxdmw1RFVKR1ZkVzBNb2FBMXJ4aEV6enotOEt1YUU1Mkp2SVU5WndKRTdoX1pnZEZKbnBSb1BJVk9TVHRrRTg5Zy05TF84TU10Z2dpNW9MZ0JRVUx6eXAzc21PZGlRbURtT0xlMldPTENuZVQ0eEktZThoblduV1MyNzhMNHl5U3NVc0g2aGMydWh2YkpSU0ZDNFZDd2RNNUFvLUtKYk9kVUdSd1VxbHAyYVczTFB0b0xsNUNRekhZTXZwN0Fp0gHTA0FVX3lxTFBaczhJNkwwVC1EaUF4SDVISHZNdTR2T05sU0RVV2JzQjJQTU5MZDJseTRWTmVKV0U5SDQwakNMcWh4anRoSF9BbGpQX3ktOTgyRkNPMVpSTW8wTm02VXdYOXpFMXc1YWpmdmVFR3pJV0ozOFBWZ0w2UUI0Ykp1QU1XNXB4Y1hRYXlHYWV2OFVJdEZRbTFXN242OVItSEdiR1dsb3B6MWtZQ2xuVVBVbTN3elBIT2FxdkFPcGhHTTROX2hWdHVvYjJsT3ZSRngtNW9ocDRGQzBKaU5fR1JoTHA2RzFFUUZfeDJDS3N2ZkpqZm1uV01melRBNmVBQ3o3ZWMwR08yMjNKV3pDQ2wtNXpHSjE5SGMxandwR3RmWG5Dd21YMFZ6b2VjT3VVcldtSDAzVTlhenM0ZlVpNEx2NVMwbmVvRUdHSTB3S196cmZTTXlhbUtHOEJaTG5xYUlYd2RueFVmT3pXbWpyLXU1TjVJUy1lQ1d0VTV6Y0pSS0ZaQjV1bEUtMEkzc05hQk5hQ2xSX3d1NHY4czAtM3g5dTFXTWtXRVpCRGU5QW1vcUhZREZjMnNaeXkxbXJSaWpPVWFnR01mWGdCY3V0YTNqdWktOFVB?oc=5",
+   "pub": "Sun, 06 Dec 2026 13:06:00 GMT"
+  },
+  {
+   "title": "البورصة المصرية تخسر 16.4 مليار جنيه بختام تعاملات الأحد.. و«EGX30» يتراجع 0.19%",
+   "source": "أموال الغد",
+   "link": "https://news.google.com/rss/articles/CBMi0gJBVV95cUxQZHBNXzVrb3BrSFEzWDkzbFpvYUNSNC1LRzlPd2w2SEM3UFZTY0laRnVvUjF1YjZIb3NVLUhjWTVTWDdpZDNoN1JSTHo2M3VZMGs5a1ktam0zQll6a3o1dTR5TEV2ZlNwNFBYSEVhdVBuZVlFQ29HT0dua1lPcERKSloteUw0ZlpiaFlUU0dFWjUxNDFWTmJvUE1tWkxxS0s4aUFMQXQ2dE5jT2ZVeTF0TzdiSXZ3UHVjNDFLSmhVQmt3ZlVNamM5Y056SUpJR2J4bmJUaVlXMVplVlhsaVB0NVdQT0JUblVoWGhPM0ZRdmJMd3NlZjNSbi1wTmJFV3VHbEJXWDN1WGhLX1IwajhhdTFsMDRtNy16T3FPQVJ5WjlBVHRmSlBSQk5Ua0IxRUhia1k1VUZBdFdkRENkbzFuWlduQVFWMl9CazhpYWZ4S2RSUQ?oc=5",
+   "pub": "Sun, 06 Dec 2026 13:03:55 GMT"
+  },
+  {
+   "title": "تراجع جماعي بمؤشرات البورصة عند الإغلاق",
+   "source": "الهيئة الوطنية للإعلام",
+   "link": "https://news.google.com/rss/articles/CBMi9gJBVV95cUxNUGhxbDk0ak01OThXckwtTm1Bd1dIRWxVajF5VUJNR3pmbVhncTgzcWFQdnE4SFdISU1tRGZPeFl1ZDgyLUladjRNR3p4cUtoejlFRlNhcFZPVmhZNlBBVE1VVEdOZkYtQTJFblpoV1NiQmI4S2Nsd0JHMXoxbWNjekdCWVZqMG9FanlxYktwMDk4ZzI4WkxrZnl0YjdrLU5jUGZVbUtXY2dBQUQxemNKd08tVWFJbWJDVExuQ2FQclZpWGl5alVDR0NQSDBjSE5NWFF2Sm83dTBsbUZILW1fMkNuckphb2xZUVk5cUJBM3RCTHF6Y0RXelVqOVVTLWNZTlNjSDJRWXNwLVpwb1R4UXJfblVkRUxmYkpiRGVKdjNhY2NSdjNzMUMybm90U01DUDlGSDdqcUx4VHJIalVycFBubUF3WHpFcWUwcGZnQW9VSVY4VUJtSFRXVmZnN2x3NTQ4Sm96QkwtZFo5bEs4eUVyM0JsQQ?oc=5",
+   "pub": "Sun, 06 Dec 2026 12:50:00 GMT"
+  },
+  {
+   "title": "البورصة تتراجع 0.55% في أول ساعة بتداولات تتخطى 1.6 مليار جنيه",
+   "source": "جريدة البورصة",
+   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5CaFdTREtiUHlFOHN6b0xfYlZQblAzLV9VM2ZsQ1kzTzJXZzBVNVdyempGMEtrQmk1bDVSY19YMXctcWNTbW4zSVZBeVUxTmd2WXFGOUlB?oc=5",
+   "pub": "Sun, 06 Dec 2026 09:15:24 GMT"
+  },
+  {
+   "title": "البورصة المصرية تتحرك لتوسيع قاعدة المستثمرين ..والذكاء الاصطناعي يدعم منظومة الرقابة على التداول",
+   "source": "جريدة المال",
+   "link": "https://news.google.com/rss/articles/CBMixgNBVV95cUxOdDNIZlNTcWNxeUtmVkduVXRFdElhQ2NXWkVnbnJVelUtY0RCTGVnNi1DWUhWVndNUWxJdE1BejI3SWZ5LTIxZzRhMjRQdUNLR1dSalhrQ1R3SkRvLXJsd3htSG9pY0o5M1FmbnVENUtwQnZ3NjN4clFQeHUtUWxyTkZ5c1dqeHhMclhyRkpjQ1JkT0pOWktLOWlnazNvcnNQNjNIaHl6cE85QmhBd1c5ZHdNenAtSFktOVhQVFh5VEtzN0d3cTZpWUNIWEVHWXNuTVo0ZldxTVBCSnBXcHNpVmxZQ3FxaTlubEw5a25GRV9kNU5lWTV1TFB3THdyaGRxQjhMUUVmR2NwQUJIc25iLXc4NkU2UnI2QjBRcVhKMEVtd2pwbHdYQWNjTll0RTBkLUlMdTVDYWVNNk9nUi1MdGM0UVhnMHdiWGg3VDdzcEJNYm11U1pXUzlYUExoRWdfWF9MT0Y3dE5xbS1yTUVkNHh4cHlYQ1lwWF9YbHdnbzgzSDExMXlROEhKZUpHT1NLamJabDc3OUVnWE9qUlRmOW5yWjZ1LWx6U24xVGtreS1fUzR0MGMzakxxaklBd25xUEx3ckVn?oc=5",
+   "pub": "Sun, 06 Dec 2026 07:48:07 GMT"
+  },
+  {
+   "title": "بيع المصريين وشراء العرب والأجانب.. وتراجع المؤشرات و3.4 مليار تداولات في ساعتين",
+   "source": "اليوم السابع",
+   "link": "https://news.google.com/rss/articles/CBMi8ANBVV95cUxOLWJXTHVJbnVkTjZWMVl2ZnNEUnlVbDlab21rVXNXVy1CWUF3aUFvT3VuRmtNeTJyMW40THNLS3ZZUjFKRG5LT21acnFMdmRhTmp2QWxQRjYxWHcwQnEtZmFiZ1ZEX1pWOC0zeC1EVlpueHJTaHdrNHFwRURWemQzWGFVN0pobE5pM0hHSElwRF9FT2ZjYTg5VUFaNHdrckcwOXlMeUZHMEJrSUljTW5qN0pnTG0wdXkwaEd4NnBHb3dzaHc5Vm9kS0RYczRKZ09TS1VUQUhVYVJGazBBN2F1RUVqSjVJdThJTUkwbkxfT1FUWEI4LTdoRlRuRFBxcUY4S08tM3lEWTBjdGZleEc4R0dQclV5TFNWeEhpeG1nT2xhUk16WnpBRW1CV0pxdm1DS0dpUjRKLVUwbWtxN1dXYkRNcDNSSENhd1h4RGVsR3dTUEJVRExkNmFhTUx0Z2s4S09ENzJya0t2MTM4cTZkN1o5S3NYVHR3Z0VYUmxwSmEwQ0kxT1NGWWhsRXlIdV9hejRZeDR6LWx3c0dPWnBMay1HeDY2d005YWk0anNfaGpIa2gyZko0NURQSVB6d2o5cWpjdng5SzU4TVhqcWpOeDB5TmFNYkdXSlA2UmpRamFrOWJrU1pEWkJUdC13TUJj0gHrA0FVX3lxTE1wUVRWbEZBRm9RalNGa2hXalZuSzJYS0x1YnQ2dXVvV3hQVnBmV2NjazVFelhiYUxPczlXc0FES1hONDVXWVpJOE00c1cyQTJrUFphd2hHemM5V3liR0pGU1NreThsLWZ6NnYxZUJVb2Q2Tk1SMnhnRVdOLUlqMUkxLTk2U0F5eHl1SWowU3hRVUU3SGhhNkpiZXd6VHF1OXF0WXQ4Y2JvOE82M05DOGNaRHFHd2hLenNzbWJRS29xWFltNHpaME5MeWFsZ0I1dEk0VnJrd2lQWVRxczdrT2oycm0zYWJLVzJ1djRLTER1RE05b3IwVTRsOXRLdVdCR2xfV3JpeXhJSnl6dnN4U0NkX2NSSXlOb1hnajNkcHJLemswTFg5VXRRejJTZ21KOENWWEFlYU8wWGhiUUpXNWNrR2NNdERpSGh3RXJBMVkzczRHY2laVnA2NGNNcXIxTWlOMGNSdFBRZFJHYzIzQ2EtMHJwX0pfQXJXMjV4WHl6cnBGamdlVllmeDNWeEFOMlFNVk02MTJFOFZnU0JIeVNCRlNJbjRVZ3AzdXU0NDhGMXliOHdlWDRTcU9nSERLWUtfNl9qOVBLaFVOTnlKSXJxcUZjRklzVTRRdW42NHJsMS1kOHhlNGM0UWlr?oc=5",
+   "pub": "Sun, 06 Dec 2026 10:46:00 GMT"
   }
  ],
  "movers_news": {
-  "GTWL": {
+  "SUGR": {
    "en": null,
    "ar": {
-    "title": "البورصة تحدد 31.42 جنيه سعر فتح حق اكتتاب شركة جولدن تكس للأصواف.. وبدء تداوله 8 ديسمبر",
-    "source": "جريدة المال",
-    "link": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxNM1VNZmVucXVEY3JIMTJVSHpCSzFGaTVtYWtubTZsMXBCREczc1VMMDRXdFhpT1BaeVpKNGJHenA3S1VDcVdzVlVJU0xHYlp2OUxEYks5RVQyWGtUSXl2TjY3eFNONmN2Q2gwNm1zbzN2WkxrMDRVcFlSbjhGREZPTnUtNkp4Y0NMRFNGc2xEN2E0amVLSDMxZmQ1TWtGd0ZCM2UtTUk0R3BmdUhyUjNiV2JZc19VSHpzWTJxczdIVUhwaGdlQTFoZEo1Tm5RRmhHRkhzQkpTY3MwSmVPejA0N1M5Uk5rM1hZeW5nS2QtWDNCbjRYeXFRbng0dw?oc=5",
-    "pub": "Thu, 03 Dec 2026 13:47:03 GMT"
+    "title": "الرقابة المالية تعتمد تعديل 9 مواد من النظام الأساسي لشركة الدلتا لتأمينات الحياة",
+    "source": "أموال الغد",
+    "link": "https://news.google.com/rss/articles/CBMi1wJBVV95cUxQNk0yR3RUVkFrbEF0ZW8yZzFkRkViRXFPQ1ZfMnd2R3dlbkRvbzBHSTJvSE91dDFaa0FNQWFwUkxpZHp3UXNWS2lsM1V3YzJweWtSRkxOb0VyLTNoV2x4VVIxUnJ5NDF3TWRENl96ejdtYkxvcjFhdDg1TEFtYkVMMkxMTWVmeHV4VGZpNHMxbkFiMmJDVVRqRXFRWDVGenpPSTd0eV95TExHSW9xYXFOOUlBdFJzaXVUTXdFeXFFTXNCWDg1MzVrM01RZG1XTFczWGo0aUNnZDJ2Y01HUlpRMWZKaFgxZ3FIc1lXNWRoc3Y5VWlwT1dRMkt0cFBOaVczNVFWa3Q0WkRfVHBmeUx0Q1NmVGViNkdVcEhLTW1PN25OOUJFV21LNVlfSHRKWTZrcDlsVjJ2cWIxNl9IQWZKMmQxLVdEYXJRRXdzZWZXeUJrdlRYWjJz?oc=5",
+    "pub": "Sun, 06 Dec 2026 08:31:32 GMT"
    }
   },
-  "MBEG": {
+  "TANM": {
    "en": null,
    "ar": null
   },
-  "COPR": {
+  "SDTI": {
    "en": null,
    "ar": null
   },
-  "ACAMD": {
+  "VERT": {
    "en": null,
-   "ar": {
-    "title": "3 ديسمبر 2026.. تباين في أداء البورصات العربية بختام التعاملات",
-    "source": "بوابة الشروق",
-    "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPZVdvaVhQSmdEZTUtMlpiUG5tdlh0SkVKcUVNVTdnRE9sYnhSV2JzMGxsQWczeEY2VC1rVmdqOWY2NS1RSUw2WGZoRGZuMDlvS21xclFRajI0WnZ3MWtwY0ZQQ3JZUmJNaUdra3U2NGtqUVM0NXIxM21Ib2h6ekNwUUlCUzdfQmRBUUJwUGladWdadUVtOEptVlFERnZXZHZJODBpemFhVQ?oc=5",
-    "pub": "Thu, 03 Dec 2026 14:08:36 GMT"
-   }
+   "ar": null
   }
  },
  "upcoming": [
@@ -917,14 +912,16 @@
    "name_ar": "القلعة للاستشارات المالية",
    "kind": "earnings",
    "date": "2026-12-10"
+  },
+  {
+   "symbol": "INFI",
+   "name": "Ismailia National Food Industries",
+   "name_ar": "فوديكو",
+   "kind": "ex-dividend",
+   "date": "2026-12-13"
   }
  ],
  "egx30_history": [
-  {
-   "date": "2026-10-22",
-   "close": 51052.26,
-   "source": "Halan Borsa (EGX)"
-  },
   {
    "date": "2026-10-25",
    "close": 49234.35,
@@ -1068,6 +1065,11 @@
   {
    "date": "2026-12-03",
    "close": 50909.9,
+   "source": "TradingView"
+  },
+  {
+   "date": "2026-12-06",
+   "close": 50810.8,
    "source": "TradingView"
   }
  ],
