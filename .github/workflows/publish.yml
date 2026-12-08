@@ -14,10 +14,10 @@ on:
       cmd:
         description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask]
+        options: [hello, poll, ask, post]
         default: hello
       run_id:
-        description: "for ask: the EGX daily video run id"
+        description: "for ask or post: the EGX daily video run id"
         required: false
 
 permissions:
