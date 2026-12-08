@@ -286,13 +286,22 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
     a = ap.parse_args()
     if not env("TELEGRAM_BOT_TOKEN") and a.cmd != "post":
         print("TELEGRAM_BOT_TOKEN is not set yet: auto-posting is off.")
+        sys.exit(0)
+    if a.cmd == "check":
+        tok = yt_token()
+        r = requests.get("https://www.googleapis.com/youtube/v3/videos", params={"part": "status,processingDetails,snippet,contentDetails", "id": a.run},
+                         headers={"Authorization": f"Bearer {tok}"}, timeout=60).json()
+        for v in r.get("items", []):
+            st, pd = v["status"], v.get("processingDetails", {})
+            print(v["id"], "|", st.get("uploadStatus"), "|", pd.get("processingStatus"), "|", st.get("privacyStatus"), "|",
+                  st.get("publishAt", "-"), "|", st.get("containsSyntheticMedia"), "|", v["contentDetails"].get("duration"), "|", v["snippet"]["title"][:50])
         sys.exit(0)
     if a.cmd == "post":
         # direct post with no Telegram tap (Mr Samra approved in chat)
