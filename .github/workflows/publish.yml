@@ -1,0 +1,74 @@
+name: EGX auto-post
+
+# After the daily video is built: Telegram asks Mr Samra "Post it / Skip".
+# One tap posts everything; nothing goes out without that tap.
+on:
+  workflow_run:
+    workflows: ["EGX daily video"]
+    types: [completed]
+  schedule:
+    # backup check for a late tap, every 10 min 13:00-22:00 UTC (Sun-Fri)
+    - cron: "*/10 13-22 * * 0-5"
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "hello = reply to /start with your chat id (setup); poll = check for a tap now"
+        type: choice
+        options: [hello, poll]
+        default: hello
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: egx-publish
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - name: Get the day's videos
+        if: github.event_name == 'workflow_run'
+        id: pack
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: EGX_*
+          merge-multiple: true
+          path: pack
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ask on Telegram and wait for the tap
+        if: github.event_name == 'workflow_run' && steps.pack.outcome == 'success'
+        run: python -u v2/publish.py ask --run ${{ github.event.workflow_run.id }} --dir pack
+      - name: Check for a tap
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.cmd == 'poll')
+        run: python -u v2/publish.py poll
+      - name: Setup helper
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'hello'
+        run: python -u v2/publish.py hello
+      - name: Save what was posted (stops double posting)
+        if: always()
+        run: |
+          git config user.name "egx-bot"
+          git config user.email "egx-bot@users.noreply.github.com"
+          git add state/published.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "state: published"
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && break; sleep 5; done

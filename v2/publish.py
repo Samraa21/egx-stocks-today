@@ -1,0 +1,288 @@
+"""Auto-posting with one approval (Mr Samra, 8 Dec 2026).
+
+After the daily video is built, the bot sends Mr Samra a Telegram message with today's titles and a preview.
+He taps "Post it" and everything goes out on its own; "Skip" posts nothing.
+
+    python v2/publish.py ask  --run RUN_ID --dir PACK_DIR   # send the approval message, then wait for the tap
+    python v2/publish.py poll                                # check for a tap on any recent pack (backup, runs on a timer)
+    python v2/publish.py hello                               # tell the bot owner their chat id (setup)
+
+Secrets (GitHub > Settings > Secrets and variables > Actions), never printed:
+    TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+    YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+Platforms without their secrets are skipped, so each one can be switched on when its setup is done.
+"""
+import argparse
+import datetime as dt
+import io
+import json
+import os
+import re
+import sys
+import time
+import zipfile
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / "state" / "published.json"
+CAIRO = ZoneInfo("Africa/Cairo")
+
+# What goes to YouTube each trading day. YouTube allows about 6 uploads a day on the free quota (1,600 units each).
+YT_LONG = ["ar", "en"]                       # long reviews: public as soon as you approve
+YT_SHORTS = ["AR_1", "EN_1", "AR_2", "AR_3"]  # Shorts: scheduled through the evening
+SHORT_SLOTS_CAIRO = ["16:00", "18:00", "20:00", "21:30"]
+
+env = os.environ.get
+
+
+# ---------- Telegram ----------
+def tg(method, **kw):
+    tok = env("TELEGRAM_BOT_TOKEN")
+    files = kw.pop("_files", None)
+    r = requests.post(f"https://api.telegram.org/bot{tok}/{method}", data=kw if files else None,
+                      json=None if files else kw, files=files, timeout=120)
+    try:
+        j = r.json()
+    except ValueError:
+        j = {"ok": False}
+    if not j.get("ok"):
+        print(f"Telegram {method} failed ({r.status_code})")
+    return j.get("result")
+
+
+def updates(offset=None):
+    return tg("getUpdates", offset=offset, timeout=0, allowed_updates=["message", "callback_query"]) or []
+
+
+def confirm(upds):
+    if upds:
+        updates(upds[-1]["update_id"] + 1)
+
+
+# ---------- the day's pack ----------
+def parse_long(txt):
+    m = re.search(r"TITLE:\n(.+?)\n\nDESCRIPTION:\n(.*?)\n\nTAGS:\n(.+?)\n", txt, re.S)
+    if not m:
+        return None
+    return {"title": m.group(1).strip(), "desc": m.group(2).strip(),
+            "tags": [t.strip() for t in m.group(3).split(",") if t.strip()]}
+
+
+def parse_shorts(txt):
+    out = {}
+    for m in re.finditer(r"=== SHORT (\S+?)\.mp4[^\n]*===\nTITLE:\n(.+?)\nDESCRIPTION:\n(.+?)(?:\n|$)", txt):
+        out[m.group(1)] = {"title": m.group(2).strip(), "desc": m.group(3).strip()}
+    return out
+
+
+def plan(pack):
+    """everything that will be posted, read from the files the pipeline already writes"""
+    items = []
+    for lang in YT_LONG:
+        f, v = pack / f"youtube_{lang}.txt", pack / f"review_{lang.upper()}.mp4"
+        if f.exists() and v.exists():
+            meta = parse_long(f.read_text(encoding="utf-8"))
+            if meta:
+                items.append({"kind": "long", "file": v, "lang": lang, **meta})
+    shorts = {}
+    for lang in ("en", "ar"):
+        f = pack / f"youtube_shorts_{lang}.txt"
+        if f.exists():
+            shorts.update(parse_shorts(f.read_text(encoding="utf-8")))
+        f = pack / f"youtube_{lang}.txt"
+        if f.exists():
+            shorts.update({k: v for k, v in parse_shorts(f.read_text(encoding="utf-8")).items() if k not in shorts})
+    slot = 0
+    for name in YT_SHORTS:
+        v = pack / "shorts" / f"{name}.mp4"
+        if v.exists() and name in shorts:
+            items.append({"kind": "short", "file": v, "name": name, "slot": SHORT_SLOTS_CAIRO[slot % len(SHORT_SLOTS_CAIRO)],
+                          "tags": ["EGX", "EGX30", "البورصة المصرية"], **shorts[name]})
+            slot += 1
+    return items
+
+
+def download_pack(run_id, dest):
+    repo, tok = env("GITHUB_REPOSITORY"), env("GITHUB_TOKEN")
+    h = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+    arts = requests.get(f"https://api.github.com/repos/{repo}/actions/runs/{run_id}/artifacts", headers=h, timeout=60).json()
+    art = next((a for a in arts.get("artifacts", []) if a["name"].startswith("EGX_") and not a["expired"]), None)
+    if not art:
+        return None
+    z = requests.get(art["archive_download_url"], headers=h, timeout=600)
+    zipfile.ZipFile(io.BytesIO(z.content)).extractall(dest)
+    return Path(dest)
+
+
+# ---------- YouTube ----------
+def yt_token():
+    r = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": env("YT_CLIENT_ID"), "client_secret": env("YT_CLIENT_SECRET"),
+        "refresh_token": env("YT_REFRESH_TOKEN"), "grant_type": "refresh_token"}, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"YouTube sign-in failed ({r.status_code}). The refresh token may need renewing.")
+    return r.json()["access_token"]
+
+
+def publish_at(slot):
+    hh, mm = map(int, slot.split(":"))
+    now = dt.datetime.now(CAIRO)
+    t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if t < now + dt.timedelta(minutes=15):
+        t = now + dt.timedelta(minutes=15)
+    return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def yt_upload(tok, it):
+    status = {"selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
+    if it["kind"] == "short":
+        status.update(privacyStatus="private", publishAt=publish_at(it["slot"]))
+    else:
+        status["privacyStatus"] = "public"
+    body = {"snippet": {"title": it["title"][:100], "description": it["desc"][:4900], "tags": it["tags"],
+                        "categoryId": "25", "defaultLanguage": "ar" if re.search("[؀-ۿ]", it["title"]) else "en"},
+            "status": status}
+    h = {"Authorization": f"Bearer {tok}"}
+    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                      headers={**h, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4"},
+                      json=body, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"YouTube refused the upload ({r.status_code}): {r.text[:300]}")
+    with open(it["file"], "rb") as f:
+        r = requests.put(r.headers["Location"], headers={**h, "Content-Type": "video/mp4"}, data=f, timeout=1800)
+    if r.status_code not in (200, 201):
+        raise RuntimeError(f"YouTube upload failed ({r.status_code}): {r.text[:300]}")
+    vid = r.json()["id"]
+    thumb = it["file"].parent / "thumbnail.png"
+    if it["kind"] == "long" and thumb.exists():
+        requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
+                      headers={**h, "Content-Type": "image/png"}, data=thumb.read_bytes(), timeout=120)
+    return vid
+
+
+# ---------- state ----------
+def load_state():
+    return json.loads(STATE.read_text()) if STATE.exists() else {}
+
+
+def save_state(s):
+    STATE.write_text(json.dumps(s, indent=1, ensure_ascii=False))
+
+
+# ---------- steps ----------
+def post_all(run_id, pack):
+    s = load_state()
+    if s.get(str(run_id), {}).get("done"):
+        tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="Already posted, nothing sent twice.")
+        return
+    items, lines = plan(pack), []
+    if env("YT_REFRESH_TOKEN"):
+        tok = yt_token()
+        for it in items:
+            try:
+                vid = yt_upload(tok, it)
+                when = "now" if it["kind"] == "long" else f"at {it['slot']} Cairo"
+                lines.append(f"✅ YouTube {when}: {it['title'][:60]}\nhttps://youtu.be/{vid}")
+            except Exception as e:  # keep going with the rest
+                lines.append(f"⚠️ YouTube: {it['title'][:60]}\n{e}")
+    else:
+        lines.append("YouTube not connected yet: nothing uploaded there.")
+    lines.append("TikTok, Instagram and Facebook: not connected yet, post those by hand for now.")
+    s[str(run_id)] = {"done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
+    save_state(s)
+    tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
+
+
+def handle(upds, pack_for):
+    """act on taps; pack_for(run_id) -> pack folder or None"""
+    me = str(env("TELEGRAM_CHAT_ID"))
+    for u in upds:
+        q = u.get("callback_query")
+        if not q or str(q["message"]["chat"]["id"]) != me:
+            continue
+        what, _, run_id = q.get("data", "").partition(":")
+        tg("answerCallbackQuery", callback_query_id=q["id"], text="Posting…" if what == "ok" else "Skipped")
+        tg("editMessageReplyMarkup", chat_id=me, message_id=q["message"]["message_id"], reply_markup={"inline_keyboard": []})
+        if what == "ok":
+            pack = pack_for(run_id)
+            if pack:
+                post_all(run_id, pack)
+            else:
+                tg("sendMessage", chat_id=me, text="Couldn't find that day's videos any more (older than 14 days?).")
+        elif what == "no":
+            s = load_state()
+            s[run_id] = {"done": True, "skipped": True}
+            save_state(s)
+            tg("sendMessage", chat_id=me, text="Skipped: nothing was posted.")
+        yield run_id
+
+
+def ask(run_id, pack, wait_min):
+    me = env("TELEGRAM_CHAT_ID")
+    items = plan(pack)
+    if not items:
+        print("Nothing to post in this pack.")
+        return
+    longs = [i for i in items if i["kind"] == "long"]
+    shorts = [i for i in items if i["kind"] == "short"]
+    text = ("📈 Today's EGX videos are ready.\n\nCheck the numbers, then tap Post it.\n\n"
+            + "\n".join(f"▶️ {i['title']}" for i in longs)
+            + "\n\nShorts (scheduled, Cairo time):\n" + "\n".join(f"• {i['slot']}  {i['title']}" for i in shorts)
+            + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
+    prev = pack / "shorts" / "AR_1.mp4"
+    if prev.exists() and prev.stat().st_size < 49_000_000:
+        with open(prev, "rb") as f:
+            tg("sendVideo", chat_id=me, caption="Preview: AR_1", _files={"video": f})
+    tg("sendMessage", chat_id=me, text=text[:4000], disable_web_page_preview=True,
+       reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"},
+                                          {"text": "❌ Skip", "callback_data": f"no:{run_id}"}]]})
+    end = time.time() + wait_min * 60
+    while time.time() < end:
+        upds = updates()
+        done = list(handle(upds, lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}")))
+        confirm(upds)
+        if str(run_id) in done:
+            return
+        time.sleep(10)
+    print("No tap yet; the timer job will keep checking for 24 hours.")
+
+
+def poll():
+    upds = updates()
+    list(handle(upds, lambda r: download_pack(r, f"/tmp/pack_{r}")))
+    confirm(upds)
+
+
+def hello():
+    """setup helper: replies to /start with the chat id, in Telegram only (never in the public log)"""
+    upds = updates()
+    for u in upds:
+        m = u.get("message")
+        if m and m.get("text", "").startswith("/start"):
+            tg("sendMessage", chat_id=m["chat"]["id"],
+               text=f"Hi Mr Samra. Your chat id is {m['chat']['id']}. Add it in GitHub as the secret TELEGRAM_CHAT_ID.")
+    confirm(upds)
+    print(f"Answered {sum(1 for u in upds if u.get('message'))} message(s).")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["ask", "poll", "hello"])
+    ap.add_argument("--run")
+    ap.add_argument("--dir")
+    ap.add_argument("--wait", type=int, default=240)
+    a = ap.parse_args()
+    if not env("TELEGRAM_BOT_TOKEN"):
+        print("TELEGRAM_BOT_TOKEN is not set yet: auto-posting is off.")
+        sys.exit(0)
+    if a.cmd == "hello":
+        hello()
+    elif not env("TELEGRAM_CHAT_ID"):
+        print("TELEGRAM_CHAT_ID is not set yet: run the 'hello' step first.")
+    elif a.cmd == "ask":
+        ask(a.run, Path(a.dir), a.wait)
+    else:
+        poll()
