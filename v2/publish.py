@@ -258,6 +258,8 @@ def poll():
 
 def hello():
     """setup helper: replies to /start with the chat id, in Telegram only (never in the public log)"""
+    me = tg("getMe") or {}
+    print(f"Token belongs to bot @{me.get('username')}")
     upds = updates()
     for u in upds:
         m = u.get("message")
