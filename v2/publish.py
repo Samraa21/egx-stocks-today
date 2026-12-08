@@ -42,8 +42,16 @@ env = os.environ.get
 def tg(method, **kw):
     tok = env("TELEGRAM_BOT_TOKEN")
     files = kw.pop("_files", None)
-    r = requests.post(f"https://api.telegram.org/bot{tok}/{method}", data=kw if files else None,
-                      json=None if files else kw, files=files, timeout=120)
+    for attempt in range(4):
+        try:
+            r = requests.post(f"https://api.telegram.org/bot{tok}/{method}", data=kw if files else None,
+                              json=None if files else kw, files=files, timeout=120)
+            break
+        except requests.RequestException:
+            if attempt == 3:
+                print(f"Telegram {method}: no connection")
+                return None
+            time.sleep(5)
     try:
         j = r.json()
     except ValueError:
