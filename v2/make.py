@@ -217,7 +217,7 @@ def ease_io(x):
     return x * x * (3 - 2 * x)
 
 
-END_SECS = 15.0     # outro held long enough for YouTube end-screen elements (needs 5-20 s)
+END_SECS = 20.0     # outro = YouTube's maximum end-screen length (20 s), so Watch Next + Subscribe show the whole time
 
 
 def slot(sc, d):
