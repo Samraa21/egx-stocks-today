@@ -338,10 +338,10 @@ def x_outro(C, v, p, beat, bp):
     C.t((80, 690), "plus the daily market review", 36, "b", MUTED, e3)
     C.t((80, 880), "Data only · Not investment advice · AI-generated voice", 24, "b", MUTED, e3)
     e4 = stag(p, 3, 4)
-    C.d.rounded_rectangle([1000, 200, 1840, 672], 24, outline=A(WHITE, 0.55 * e4), width=4, fill=(255, 255, 255, int(14 * e4)))
-    C.t((1420, 436), "WATCH NEXT ▶", 44, "x", WHITE, e4 * 0.85, "mm")
-    C.d.ellipse([1290, 700, 1550, 960], outline=A(C.acc, 0.8 * e4), width=5, fill=(*C.acc, int(20 * e4)))
-    C.t((1420, 830), "SUBSCRIBE", 30, "x", C.acc, e4, "mm")
+    C.d.rounded_rectangle([1092, 196, 1740, 564], 24, outline=A(WHITE, 0.55 * e4), width=4, fill=(255, 255, 255, int(14 * e4)))
+    C.t((1416, 380), "WATCH NEXT ▶", 44, "x", WHITE, e4 * 0.85, "mm")
+    C.d.ellipse([1280, 618, 1576, 914], outline=A(C.acc, 0.8 * e4), width=5, fill=(*C.acc, int(20 * e4)))
+    C.t((1428, 766), "SUBSCRIBE", 30, "x", C.acc, e4, "mm")
 
 
 def x_cta(C, v, p, beat, bp):
