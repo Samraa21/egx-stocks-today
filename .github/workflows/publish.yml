@@ -12,10 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "hello = reply to /start with your chat id (setup); poll = check for a tap now"
+        description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll]
+        options: [hello, poll, ask]
         default: hello
+      run_id:
+        description: "for ask: the EGX daily video run id"
+        required: false
 
 permissions:
   contents: write
@@ -44,7 +47,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q requests
       - name: Get the day's videos
-        if: github.event_name == 'workflow_run'
+        if: github.event_name == 'workflow_run' || inputs.cmd == 'ask'
         id: pack
         continue-on-error: true
         uses: actions/download-artifact@v4
@@ -52,11 +55,11 @@ jobs:
           pattern: EGX_*
           merge-multiple: true
           path: pack
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Ask on Telegram and wait for the tap
-        if: github.event_name == 'workflow_run' && steps.pack.outcome == 'success'
-        run: python -u v2/publish.py ask --run ${{ github.event.workflow_run.id }} --dir pack
+        if: (github.event_name == 'workflow_run' || inputs.cmd == 'ask') && steps.pack.outcome == 'success'
+        run: python -u v2/publish.py ask --run ${{ github.event.workflow_run.id || inputs.run_id }} --dir pack
       - name: Check for a tap
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.cmd == 'poll')
         run: python -u v2/publish.py poll
