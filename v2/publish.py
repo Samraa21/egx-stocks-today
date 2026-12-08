@@ -135,12 +135,17 @@ def yt_token():
     return r.json()["access_token"]
 
 
+_late = [0]
+
+
 def publish_at(slot):
+    """the Short's Cairo time slot; if that has passed (late approval), space them 45 min apart from now"""
     hh, mm = map(int, slot.split(":"))
     now = dt.datetime.now(CAIRO)
     t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
     if t < now + dt.timedelta(minutes=15):
-        t = now + dt.timedelta(minutes=15)
+        t = now + dt.timedelta(minutes=15 + 45 * _late[0])
+        _late[0] += 1
     return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
