@@ -63,6 +63,9 @@ jobs:
       - name: Check for a tap
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.cmd == 'poll')
         run: python -u v2/publish.py poll
+      - name: Post a run now
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'post'
+        run: python -u v2/publish.py post --run ${{ inputs.run_id }}
       - name: Setup helper
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'hello'
         run: python -u v2/publish.py hello

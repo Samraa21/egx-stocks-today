@@ -201,6 +201,7 @@ def post_all(run_id, pack):
     lines.append("TikTok, Instagram and Facebook: not connected yet, post those by hand for now.")
     s[str(run_id)] = {"done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
     save_state(s)
+    print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
 
 
@@ -280,15 +281,24 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
     a = ap.parse_args()
-    if not env("TELEGRAM_BOT_TOKEN"):
+    if not env("TELEGRAM_BOT_TOKEN") and a.cmd != "post":
         print("TELEGRAM_BOT_TOKEN is not set yet: auto-posting is off.")
         sys.exit(0)
-    if a.cmd == "hello":
+    if a.cmd == "post":
+        # direct post with no Telegram tap (Mr Samra approved in chat)
+        pack = download_pack(a.run, f"/tmp/pack_{a.run}")
+        if not pack:
+            sys.exit("Couldn't find that run's videos.")
+        if not env("TELEGRAM_CHAT_ID"):
+            globals()["tg"] = lambda *x, **k: None
+        post_all(a.run, pack)
+        print("Posted.")
+    elif a.cmd == "hello":
         hello()
     elif not env("TELEGRAM_CHAT_ID"):
         print("TELEGRAM_CHAT_ID is not set yet: run the 'hello' step first.")
