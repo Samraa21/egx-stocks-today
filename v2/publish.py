@@ -349,7 +349,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if a.cmd == "shorts":
         # upload extra Shorts public right now: --run "RUN_ID:AR_4,EN_2"
-        run, _, names = a.run.partition(":")
+        run, _, rest = a.run.partition(":")
+        names, _, longs = rest.partition(":")
+        lid = dict(zip(["ar", "en"], longs.split(","))) if longs else {}
         pack = download_pack(run, f"/tmp/pack_{run}")
         if not pack:
             sys.exit("Couldn't find that run's videos.")
@@ -360,6 +362,10 @@ if __name__ == "__main__":
                 continue
             it.pop("slot", None)
             it["kind"] = "short_now"
+            lang = "ar" if it["name"].startswith("AR") else "en"
+            if lid.get(lang):
+                lead = "▶️ الفيديو الكامل: " if lang == "ar" else "▶️ Full video: "
+                it["desc"] = f"{lead}https://youtu.be/{lid[lang]}\n{it['desc']}"
             try:
                 print("public now:", it["name"], "https://youtu.be/" + yt_upload(tok, it))
             except Exception as e:
