@@ -32,8 +32,8 @@ CAIRO = ZoneInfo("Africa/Cairo")
 
 # What goes to YouTube each trading day. YouTube allows about 6 uploads a day on the free quota (1,600 units each).
 YT_LONG = ["ar", "en"]                       # long reviews: public as soon as you approve
-YT_SHORTS = ["AR_1", "EN_1", "AR_2", "AR_3"]  # Shorts: scheduled through the evening
-SHORT_SLOTS_CAIRO = ["16:00", "18:00", "20:00", "21:30"]
+YT_SHORTS = ["AR_1", "EN_1", "AR_2", "EN_2", "AR_3", "EN_3", "AR_4", "EN_4"]  # all 8 Shorts, scheduled through the evening
+SHORT_SLOTS_CAIRO = ["16:00", "16:45", "17:30", "18:15", "19:00", "19:45", "20:30", "21:15"]
 
 env = os.environ.get
 
@@ -343,7 +343,13 @@ if __name__ == "__main__":
     elif a.cmd == "hello":
         hello()
     elif not env("TELEGRAM_CHAT_ID"):
-        print("TELEGRAM_CHAT_ID is not set yet: run the 'hello' step first.")
+        if a.cmd == "ask":
+            # no Telegram set up: post straight away so the day's videos never sit unposted (Mr Samra, 9 Dec 2026)
+            print("TELEGRAM_CHAT_ID is not set: posting without the Telegram tap.")
+            globals()["tg"] = lambda *x, **k: None
+            post_all(a.run, Path(a.dir))
+        else:
+            print("TELEGRAM_CHAT_ID is not set yet: run the 'hello' step first.")
     elif a.cmd == "ask":
         ask(a.run, Path(a.dir), a.wait)
     else:
