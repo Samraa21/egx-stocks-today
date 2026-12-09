@@ -286,7 +286,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -302,6 +302,16 @@ if __name__ == "__main__":
             st, pd = v["status"], v.get("processingDetails", {})
             print(v["id"], "|", st.get("uploadStatus"), "|", pd.get("processingStatus"), "|", st.get("privacyStatus"), "|",
                   st.get("publishAt", "-"), "|", st.get("containsSyntheticMedia"), "|", v["contentDetails"].get("duration"), "|", v["snippet"]["title"][:50])
+        sys.exit(0)
+    if a.cmd == "public":
+        # make scheduled videos public right now (run_id = comma-separated video ids)
+        tok = yt_token()
+        h = {"Authorization": f"Bearer {tok}"}
+        for vid in [v.strip() for v in a.run.split(",") if v.strip()]:
+            r = requests.put("https://www.googleapis.com/youtube/v3/videos?part=status", headers=h, timeout=60,
+                             json={"id": vid, "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
+                                                         "containsSyntheticMedia": True}})
+            print(vid, "public now" if r.status_code == 200 else f"failed ({r.status_code}): {r.text[:200]}")
         sys.exit(0)
     if a.cmd == "post":
         # direct post with no Telegram tap (Mr Samra approved in chat)
