@@ -157,9 +157,11 @@ def yt_upload(tok, it):
         status["privacyStatus"] = "public"
     body = {"snippet": {"title": it["title"][:100], "description": it["desc"][:4900], "tags": it["tags"],
                         "categoryId": "25", "defaultLanguage": "ar" if re.search("[؀-ۿ]", it["title"]) else "en"},
-            "status": status}
+            "status": status,
+            "recordingDetails": {"locationDescription": "Cairo, Egypt",
+                                 "location": {"latitude": 30.0444, "longitude": 31.2357}}}
     h = {"Authorization": f"Bearer {tok}"}
-    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,recordingDetails",
                       headers={**h, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4"},
                       json=body, timeout=60)
     if r.status_code != 200:
