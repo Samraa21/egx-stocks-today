@@ -286,7 +286,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -312,6 +312,24 @@ if __name__ == "__main__":
                              json={"id": vid, "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
                                                          "containsSyntheticMedia": True}})
             print(vid, "public now" if r.status_code == 200 else f"failed ({r.status_code}): {r.text[:200]}")
+        sys.exit(0)
+    if a.cmd == "shorts":
+        # upload extra Shorts public right now: --run "RUN_ID:AR_4,EN_2"
+        run, _, names = a.run.partition(":")
+        pack = download_pack(run, f"/tmp/pack_{run}")
+        if not pack:
+            sys.exit("Couldn't find that run's videos.")
+        globals()["YT_SHORTS"] = [n.strip() for n in names.split(",") if n.strip()]
+        tok = yt_token()
+        for it in plan(pack):
+            if it["kind"] != "short":
+                continue
+            it.pop("slot", None)
+            it["kind"] = "short_now"
+            try:
+                print("public now:", it["name"], "https://youtu.be/" + yt_upload(tok, it))
+            except Exception as e:
+                print("failed:", it["name"], e)
         sys.exit(0)
     if a.cmd == "post":
         # direct post with no Telegram tap (Mr Samra approved in chat)

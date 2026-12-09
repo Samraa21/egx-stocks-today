@@ -14,7 +14,7 @@ on:
       cmd:
         description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask, post, check, public]
+        options: [hello, poll, ask, post, check, public, shorts]
         default: hello
       run_id:
         description: "for ask or post: the EGX daily video run id"
@@ -73,6 +73,9 @@ jobs:
       - name: Make videos public now (run_id = comma-separated video ids)
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'public'
         run: python -u v2/publish.py public --run "${{ inputs.run_id }}"
+      - name: Upload extra Shorts now (run_id = RUN_ID:AR_4,EN_2)
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'shorts'
+        run: python -u v2/publish.py shorts --run "${{ inputs.run_id }}"
       - name: Setup helper
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'hello'
         run: python -u v2/publish.py hello
