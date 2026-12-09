@@ -203,9 +203,18 @@ def post_all(run_id, pack):
     items, lines = plan(pack), []
     if env("YT_REFRESH_TOKEN"):
         tok = yt_token()
+        long_ids = {}
         for it in items:
             try:
+                if it["kind"] == "short":
+                    # point each Short to today's long review in the same language (Arabic Short -> Arabic review)
+                    lang = "ar" if it.get("name", "").startswith("AR") else "en"
+                    if long_ids.get(lang):
+                        lead = "▶️ الفيديو الكامل: " if lang == "ar" else "▶️ Full video: "
+                        it["desc"] = f"{lead}https://youtu.be/{long_ids[lang]}\n{it['desc']}"
                 vid = yt_upload(tok, it)
+                if it["kind"] == "long":
+                    long_ids[it["lang"]] = vid
                 when = "now" if it["kind"] == "long" else f"at {it['slot']} Cairo"
                 lines.append(f"✅ YouTube {when}: {it['title'][:60]}\nhttps://youtu.be/{vid}")
             except Exception as e:  # keep going with the rest
