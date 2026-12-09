@@ -320,7 +320,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts", "test"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts", "test", "send"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -376,6 +376,12 @@ if __name__ == "__main__":
         print("Posted.")
     elif a.cmd == "hello":
         hello()
+    elif a.cmd == "send":
+        pack = download_pack(a.run, f"/tmp/pack_{a.run}")
+        if not pack:
+            sys.exit("Couldn't find that run's videos.")
+        send_shorts(plan(pack))
+        print("Sent the Shorts to Telegram.")
     elif a.cmd == "test":
         ok = tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"),
                 text="✅ Test from EGX Poster: you're connected. Every trading day after the videos are built, I'll send you the titles here with Post it / Skip.")
