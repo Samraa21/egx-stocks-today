@@ -32,7 +32,7 @@ CAIRO = ZoneInfo("Africa/Cairo")
 
 # What goes to YouTube each trading day. YouTube allows about 6 uploads a day on the free quota (1,600 units each).
 YT_LONG = ["ar", "en"]                       # long reviews: public as soon as you approve
-YT_SHORTS = ["AR_1", "EN_1", "AR_2", "EN_2", "AR_3", "EN_3", "AR_4", "EN_4"]  # all 8 Shorts, scheduled through the evening
+YT_SHORTS = ["AR_1", "AR_2", "AR_3", "AR_4", "EN_1", "EN_2", "EN_3", "EN_4"]  # all 8 Shorts, scheduled through the evening
 SHORT_SLOTS_CAIRO = ["16:00", "16:45", "17:30", "18:15", "19:00", "19:45", "20:30", "21:15"]
 
 CHAT_FILE = ROOT / "state" / "telegram_chat.json"
