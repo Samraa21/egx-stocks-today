@@ -301,7 +301,7 @@ def hello():
     upds = updates()
     for u in upds:
         m = u.get("message")
-        if m and m.get("text", "").startswith("/start"):
+        if m and m.get("text", "").strip().lower().lstrip("/").startswith("start"):
             CHAT_FILE.write_text(json.dumps({"chat_id": m["chat"]["id"]}))
             tg("sendMessage", chat_id=m["chat"]["id"],
                text="Hi Mr Samra. You're connected: I'll message you here every trading day before anything is posted.")
@@ -311,7 +311,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts", "test"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -367,6 +367,10 @@ if __name__ == "__main__":
         print("Posted.")
     elif a.cmd == "hello":
         hello()
+    elif a.cmd == "test":
+        ok = tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"),
+                text="✅ Test from EGX Poster: you're connected. Every trading day after the videos are built, I'll send you the titles here with Post it / Skip.")
+        print("Test message sent." if ok else "Test message failed.")
     elif not env("TELEGRAM_CHAT_ID"):
         print("TELEGRAM_CHAT_ID is not set yet: send /start to the bot, then run the 'hello' step.")
     elif a.cmd == "ask":

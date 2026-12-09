@@ -14,7 +14,7 @@ on:
       cmd:
         description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask, post, check, public, shorts]
+        options: [hello, poll, ask, post, check, public, shorts, test]
         default: hello
       run_id:
         description: "for ask or post: the EGX daily video run id"
@@ -76,6 +76,9 @@ jobs:
       - name: Upload extra Shorts now (run_id = RUN_ID:AR_4,EN_2)
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'shorts'
         run: python -u v2/publish.py shorts --run "${{ inputs.run_id }}"
+      - name: Send a test message
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'test'
+        run: python -u v2/publish.py test
       - name: Setup helper
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'hello'
         run: python -u v2/publish.py hello
