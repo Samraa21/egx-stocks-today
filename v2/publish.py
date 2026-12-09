@@ -35,7 +35,14 @@ YT_LONG = ["ar", "en"]                       # long reviews: public as soon as y
 YT_SHORTS = ["AR_1", "EN_1", "AR_2", "EN_2", "AR_3", "EN_3", "AR_4", "EN_4"]  # all 8 Shorts, scheduled through the evening
 SHORT_SLOTS_CAIRO = ["16:00", "16:45", "17:30", "18:15", "19:00", "19:45", "20:30", "21:15"]
 
-env = os.environ.get
+CHAT_FILE = ROOT / "state" / "telegram_chat.json"
+
+
+def env(k, d=None):
+    v = os.environ.get(k) or d
+    if k == "TELEGRAM_CHAT_ID" and not v and CHAT_FILE.exists():
+        v = str(json.loads(CHAT_FILE.read_text()).get("chat_id") or "") or None
+    return v
 
 
 # ---------- Telegram ----------
@@ -210,6 +217,21 @@ def post_all(run_id, pack):
     save_state(s)
     print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
+    send_shorts(items)
+
+
+def send_shorts(items):
+    """TikTok / Instagram / Facebook: send each Short with its caption, ready to save and post"""
+    me = env("TELEGRAM_CHAT_ID")
+    if not me:
+        return
+    tg("sendMessage", chat_id=me, text="For TikTok, Instagram and Facebook: each Short below with its caption. "
+       "Save the video, copy the caption, post, and set the location to Cairo, Egypt.")
+    for it in [i for i in items if i["kind"] == "short"]:
+        cap = it["title"].replace("#shorts", "").strip() + "\n" + it["desc"] + "\n#EGX #EGX30 #البورصة_المصرية #البورصة #مصر"
+        if it["file"].stat().st_size < 49_000_000:
+            with open(it["file"], "rb") as f:
+                tg("sendVideo", chat_id=me, caption=cap[:1000], _files={"video": f})
 
 
 def handle(upds, pack_for):
@@ -280,8 +302,9 @@ def hello():
     for u in upds:
         m = u.get("message")
         if m and m.get("text", "").startswith("/start"):
+            CHAT_FILE.write_text(json.dumps({"chat_id": m["chat"]["id"]}))
             tg("sendMessage", chat_id=m["chat"]["id"],
-               text=f"Hi Mr Samra. Your chat id is {m['chat']['id']}. Add it in GitHub as the secret TELEGRAM_CHAT_ID.")
+               text="Hi Mr Samra. You're connected: I'll message you here every trading day before anything is posted.")
     confirm(upds)
     print(f"Answered {sum(1 for u in upds if u.get('message'))} message(s).")
 
@@ -345,13 +368,7 @@ if __name__ == "__main__":
     elif a.cmd == "hello":
         hello()
     elif not env("TELEGRAM_CHAT_ID"):
-        if a.cmd == "ask":
-            # no Telegram set up: post straight away so the day's videos never sit unposted (Mr Samra, 9 Dec 2026)
-            print("TELEGRAM_CHAT_ID is not set: posting without the Telegram tap.")
-            globals()["tg"] = lambda *x, **k: None
-            post_all(a.run, Path(a.dir))
-        else:
-            print("TELEGRAM_CHAT_ID is not set yet: run the 'hello' step first.")
+        print("TELEGRAM_CHAT_ID is not set yet: send /start to the bot, then run the 'hello' step.")
     elif a.cmd == "ask":
         ask(a.run, Path(a.dir), a.wait)
     else:
