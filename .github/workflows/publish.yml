@@ -14,7 +14,7 @@ on:
       cmd:
         description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask, post, check, public, shorts, test, send]
+        options: [hello, poll, ask, post, now, check, public, shorts, test, send]
         default: hello
       run_id:
         description: "for ask or post: the EGX daily video run id"
@@ -65,8 +65,8 @@ jobs:
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.cmd == 'poll')
         run: python -u v2/publish.py poll
       - name: Post a run now
-        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'post'
-        run: python -u v2/publish.py post --run ${{ inputs.run_id }}
+        if: github.event_name == 'workflow_dispatch' && (inputs.cmd == 'post' || inputs.cmd == 'now')
+        run: python -u v2/publish.py ${{ inputs.cmd }} --run ${{ inputs.run_id }}
       - name: Check YouTube videos (run_id = comma-separated video ids)
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'check'
         run: python -u v2/publish.py check --run "${{ inputs.run_id }}"

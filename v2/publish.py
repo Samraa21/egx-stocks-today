@@ -143,6 +143,7 @@ def yt_token():
 
 
 _late = [0]
+NOW = [False]  # "now" command: everything public immediately
 
 
 def publish_at(slot):
@@ -212,10 +213,14 @@ def post_all(run_id, pack):
                     if long_ids.get(lang):
                         lead = "▶️ الفيديو الكامل: " if lang == "ar" else "▶️ Full video: "
                         it["desc"] = f"{lead}https://youtu.be/{long_ids[lang]}\n{it['desc']}"
+                if NOW[0] and it["kind"] == "short":
+                    it["kind"] = "short_now"  # public right away, no schedule
                 vid = yt_upload(tok, it)
+                if NOW[0]:
+                    time.sleep(60)  # 1 min apart so they show in order
                 if it["kind"] == "long":
                     long_ids[it["lang"]] = vid
-                when = "now" if it["kind"] == "long" else f"at {it['slot']} Cairo"
+                when = "now" if it["kind"] != "short" else f"at {it['slot']} Cairo"
                 lines.append(f"✅ YouTube {when}: {it['title'][:60]}\nhttps://youtu.be/{vid}")
             except Exception as e:  # keep going with the rest
                 lines.append(f"⚠️ YouTube: {it['title'][:60]}\n{e}")
@@ -320,7 +325,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "check", "public", "shorts", "test", "send"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "now", "check", "public", "shorts", "test", "send"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -371,6 +376,9 @@ if __name__ == "__main__":
             except Exception as e:
                 print("failed:", it["name"], e)
         sys.exit(0)
+    if a.cmd == "now":
+        NOW[0] = True
+        a.cmd = "post"
     if a.cmd == "post":
         # direct post with no Telegram tap (Mr Samra approved in chat)
         pack = download_pack(a.run, f"/tmp/pack_{a.run}")
