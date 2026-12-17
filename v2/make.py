@@ -130,6 +130,35 @@ def tts_many(jobs, silent=False, workers=6):
                 [[k * step, step * 0.9, w] for k, w in enumerate(words)], ensure_ascii=False))
             out.append(dur(path))
         return out
+    cache = os.environ.get("VOICE_CACHE", "").strip()
+    if cache and not silent:   # each line is voiced once per day and shared by all build machines (ElevenLabs credits)
+        import hashlib
+        cdir = Path(cache)
+        cdir.mkdir(parents=True, exist_ok=True)
+
+        def key(j):
+            who = eleven_voice(j[1]) or VOICES[j[1]]
+            return cdir / hashlib.sha1(f"{who}|{j[1]}|{speak.for_voice(j[0], j[1])}".encode()).hexdigest()
+        todo = []
+        for j in jobs:
+            k = key(j)
+            if k.with_suffix(".mp3").exists() and k.with_suffix(".json").exists():
+                shutil.copy(k.with_suffix(".mp3"), j[2])
+                shutil.copy(k.with_suffix(".json"), Path(j[2]).with_suffix(".json"))
+            else:
+                todo.append(j)
+        if todo:
+            os.environ["VOICE_CACHE"] = ""
+            try:
+                tts_many(todo, silent, workers)
+            finally:
+                os.environ["VOICE_CACHE"] = cache
+            for j in todo:
+                k = key(j)
+                shutil.copy(j[2], k.with_suffix(".mp3"))
+                shutil.copy(Path(j[2]).with_suffix(".json"), k.with_suffix(".json"))
+        print(f"[tts] {len(jobs) - len(todo)} of {len(jobs)} lines from the shared voice cache", flush=True)
+        return [dur(j[2]) for j in jobs]
     if eleven_voice("en") or eleven_voice("ar"):
         el = [j for j in jobs if eleven_voice(j[1])]
         rest = [j for j in jobs if not eleven_voice(j[1])]
@@ -551,7 +580,7 @@ DAILY_SHORT_GROUPS = list(SHORT_GROUPS)
 WEEKLY_SHORT_GROUPS = [("THE WEEK ON THE EGX", ["hook", "egx30", "days"]),
                        ("THE WEEK'S GAINERS & LOSERS", ["gainers", "losers", "why"]),
                        ("EGP · GOLD · NEXT WEEK", ["fx", "gold", "watch"])]
-SHORT_MIN, SHORT_MAX = 65.0, 90.0
+SHORT_MIN, SHORT_MAX = 65.0, 88.0   # Facebook Reels stop at 90 s
 FONTS_DIR = ROOT / "fonts"
 
 
@@ -794,6 +823,32 @@ def yt_text(D, R, lang, chaps, total, short_list):
     return txt
 
 
+def social_hook(D, R, lang, group):
+    """first line of the TikTok / Instagram / Facebook caption: the Short's story in one sentence, numbers from data.json"""
+    try:
+        e = D["indices"]["EGX30"]
+        up = e["change"] >= 0
+        if group == "EGX30 TODAY":
+            return (f"EGX30 {'rose' if up else 'fell'} {R.p(abs(e['change']), False)} today to {R.n(e['close'])}. "
+                    "Here's what moved Egypt's stock market." if lang == "en" else
+                    f"إيجي إكس 30 {'ارتفع' if up else 'تراجع'} النهارده {R.p(abs(e['change']), False)} وقفل عند {R.n(e['close'])}. "
+                    "ده اللي حرك البورصة المصرية.")
+        if group == "TOP GAINERS & LOSERS":
+            g, l = D["gainers"][0], D["losers"][0]
+            return (f"Biggest movers on the Egyptian Exchange today: {g['name']} {R.p(g['change'])} and {l['name']} {R.p(l['change'])}."
+                    if lang == "en" else
+                    f"أكتر الأسهم حركة في البورصة المصرية النهارده: {g.get('name_ar') or g['name']} {R.p(g['change'])} "
+                    f"و{l.get('name_ar') or l['name']} {R.p(l['change'])}.")
+        if group == "TODAY'S LESSON":
+            import extra
+            T = extra.TOPICS[D["lesson"]]
+            return (f"Beginner lesson: {T['title']}. {T['hook_en']}" if lang == "en"
+                    else f"درس للمبتدئين: {T['ar']}. {T['hook_ar']}")
+    except Exception:
+        return ""
+    return ""
+
+
 def shorts_text(D, R, lang, short_list, names, chg):
     date_en = script.dlabel(D["session_date"], "en")
     date_ar = script.dlabel(D["session_date"], "ar")
@@ -802,7 +857,8 @@ def shorts_text(D, R, lang, short_list, names, chg):
         ne, na = names.get(t, (t, t))
         st = f"{ne} | EGX30 {R.p(chg)} | {date_en} #shorts" if lang == "en" else \
              f"{na} | البورصة المصرية اليوم | {date_ar} #shorts"
-        txt += f"\n=== SHORT {p.name} ({length:.0f}s) ===\nTITLE:\n{st}\nDESCRIPTION:\n" + \
+        social = social_hook(D, R, lang, t)
+        txt += f"\n=== SHORT {p.name} ({length:.0f}s) ===\nTITLE:\n{st}\n" + (f"SOCIAL:\n{social}\n" if social else "") + "DESCRIPTION:\n" + \
                ("Full breakdown on YouTube: @EGXStocksToday. Data only, not investment advice. AI-generated voice." if lang == "en"
                 else "التحليل الكامل على يوتيوب: @EGXStocksToday. بيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.") + "\n"
     return txt
@@ -952,7 +1008,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         for lang in ("en", "ar"):
             sc[lang] = script.cut(sc[lang])
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
-    if "shorts" in parts:
+    if "shorts" in parts or "voice" in parts:
         jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
     res = tts_many(jobs, silent)
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
@@ -975,6 +1031,9 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
                     durs_all[lang][i] = d
         print(f"[{lang}] voice length {sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang])):.0f}s", flush=True)
     print(f"[tts] voice lines done in {time.time() - t0:.0f}s", flush=True)
+    if parts == ["voice"]:   # the "voice" job only fills the shared voice cache
+        th.join()
+        return
     th.join()
     print(f"[render] pictures ready {time.time() - t0:.0f}s after start", flush=True)
 

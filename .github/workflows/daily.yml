@@ -1,6 +1,6 @@
 name: EGX daily video
 
-# Sun-Thu: daily review (EN + AR) + 8 Shorts + 2 Instagram posts, aimed at ~13:57 Barcelona (15 min after final prices).
+# Sun-Thu: daily review (EN + AR) with a beginner lesson + 6 Shorts (3 per language) + 2 Instagram posts, aimed at ~13:57 Barcelona (15 min after final prices).
 # Friday: weekly review (EN + AR) + 8 Shorts + 2 Instagram posts, ready ~09:00-09:30 Barcelona.
 # How it's fast: 1 machine fetches the numbers at the close, then 4 machines work at the same time
 # (EN review, AR review, EN Shorts, AR Shorts), then everything is packed into one download.
@@ -78,19 +78,20 @@ jobs:
             sleep 5
           done
 
-  build:
+  # each voice line is made once per language and shared by the review and Shorts machines
+  # (Mr Samra's ElevenLabs clone is billed per character; until its secret exists this uses the free stock voice)
+  voice:
     needs: data
     if: needs.data.outputs.dir != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { lang: en, part: review, extras: "--extras" }
-          - { lang: ar, part: review, extras: "" }
-          - { lang: en, part: shorts, extras: "" }
-          - { lang: ar, part: shorts, extras: "" }
+        lang: [en, ar]
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      VOICE_CACHE: voice_cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -105,6 +106,48 @@ jobs:
         with:
           name: data
           path: ${{ needs.data.outputs.dir }}
+      - name: Voice ${{ matrix.lang }}
+        run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part voice
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice_${{ matrix.lang }}
+          path: voice_cache
+          retention-days: 2
+
+  build:
+    needs: [data, voice]
+    if: needs.data.outputs.dir != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: en, part: review, extras: "--extras" }
+          - { lang: ar, part: review, extras: "" }
+          - { lang: en, part: shorts, extras: "" }
+          - { lang: ar, part: shorts, extras: "" }
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      VOICE_CACHE: voice_cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: ${{ needs.data.outputs.dir }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: voice_${{ matrix.lang }}
+          path: voice_cache
       - name: Make ${{ matrix.lang }} ${{ matrix.part }}
         run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part ${{ matrix.part }} ${{ matrix.extras }}
       - uses: actions/upload-artifact@v4
