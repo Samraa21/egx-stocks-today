@@ -98,7 +98,7 @@ def background():
 
 
 CHAPTERS = [("OVERVIEW", ("hook", "egx30", "days", "market")), ("NEWS", ("drivers",)), ("MOVERS", ("gainers", "losers", "why")),
-            ("MONEY & SECTORS", ("most", "sectors", "heatmap")), ("EGP", ("fx",)), ("GOLD", ("gold",)), ("AHEAD", ("watch",))]
+            ("MONEY & SECTORS", ("most", "sectors", "heatmap")), ("EGP", ("fx",)), ("GOLD", ("gold",)), ("AHEAD", ("watch",)), ("LESSON", ("lesson",))]
 
 
 # Friday weekly review: same graphics, "this week" wording. make.py fills this; empty on trading days.
@@ -605,31 +605,56 @@ def s_watch(C, v, p, beat, bp):
         C.t((1824 + dx, cy), kind.upper(), 30, "b", MUTED, e, "rm")
 
 
+def s_lesson(C, v, p, beat, bp):
+    """today's beginner lesson: title, one-line question, three key points"""
+    C.title(v.get("title", "BEGINNER LESSON"), v.get("sub", ""), p)
+    pts = v.get("points") or []
+    n = max(1, len(pts))
+    h = min(190, (900 - 290 - 24 * (n - 1)) / n)
+    for k, (key, text) in enumerate(pts):
+        a = stag(p, k + 1, n + 1)
+        y0 = 290 + k * (h + 24)
+        dx = 80 * (1 - a)
+        C.card([60 + dx, y0, 1860 + dx, y0 + h], a, hl=ease(bp) if k == beat else 0)
+        cy = y0 + h / 2
+        C.d.ellipse([100 + dx, cy - 34, 168 + dx, cy + 34], fill=A(ACC, a))
+        C.t((134 + dx, cy), str(k + 1), 36, "x", (12, 12, 24), a, "mm")
+        C.t((210 + dx, cy), key, 42, "x", ACC, a, "lm")
+        C.t((760 + dx, cy), C.fit(text, 38, "b", 1060), 38, "b", WHITE, a, "lm")
+
+
 def s_outro(C, v, p, beat, bp):
-    """end screen: left = recap, right = empty zones where YouTube's end-screen video + subscribe elements go"""
+    """end slide, fully drawn into the video (Mr Samra, 17 Dec 2026): no empty boxes waiting for YouTube Studio
+    elements. Left = today's recap; right = what to watch next, with the links in the description."""
     ch = v["raw_change"]
     e = stag(p, 0, 4)
-    C.t((80, 250), "THANKS FOR", 60, "x", MUTED, e)
-    C.t((80, 320), "WATCHING", 110, "x", WHITE, e)
+    C.t((80, 230), "THANKS FOR", 60, "x", MUTED, e)
+    C.t((80, 300), "WATCHING", 110, "x", WHITE, e)
     e2 = stag(p, 1, 4)
-    C.t((80, 500), f"EGX30 {v['close']}", 54, "b", WHITE, e2)
-    C.pill(80, 610, pct_label(v["change"], ch), 44, col(ch), e2, anchor="l")
+    C.t((80, 480), f"EGX30 {v['close']}", 54, "b", WHITE, e2)
+    C.pill(80, 590, pct_label(v["change"], ch), 44, col(ch), e2, anchor="l")
     e3 = stag(p, 2, 4)
-    C.t((80, 730), "New review after every", 36, "b", MUTED, e3)
-    C.t((80, 780), "EGX trading session", 36, "b", MUTED, e3)
+    C.t((80, 700), "New review after every EGX trading session", 32, "b", MUTED, e3)
+    C.t((80, 750), "YouTube · TikTok · Instagram · Facebook", 32, "b", ACC, e3)
     C.t((80, 900), "Data only · Not investment advice · AI-generated voice", 24, "b", MUTED, e3)
     e4 = stag(p, 3, 4)
-    # YouTube end-screen zones (Mr Samra places the elements here in YouTube Studio)
-    C.d.rounded_rectangle([1092, 196, 1740, 564], 24, outline=A(WHITE, 0.55 * e4), width=4, fill=(255, 255, 255, int(14 * e4)))
-    C.t((1416, 380), "WATCH NEXT ▶", 44, "x", WHITE, e4 * 0.85, "mm")
-    C.d.ellipse([1280, 618, 1576, 914], outline=A(ACC, 0.8 * e4), width=5, fill=(250, 204, 21, int(20 * e4)))   # box + circle match where YouTube Studio lets its Video (648x368) and Subscribe elements sit without overlapping (8 Dec)
-    C.t((1428, 766), "SUBSCRIBE", 30, "x", ACC, e4, "mm")
+    x0, y0, x1, y1 = 1040 + 60 * (1 - e4), 200, 1860 + 60 * (1 - e4), 880
+    C.card([x0, y0, x1, y1], e4, hl=0.9 * e4)
+    C.pill(x0 + 40, y0 + 60, "WATCH NEXT", 30, ACC, e4, anchor="l")
+    nx = v.get("next") or {}
+    C.t((x0 + 40, y0 + 130), nx.get("kicker", "TODAY'S BEGINNER LESSON"), 30, "b", MUTED, e4)
+    for j, ln in enumerate(C.wrap(nx.get("title", "Finance explained in one minute"), 64, "x", x1 - x0 - 80, 3)):
+        C.t((x0 + 40, y0 + 190 + j * 78), ln, 64, "x", WHITE, e4)
+    if nx.get("sub"):
+        for j, ln in enumerate(C.wrap(nx["sub"], 32, "b", x1 - x0 - 80, 2)):
+            C.t((x0 + 40, y0 + 450 + j * 44), ln, 32, "b", MUTED, e4)
+    C.t((x0 + 40, y1 - 70), "▶  Link in the description", 36, "x", ACC, e4)
 
 
 SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", "drivers": "What moved the market",
            "gainers": "Top movers", "losers": "Top movers", "why": "Top movers", "most": "Liquidity",
            "sectors": "Sectors", "heatmap": "Heatmap", "fx": "Egyptian pound", "gold": "Gold & silver",
-           "watch": "What to watch", "outro": "", "days": "Sectors"}
+           "watch": "What to watch", "outro": "", "days": "Sectors", "lesson": "Beginner lesson"}
 
 
 def draw(scene, date_label, p, beat=-1, bp=0.0):
@@ -640,7 +665,7 @@ def draw(scene, date_label, p, beat=-1, bp=0.0):
     v, k = scene["vis"], scene["kind"]
     fn = {"hook": s_hook, "egx30": s_egx30, "market": s_market, "drivers": s_drivers, "why": s_why,
           "most": s_most, "sectors": s_sectors, "heatmap": s_heatmap, "fx": s_fx, "gold": s_gold,
-          "watch": s_watch, "outro": s_outro, "days": s_sectors}.get(k)
+          "watch": s_watch, "outro": s_outro, "days": s_sectors, "lesson": s_lesson}.get(k)
     if k in ("gainers", "losers"):
         s_movers(C, v, p, beat, bp, k)
     else:

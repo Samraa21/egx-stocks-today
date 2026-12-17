@@ -7,6 +7,7 @@
 """
 import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -48,10 +49,10 @@ SEG_X = {"intro": ("Intro", "المقدمة"), "facts": ("The basics", "الأس
          **{f"q{i}": (f"Question {i}", f"السؤال {i}") for i in range(1, 6)}}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
              "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
-             "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "outro": "Outro"}
+             "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "lesson": "Beginner lesson", "outro": "Outro"}
 SEG_TITLE_AR = {"hook": "المقدمة", "overview": "نظرة على السوق", "drivers": "إيه اللي حرك السوق",
                 "movers": "الأكثر ارتفاعاً وانخفاضاً", "liquidity": "الأكثر تداولاً والقطاعات وخريطة السوق",
-                "egp": "الجنيه المصري", "gold": "الدهب والفضة", "watch": "نتابع إيه", "outro": "الختام"}
+                "egp": "الجنيه المصري", "gold": "الدهب والفضة", "watch": "نتابع إيه", "lesson": "درس للمبتدئين", "outro": "الختام"}
 
 
 def ff():
@@ -129,6 +130,13 @@ def tts_many(jobs, silent=False, workers=6):
                 [[k * step, step * 0.9, w] for k, w in enumerate(words)], ensure_ascii=False))
             out.append(dur(path))
         return out
+    if eleven_voice("en") or eleven_voice("ar"):
+        el = [j for j in jobs if eleven_voice(j[1])]
+        rest = [j for j in jobs if not eleven_voice(j[1])]
+        eleven_many(el, workers=3)
+        if rest:
+            tts_many(rest, silent, workers)
+        return [dur(j[2]) for j in jobs]
     import edge_tts
     Communicate = edge_tts.Communicate   # standard quality: Mr Samra preferred it over 96 kbps (2 Dec 2026)
     sem = asyncio.Semaphore(workers)
@@ -166,6 +174,86 @@ def tts_many(jobs, silent=False, workers=6):
         await asyncio.gather(*(one(*j) for j in jobs))
     asyncio.run(go())
     return [dur(j[2]) for j in jobs]
+
+
+def eleven_voice(lang):
+    """Mr Samra's own cloned voice (ElevenLabs), used once BOTH exist: the API key in the GitHub secret
+    ELEVENLABS_API_KEY (never in this public repo) and the voice ID in config.json. Until then the stock voice."""
+    if not os.environ.get("ELEVENLABS_API_KEY", "").strip():
+        return ""
+    try:
+        ids = json.loads((ROOT / "config.json").read_text()).get("elevenlabs_voice_ids") or {}
+    except Exception:
+        ids = {}
+    env = os.environ.get(f"ELEVENLABS_VOICE_ID_{lang.upper()}", "").strip()
+    return env or (ids.get(lang) or "").strip() or (ids.get("en") or "").strip()   # one clone speaks both languages
+
+
+ELEVEN_MODEL = "eleven_multilingual_v2"
+ELEVEN_SETTINGS = {"stability": 0.5, "similarity_boost": 0.85, "style": 0.0, "use_speaker_boost": True}
+
+
+def eleven_words(al):
+    """ElevenLabs character timings -> [[start, duration, word], ...], the same shape edge-tts gives"""
+    chars = al.get("characters") or []
+    st = al.get("character_start_times_seconds") or []
+    en = al.get("character_end_times_seconds") or []
+    words, cur, a, b = [], "", None, None
+    for c, s0, e0 in zip(chars, st, en):
+        if c.isspace():
+            if cur:
+                words.append([a, max(0.01, b - a), cur])
+            cur, a = "", None
+            continue
+        if a is None:
+            a = s0
+        cur += c
+        b = e0
+    if cur:
+        words.append([a, max(0.01, b - a), cur])
+    return words
+
+
+def eleven_many(jobs, workers=3):
+    """voice lines with the cloned voice; word timings come back with the audio (for captions and subtitles)"""
+    import base64
+    from concurrent.futures import ThreadPoolExecutor
+    import requests
+    key = os.environ["ELEVENLABS_API_KEY"].strip()
+
+    def one(job):
+        text, lang, path = job
+        spoken = speak.for_voice(text, lang)
+        url = (f"https://api.elevenlabs.io/v1/text-to-speech/{eleven_voice(lang)}/with-timestamps"
+               "?output_format=mp3_44100_128")
+        body = {"text": spoken, "model_id": ELEVEN_MODEL, "voice_settings": ELEVEN_SETTINGS,
+                "language_code": lang}
+        for attempt in range(6):
+            try:
+                r = requests.post(url, json=body, headers={"xi-api-key": key}, timeout=120)
+                if r.status_code == 400 and "language_code" in r.text:   # some models refuse the language hint
+                    body.pop("language_code", None)
+                    continue
+                if r.status_code in (401, 403):
+                    raise SystemExit(f"[tts] ElevenLabs refused the key ({r.status_code}): check the ELEVENLABS_API_KEY secret")
+                r.raise_for_status()
+                js = r.json()
+                Path(path).write_bytes(base64.b64decode(js["audio_base64"]))
+                words = eleven_words(js.get("alignment") or js.get("normalized_alignment") or {})
+                if not words:
+                    ws, secs = spoken.split(), dur(path)
+                    words = [[k * secs / len(ws), secs / len(ws) * 0.9, w] for k, w in enumerate(ws)]
+                Path(path).with_suffix(".json").write_text(json.dumps(words, ensure_ascii=False))
+                return
+            except SystemExit:
+                raise
+            except Exception as e:
+                print(f"[tts] elevenlabs {lang} {Path(path).name} retry {attempt + 1}: {type(e).__name__}", flush=True)
+                time.sleep(2 + 2 * attempt)
+        raise RuntimeError(f"ElevenLabs failed for {lang} {Path(path).name}")
+
+    with ThreadPoolExecutor(workers) as ex:
+        list(ex.map(one, jobs))
 
 
 def render_frames(scenes, label, work):
@@ -217,7 +305,7 @@ def ease_io(x):
     return x * x * (3 - 2 * x)
 
 
-END_SECS = 20.0     # outro = YouTube's maximum end-screen length (20 s), so Watch Next + Subscribe show the whole time
+END_SECS = 12.0     # drawn-in end slide (17 Dec 2026): no YouTube Studio elements to place, so 12 s is enough
 
 
 def slot(sc, d):
@@ -309,24 +397,113 @@ def srt_time(s):
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
-def make_srt(scenes, lang, durs, starts, out):
+SENT = re.compile(r"(?<=[.!?؟])\s+")
+
+
+def voice_clock(spoken, words):
+    """(character position in the spoken text, time) points from the word timings"""
+    pts, cur = [(0, words[0][0] if words else 0.0)], 0
+    for st, du, w in words:
+        k = spoken.find(w, cur)
+        if k < 0:
+            continue
+        pts += [(k, st), (k + len(w), st + du)]
+        cur = k + len(w)
+    pts.append((len(spoken), pts[-1][1]))
+    return pts
+
+
+def clock_at(pts, c):
+    for (c0, t0), (c1, t1) in zip(pts, pts[1:]):
+        if c0 <= c <= c1:
+            return t0 if c1 == c0 else t0 + (t1 - t0) * (c - c0) / (c1 - c0)
+    return pts[-1][1]
+
+
+SPOKEN_SENT = re.compile(r"\S.*?(?:[.!?؟](?=\s|$)|$)")
+
+
+def written_timings(text, lang, words):
+    """word timings for the WRITTEN line (digits, tickers, normal spelling) from the voice's timings of the
+    SPOKEN line (numbers as words, tickers letter by letter). Each sentence keeps the voice's exact start and
+    end; inside a sentence words match one-to-one when the counts agree, otherwise they share its time by length."""
+    spoken = speak.for_voice(text, lang)
+    sents = [x.strip() for x in SENT.split(text) if x.strip()]
+    ss = list(SPOKEN_SENT.finditer(spoken))
+    pos, cur = [], 0
+    for w in words:
+        k = spoken.find(w[2], cur)
+        pos.append(cur if k < 0 else k)
+        cur = cur if k < 0 else k + len(w[2])
+    if len(ss) != len(sents):
+        ss, sents = [None], [" ".join(sents)]
+    out = []
+    for m, sent in zip(ss, sents):
+        sw = [w for w, q in zip(words, pos) if m is None or m.start() <= q < m.end()]
+        tw = sent.split()
+        if not sw or not tw:
+            continue
+        if len(sw) == len(tw):
+            out += [[a, d, t] for (a, d, _), t in zip(sw, tw)]
+            continue
+        a, b = sw[0][0], sw[-1][0] + sw[-1][1]
+        L = sum(len(x) + 1 for x in tw)
+        t = a
+        for x in tw:
+            d = (b - a) * (len(x) + 1) / L
+            out.append([t, d * 0.95, x])
+            t += d
+    return out
+
+
+def make_srt(scenes, lang, durs, starts, out, work=None):
+    """subtitles in the written words (digits, tickers), timed to the voice: each sentence starts when the voice
+    starts saying it, using the word timings saved with the audio (edge-tts or ElevenLabs)"""
     n, rows = 1, []
+    lead = TF / FPS
     for i, sc in enumerate(scenes):
         text = clean(sc[lang])
-        sents = [s.strip() for s in re.split(r"(?<=[.!?؟])\s+", text) if s.strip()]
-        chunks = []
-        for s in sents:
-            words = s.split()
-            while words:
-                chunks.append(" ".join(words[:14]))
-                words = words[14:]
-        L = sum(len(c) for c in chunks) or 1
-        t = starts[i]
-        for c in chunks:
-            d = durs[i] * len(c) / L
-            rows.append(f"{n}\n{srt_time(t)} --> {srt_time(t + d)}\n{c}\n")
-            n += 1
-            t += d
+        sents = [s.strip() for s in SENT.split(text) if s.strip()]
+        v0 = starts[i] + (lead if i > 0 else 0.0)          # the voice starts after the fade (build_audio)
+        spans = None
+        try:
+            words = json.loads((work / f"{lang}_{i:02d}.json").read_text()) if work else []
+            spoken = speak.for_voice(text, lang)
+            ss = [m for m in re.finditer(r"\S.*?(?:[.!?؟](?=\s|$)|$)", spoken)]
+            if words and len(ss) == len(sents):
+                pts = voice_clock(spoken, words)
+                spans = [(clock_at(pts, m.start()), clock_at(pts, m.end())) for m in ss]
+            elif words:
+                spans = None
+                a, b = words[0][0], words[-1][0] + words[-1][1]
+                L = sum(len(x) for x in sents) or 1
+                spans, t = [], a
+                for x in sents:
+                    d = (b - a) * len(x) / L
+                    spans.append((t, t + d))
+                    t += d
+        except Exception:
+            spans = None
+        if not spans:   # no timings: spread over the scene's voice
+            L = sum(len(x) for x in sents) or 1
+            spans, t = [], 0.0
+            for x in sents:
+                d = durs[i] * len(x) / L
+                spans.append((t, t + d))
+                t += d
+        for x, (a, b) in zip(sents, spans):
+            ws = x.split()
+            chunks = []
+            while ws:   # at most ~12 words / 2 lines on screen
+                chunks.append(" ".join(ws[:12]))
+                ws = ws[12:]
+            L = sum(len(c) for c in chunks) or 1
+            t = a
+            for c in chunks:
+                d = max(0.6, (b - a) * len(c) / L)
+                rows.append(f"{n}\n{srt_time(v0 + t)} --> {srt_time(v0 + t + d)}\n{c}\n")
+                n += 1
+                t += d
     out.write_text("\n".join(rows), encoding="utf-8")
 
 
@@ -364,14 +541,15 @@ def thumbnail(D, R, out):
 
 
 # 4 Shorts per language (Mr Samra, 1 Dec 2026): 65-90 s each, burned-in captions, subscribe line at the end
+# New plan (17 Dec 2026): 3 Shorts per language, one story each, hook first. The third is the day's
+# headline number + today's beginner lesson. YouTube gets all 3 in its language; TikTok and Instagram the
+# English ones; Facebook the Arabic ones.
 SHORT_GROUPS = [("EGX30 TODAY", ["hook", "egx30", "market"]),
                 ("TOP GAINERS & LOSERS", ["gainers", "losers", "why"]),
-                ("WHERE THE MONEY WENT", ["most", "sectors", "market"]),
-                ("EGP · GOLD · WHAT'S NEXT", ["fx", "gold", "watch"])]
+                ("TODAY'S LESSON", ["hook", "lesson"])]
 DAILY_SHORT_GROUPS = list(SHORT_GROUPS)
 WEEKLY_SHORT_GROUPS = [("THE WEEK ON THE EGX", ["hook", "egx30", "days"]),
                        ("THE WEEK'S GAINERS & LOSERS", ["gainers", "losers", "why"]),
-                       ("SECTORS THIS WEEK", ["sectors", "market"]),
                        ("EGP · GOLD · NEXT WEEK", ["fx", "gold", "watch"])]
 SHORT_MIN, SHORT_MAX = 65.0, 90.0
 FONTS_DIR = ROOT / "fonts"
@@ -428,14 +606,17 @@ def ass_escape(w):
 def captions_ass(pieces, lang, out):
     """pieces = [(start_in_short, words_json_path)] -> karaoke-style captions, current word in yellow"""
     rows = []
-    maxw, maxc = (4, 24) if lang == "en" else (3, 20)
-    for t0, wpath in pieces:
+    maxw, maxc = (4, 19) if lang == "en" else (3, 17)   # one line inside the safe zone (760 px wide)
+    for piece in pieces:
+        t0, wpath = piece[0], piece[1]
         try:
             words = json.loads(Path(wpath).read_text())
         except Exception:
             continue
         words = [w for w in words if w[2].strip()]
-        if lang == "en":   # the voice says "E G X" letter by letter; show it as EGX
+        if len(piece) > 2 and piece[2]:   # show the script's own words (digits, tickers), timed by the voice
+            words = written_timings(piece[2], lang, words)
+        elif lang == "en":   # the voice says "E G X" letter by letter; show it as EGX
             merged = []
             for w in words:
                 if merged and re.fullmatch(r"[A-Z]", w[2]) and re.fullmatch(r"[A-Z]+", merged[-1][2]):
@@ -457,18 +638,20 @@ def captions_ass(pieces, lang, out):
             for wi, w in enumerate(ch):
                 a = t0 + w[0]
                 b = t0 + (ch[wi + 1][0] if wi + 1 < len(ch) else min(nxt, w[0] + w[1] + 0.6))
-                if lang == "en":   # current word in yellow
-                    txt = " ".join(("{\\c&H15CCFA&}" + ass_escape(x[2]) + "{\\c&HFFFFFF&}") if k == wi else ass_escape(x[2])
-                                   for k, x in enumerate(ch))
-                else:              # Arabic: colour tags break right-to-left order, so the whole chunk shows plain
-                    txt = TASHKEEL.sub("", " ".join(ass_escape(x[2]) for x in ch))
+                # current word in yellow; with Encoding -1 libass keeps Arabic right-to-left across the colour tags
+                # (tested 17 Dec 2026), so Arabic gets the highlight too
+                txt = " ".join(("{\\c&H15CCFA&}" + ass_escape(x[2]) + "{\\c&HFFFFFF&}") if k == wi else ass_escape(x[2])
+                               for k, x in enumerate(ch))
+                if lang != "en":
+                    txt = TASHKEEL.sub("", txt)
                 rows.append(f"Dialogue: 0,{ass_time(a)},{ass_time(max(b, a + 0.05))},Cap,,0,0,0,,{txt}")
     head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n"
             "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
             "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
             f"Style: Cap,Tajawal ExtraBold,{78 if lang == 'en' else 84},&H00FFFFFF,&H00FFFFFF,&H00100A12,&H64000000,"
-            "0,0,0,0,100,100,0,0,1,7,3,2,60,60,175,1\n\n"
+            f"0,0,0,0,100,100,0,0,1,7,3,2,{anim_v.SAFE_X + 20},{1080 - int(1080 * anim_v.SAFE_S) - anim_v.SAFE_X + 20},"
+            f"{1920 - anim_v.CAPTION_BOTTOM},-1\n\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
     out.write_text(head + "\n".join(rows) + "\n", encoding="utf-8")
 
@@ -528,7 +711,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
             run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_{i:02d}.mp3"), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{t:.4f}",
                  "-ar", "48000", "-ac", "2", str(wav)])
             alines.append(f"file '{wav}'")
-            pieces.append((T, work / f"{lang}_{i:02d}.json"))
+            pieces.append((T, work / f"{lang}_{i:02d}.json", clean(scenes[i][lang])))
             T += t
         # closing line + card, held so the Short is at least 65 s (TikTok pays only for videos over a minute)
         hold = max(cta_slot, length - T)
@@ -541,7 +724,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         run([ff(), "-y", "-loglevel", "error", "-i", str(work / f"{lang}_cta.mp3"), "-af", VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{hold:.4f}",
              "-ar", "48000", "-ac", "2", str(wav)])
         alines.append(f"file '{wav}'")
-        pieces.append((T, work / f"{lang}_cta.json"))
+        pieces.append((T, work / f"{lang}_cta.json", script.SHORT_CTA[lang]))
         length = T + hold
         vl = work / f"short_{lang}_{gi}.txt"
         vl.write_text("\n".join(lines))
@@ -606,8 +789,7 @@ def yt_text(D, R, lang, chaps, total, short_list):
            "Instagram Reels and Facebook Reels.\n")
     names = {"EGX30 TODAY": ("EGX30 today", "إيجي إكس 30 النهارده"),
              "TOP GAINERS & LOSERS": ("Top gainers & losers", "أكتر الأسهم ارتفاعاً وتراجعاً"),
-             "WHERE THE MONEY WENT": ("Most traded stocks & sectors", "الأكثر تداولاً والقطاعات"),
-             "EGP · GOLD · WHAT'S NEXT": ("Egyptian pound, gold & what's next", "الجنيه والدهب واللي جاي")}
+             "TODAY'S LESSON": ("Today's beginner lesson", "درس النهارده للمبتدئين")}
     txt += shorts_text(D, R, lang, short_list, names, e["change"])
     return txt
 
@@ -671,7 +853,11 @@ def collect_data(args, cfg):
             return extra.collect_extra(cfg, ROOT / "state", force="--force" in args, series=ser)
         if weekly:
             return collect.build_weekly(cfg, ROOT / "state", force="--force" in args)
-        return collect.build(cfg, ROOT / "state", force="--force" in args)
+        D = collect.build(cfg, ROOT / "state", force="--force" in args)
+        if D is not None and not D.get("lesson"):
+            import lesson
+            D["lesson"] = lesson.pick(ROOT / "state")
+        return D
     except collect.NoNewSession as e:
         print("No video today:", e)
         return None
@@ -696,9 +882,32 @@ def set_mode(D):
         SHORT_GROUPS = WEEKLY_SHORT_GROUPS
         label = "WEEK ENDING " + script.dlabel(D["session_date"], "en").upper()
         return weekly.build, label
-    MAX_SECS = 390
+    MAX_SECS = 420                 # 7:00 with the beginner lesson
     SHORT_GROUPS = DAILY_SHORT_GROUPS
-    return script.build, script.dlabel(D["session_date"], "en")
+    return daily_build, script.dlabel(D["session_date"], "en")
+
+
+def daily_build(D):
+    """the day's numbers (script.py) + one beginner lesson (lesson.py) + a drawn-in watch-next slide"""
+    import lesson
+    scenes, R = script.build(D)
+    lesson.add_to(scenes, D, R)
+    nxt = next_slide(D)
+    for sc in scenes:
+        if sc["kind"] == "outro":
+            sc["vis"]["next"] = nxt
+    return scenes, R
+
+
+def next_slide(D):
+    """what the end slide points to: yesterday's review (its link goes in the description automatically)"""
+    hist = [h for h in (D.get("egx30_history") or []) if h["date"] < D["session_date"]]
+    if len(hist) >= 2:
+        y, yy = hist[-1], hist[-2]
+        ch = (y["close"] / yy["close"] - 1) * 100 if yy["close"] else 0
+        return {"kicker": "YESTERDAY'S REVIEW", "title": script.dlabel(y["date"], "en"),
+                "sub": f"EGX30 {y['close']:,.0f} ({'+' if ch > 0 else '−' if ch < 0 else ''}{abs(ch):.2f}%) · every review is in one playlist"}
+    return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session"}
 
 
 def build_parts(D, langs, parts, out, silent=False, extras=True):
@@ -784,7 +993,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
             audio = build_audio(lang, work, lens)
             video = out / f"review_{lang.upper()}.mp4"
             encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
-            make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt")
+            make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt", work)
             chaps = chapters(scenes, starts, lang)
             if extra_mode:
                 (out / f"youtube_{lang}.txt").write_text(extra.yt_text(D, R, scenes, lang, chaps, total), encoding="utf-8")
@@ -806,8 +1015,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
                 shorts_text(D, R, lang, sh, names or {
                     "EGX30 TODAY": ("EGX30 today", "إيجي إكس 30 النهارده"),
                     "TOP GAINERS & LOSERS": ("Top gainers & losers", "أكتر الأسهم ارتفاعاً وتراجعاً"),
-                    "WHERE THE MONEY WENT": ("Most traded stocks & sectors", "الأكثر تداولاً والقطاعات"),
-                    "EGP · GOLD · WHAT'S NEXT": ("Egyptian pound, gold & what's next", "الجنيه والدهب واللي جاي")},
+                    "TODAY'S LESSON": ("Today's beginner lesson", "درس النهارده للمبتدئين")},
                     D["indices"]["EGX30"]["Perf.W"] if weekly_mode else D["indices"]["EGX30"]["change"]),
                 encoding="utf-8")
             rep["shorts"] = [(p.name, round(l, 1)) for p, _, l in sh]

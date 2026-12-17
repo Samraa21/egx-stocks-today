@@ -32,7 +32,6 @@ class XCanvas(anim.Canvas):
             w = d.textlength(t, font=F(42, "x")) + 80
             d.rounded_rectangle([W / 2 - w / 2, 250, W / 2 + w / 2, 330], 40, fill=A(self.acc, 1))
             d.text((W / 2, 290), t, font=F(42, "x"), fill=DARK, anchor="mm")
-            d.text((W / 2, 1868), "Data only · Not investment advice · AI voice", font=F(26, "b"), fill=MUTED, anchor="mm")
             self.top, self.bot = 380, 1600
         else:
             d.text((60, 34), "EGX STOCKS TODAY", font=F(44, "x"), fill=WHITE)
@@ -59,6 +58,11 @@ class XCanvas(anim.Canvas):
                         d.ellipse([cx - 6, 974, cx + 6, 986], fill=A(WHITE, 0.6 if k < i else 0.22))
 
     # ------------------------------------------------------------ pieces
+    def frame(self):
+        if self.vert:   # same platform safe zone as the daily Shorts
+            return anim_v.safe_frame(self.base, self.ov)
+        return Image.alpha_composite(self.base, self.ov).convert("RGB")
+
     def fs(self, s, size, w, maxw, minsize=22):
         while size > minsize and self.tl(s, size, w) > maxw:
             size -= 2

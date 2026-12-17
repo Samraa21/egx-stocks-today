@@ -7,8 +7,8 @@
     "ar": "ar-EG-ShakirNeural"
   },
   "voice_rate": "+6%",
-  "elevenlabs_api_key": "",
   "elevenlabs_voice_ids": { "en": "", "ar": "" },
+  "elevenlabs_note": "The API key lives ONLY in the GitHub secret ELEVENLABS_API_KEY (this repo is public). Put the voice ID above; ar falls back to en.",
   "min_value_traded_egp": 1000000,
   "movers_count": 5,
   "include_news": true,
