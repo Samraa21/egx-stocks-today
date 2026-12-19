@@ -183,7 +183,9 @@ def yt_upload(tok, it):
     if r.status_code not in (200, 201):
         raise RuntimeError(f"YouTube upload failed ({r.status_code}): {r.text[:300]}")
     vid = r.json()["id"]
-    thumb = it["file"].parent / "thumbnail.png"
+    thumb = it["file"].parent / f"thumbnail_{it.get('lang', 'en').upper()}.png"   # each language its own thumbnail
+    if not thumb.exists():
+        thumb = it["file"].parent / "thumbnail.png"
     if it["kind"] == "long" and thumb.exists():
         requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
                       headers={**h, "Content-Type": "image/png"}, data=thumb.read_bytes(), timeout=120)

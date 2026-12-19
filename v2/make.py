@@ -137,7 +137,7 @@ def tts_many(jobs, silent=False, workers=6):
         cdir.mkdir(parents=True, exist_ok=True)
 
         def key(j):
-            who = eleven_voice(j[1]) or VOICES[j[1]]
+            who = (eleven_voice(j[1]) + "|" + eleven_cfg()[0]) if eleven_voice(j[1]) else VOICES[j[1]]
             return cdir / hashlib.sha1(f"{who}|{j[1]}|{speak.for_voice(j[0], j[1])}".encode()).hexdigest()
         todo = []
         for j in jobs:
@@ -215,11 +215,17 @@ def eleven_voice(lang):
     except Exception:
         ids = {}
     env = os.environ.get(f"ELEVENLABS_VOICE_ID_{lang.upper()}", "").strip()
-    return env or (ids.get(lang) or "").strip() or (ids.get("en") or "").strip()   # one clone speaks both languages
+    return env or (ids.get(lang) or "").strip() or (ids.get("en") or "").strip()   # one voice can speak both languages
 
 
-ELEVEN_MODEL = "eleven_multilingual_v2"
-ELEVEN_SETTINGS = {"stability": 0.5, "similarity_boost": 0.85, "style": 0.0, "use_speaker_boost": True}
+def eleven_cfg():
+    """model + optional per-language voice settings from config.json (none = the voice's own saved defaults)"""
+    try:
+        c = json.loads((ROOT / "config.json").read_text())
+    except Exception:
+        c = {}
+    return (os.environ.get("ELEVENLABS_MODEL", "").strip() or c.get("elevenlabs_model") or "eleven_multilingual_v2",
+            c.get("elevenlabs_settings") or {})
 
 
 def eleven_words(al):
@@ -250,25 +256,64 @@ def eleven_many(jobs, workers=3):
     import requests
     key = os.environ["ELEVENLABS_API_KEY"].strip()
 
+    model, settings = eleven_cfg()
+    H = {"xi-api-key": key}
+    mode = {"ts": True}   # with-timestamps first; if the model refuses it, plain audio + ElevenLabs forced alignment
+
+    def refuse(r, lang):
+        t = r.text[:300]
+        if r.status_code == 401 and "quota" in t.lower():
+            raise SystemExit(f"[tts] ElevenLabs: out of characters on the plan ({t})")
+        if r.status_code in (401, 403):
+            raise SystemExit(f"[tts] ElevenLabs refused the key ({r.status_code}): {t}")
+        if r.status_code in (400, 404) and "voice" in t.lower() and ("not" in t.lower() or "found" in t.lower()):
+            raise SystemExit(f"[tts] ElevenLabs can't use the {lang} voice {eleven_voice(lang)}: {t}")
+
+    def align(audio, spoken):
+        r = requests.post("https://api.elevenlabs.io/v1/forced-alignment", headers=H,
+                          files={"file": ("a.mp3", audio, "audio/mpeg")}, data={"text": spoken}, timeout=180)
+        r.raise_for_status()
+        return [[w["start"], max(0.01, w["end"] - w["start"]), w["text"].strip()]
+                for w in r.json().get("words", []) if w.get("text", "").strip()]
+
     def one(job):
         text, lang, path = job
         spoken = speak.for_voice(text, lang)
-        url = (f"https://api.elevenlabs.io/v1/text-to-speech/{eleven_voice(lang)}/with-timestamps"
-               "?output_format=mp3_44100_128")
-        body = {"text": spoken, "model_id": ELEVEN_MODEL, "voice_settings": ELEVEN_SETTINGS,
-                "language_code": lang}
+        body = {"text": spoken, "model_id": model, "language_code": lang}
+        if settings.get(lang):
+            body["voice_settings"] = settings[lang]
         for attempt in range(6):
             try:
-                r = requests.post(url, json=body, headers={"xi-api-key": key}, timeout=120)
-                if r.status_code == 400 and "language_code" in r.text:   # some models refuse the language hint
-                    body.pop("language_code", None)
-                    continue
-                if r.status_code in (401, 403):
-                    raise SystemExit(f"[tts] ElevenLabs refused the key ({r.status_code}): check the ELEVENLABS_API_KEY secret")
-                r.raise_for_status()
-                js = r.json()
-                Path(path).write_bytes(base64.b64decode(js["audio_base64"]))
-                words = eleven_words(js.get("alignment") or js.get("normalized_alignment") or {})
+                words = []
+                if mode["ts"]:
+                    r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{eleven_voice(lang)}/with-timestamps"
+                                      "?output_format=mp3_44100_128", json=body, headers=H, timeout=180)
+                    if r.status_code == 400 and "language_code" in r.text:   # some models refuse the language hint
+                        body.pop("language_code", None)
+                        continue
+                    if r.status_code in (400, 422) and "timestamp" in r.text.lower():
+                        mode["ts"] = False
+                        print(f"[tts] {model} has no timestamps: using forced alignment", flush=True)
+                        continue
+                    refuse(r, lang)
+                    r.raise_for_status()
+                    js = r.json()
+                    audio = base64.b64decode(js["audio_base64"])
+                    words = eleven_words(js.get("alignment") or js.get("normalized_alignment") or {})
+                else:
+                    r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{eleven_voice(lang)}"
+                                      "?output_format=mp3_44100_128", json=body, headers=H, timeout=180)
+                    if r.status_code == 400 and "language_code" in r.text:
+                        body.pop("language_code", None)
+                        continue
+                    refuse(r, lang)
+                    r.raise_for_status()
+                    audio = r.content
+                    try:
+                        words = align(audio, spoken)
+                    except Exception as e:
+                        print(f"[tts] alignment failed for {Path(path).name}: {type(e).__name__}", flush=True)
+                Path(path).write_bytes(audio)
                 if not words:
                     ws, secs = spoken.split(), dur(path)
                     words = [[k * secs / len(ws), secs / len(ws) * 0.9, w] for k, w in enumerate(ws)]
@@ -277,7 +322,7 @@ def eleven_many(jobs, workers=3):
             except SystemExit:
                 raise
             except Exception as e:
-                print(f"[tts] elevenlabs {lang} {Path(path).name} retry {attempt + 1}: {type(e).__name__}", flush=True)
+                print(f"[tts] elevenlabs {lang} {Path(path).name} retry {attempt + 1}: {type(e).__name__} {str(e)[:160]}", flush=True)
                 time.sleep(2 + 2 * attempt)
         raise RuntimeError(f"ElevenLabs failed for {lang} {Path(path).name}")
 
@@ -549,23 +594,41 @@ def chapters(scenes, starts, lang):
     return out
 
 
-def thumbnail(D, R, out):
-    from PIL import Image, ImageDraw
+def thumbnail(D, R, out, lang="en"):
+    """YouTube thumbnail, 1280x720, one per language (Arabic is written right to left in Tajawal)"""
+    from PIL import Image, ImageDraw, ImageFont
+    import extra
     e = D["indices"]["EGX30"]
     c = e["change"]
     img = anim.background().convert("RGB").resize((1280, 720))
     d = ImageDraw.Draw(img, "RGBA")
-    d.text((50, 40), "EGX STOCKS TODAY", font=anim.F(46, "x"), fill=anim.WHITE)
-    d.text((50, 100), script.dlabel(D["session_date"], "en").upper(), font=anim.F(30, "b"), fill=anim.ACC)
-    head = ("EGX30 RALLIES" if c >= 1 else "EGX30 EDGES UP" if c > 0 else "EGX30 SLIDES" if c <= -1
-            else "EGX30 DIPS" if c < 0 else "EGX30 FLAT")
-    d.text((50, 190), head, font=anim.F(96, "x"), fill=anim.WHITE)
     s = f"{anim.arrow(c)} {abs(c):.2f}%"
     f = anim.F(170, "d")
     w = d.textlength(s, font=f) + 80
-    d.rounded_rectangle([50, 330, 50 + w, 560], 60, fill=anim.col(c))
-    d.text((50 + w / 2, 445), s, font=f, fill=(12, 12, 24), anchor="mm")
-    d.text((50, 600), f"Close {R.n(e['close'])} · gainers, losers, EGP & gold", font=anim.F(34, "b"), fill=anim.MUTED)
+    T = extra.TOPICS.get(D.get("lesson") or "", {})
+    if lang == "en":
+        d.text((50, 40), "EGX STOCKS TODAY", font=anim.F(46, "x"), fill=anim.WHITE)
+        d.text((50, 100), script.dlabel(D["session_date"], "en").upper(), font=anim.F(30, "b"), fill=anim.ACC)
+        head = ("EGX30 RALLIES" if c >= 1 else "EGX30 EDGES UP" if c > 0 else "EGX30 SLIDES" if c <= -1
+                else "EGX30 DIPS" if c < 0 else "EGX30 FLAT")
+        d.text((50, 190), head, font=anim.F(96, "x"), fill=anim.WHITE)
+        d.rounded_rectangle([50, 330, 50 + w, 560], 60, fill=anim.col(c))
+        d.text((50 + w / 2, 445), s, font=f, fill=(12, 12, 24), anchor="mm")
+        sub = f"Close {R.n(e['close'])} · top movers" + (f" · lesson: {T['title'].title()}" if T else "")
+        d.text((50, 600), sub, font=anim.F(34, "b"), fill=anim.MUTED)
+    else:
+        fonts = anim.FONTS
+        A = lambda n, k="ExtraBold": ImageFont.truetype(str(fonts / f"Tajawal-{k}.ttf"), n)
+        R0 = 1230
+        d.text((R0, 30), "البورصة المصرية اليوم", font=A(52), fill=anim.WHITE, anchor="ra", direction="rtl")
+        d.text((R0, 100), script.dlabel(D["session_date"], "ar"), font=A(34, "Bold"), fill=anim.ACC, anchor="ra", direction="rtl")
+        head = ("إيجي إكس 30 يقفز" if c >= 1 else "إيجي إكس 30 يرتفع" if c > 0 else "إيجي إكس 30 يهبط" if c <= -1
+                else "إيجي إكس 30 يتراجع" if c < 0 else "إيجي إكس 30 مستقر")
+        d.text((R0, 170), head, font=A(104), fill=anim.WHITE, anchor="ra", direction="rtl")
+        d.rounded_rectangle([R0 - w, 330, R0, 560], 60, fill=anim.col(c))
+        d.text((R0 - w / 2, 445), s, font=f, fill=(12, 12, 24), anchor="mm")
+        sub = f"الإقفال {R.n(e['close'])} · أكتر الأسهم حركة" + (f" · درس: {T['ar']}" if T else "")
+        d.text((R0, 600), sub, font=A(38, "Bold"), fill=anim.MUTED, anchor="ra", direction="rtl")
     img.save(out)
 
 
@@ -1085,7 +1148,9 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         import post
         post.extra_posts(D, scenes, out)
     elif extras:
-        thumbnail(D, R, out / "thumbnail.png")
+        for lg in ("en", "ar"):
+            thumbnail(D, R, out / f"thumbnail_{lg.upper()}.png", lg)
+        shutil.copy(out / "thumbnail_EN.png", out / "thumbnail.png")
         import post
         post.daily_posts(D, R, out)
     (out / f"report_{tag}.json").write_text(json.dumps(report, indent=1))
