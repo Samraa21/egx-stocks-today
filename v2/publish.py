@@ -170,7 +170,7 @@ def yt_token():
 
 
 _late = [0]
-NOW = [False]  # "now" command: everything public immediately
+NOW = [True]   # Mr Samra's standing rule (14 Dec 2026): after the tap everything goes public at once, in order, 1 min apart
 
 
 def publish_at(slot):
@@ -352,8 +352,8 @@ def queue_social(s, run_id, items):
             for k, m in enumerate(mine):
                 hh, mm = map(int, platforms.SOCIAL_SLOTS_CAIRO[k % len(platforms.SOCIAL_SLOTS_CAIRO)].split(":"))
                 due = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                if NOW[0] or due < now:
-                    due = now + dt.timedelta(minutes=40 * late)
+                if NOW[0] or due < now:   # close video right after the tap, the lesson about 1 hour later (20 Dec 2026)
+                    due = now + dt.timedelta(minutes=60 * late)
                     late += 1
                 e = {"run": str(run_id), "platform": plat, "name": f"{plat}_{m['name']}", "file": f"shorts2/{m['file']}",
                      "caption": m["caption"], "due": due.isoformat(timespec="minutes"), "slot": due.strftime("%H:%M"),
@@ -518,14 +518,13 @@ def ask(run_id, pack, wait_min):
     for plat in (platforms.TARGETS if metas else []):
         how = "posted on its own" if platforms.connected(plat) else "sent to you to post by hand"
         mine = sorted(m["name"] for m in metas if m["app"] == plat)
-        social.append(f"• {platforms.NAME[plat]}: {len(mine)} Shorts made for it ({', '.join(mine)}) at "
-                      f"{', '.join(platforms.SOCIAL_SLOTS_CAIRO[:len(mine)])} ({how})")
+        social.append(f"• {platforms.NAME[plat]}: {', '.join(mine)}: the first right after the tap, then 1 hour apart ({how})")
     for plat, names in ({} if metas else platforms.TARGETS).items():
         how = "auto" if platforms.connected(plat) else "sent to you to post by hand"
         social.append(f"• {platforms.NAME[plat]}: {', '.join(names)} at {', '.join(platforms.SOCIAL_SLOTS_CAIRO)} ({how})")
     text = ("📈 Today's EGX videos are ready.\n\nCheck the numbers, then tap Post it. One tap posts everything.\n\n"
             + "\n".join(f"▶️ {i['title']}" for i in longs)
-            + "\n\nYouTube Shorts (scheduled, Cairo time):\n" + "\n".join(f"• {i['slot']}  {i['title']}" for i in shorts)
+            + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)
             + "\n\nOther apps:\n" + "\n".join(social)
             + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
     show_before_tap(me, pack, items)
