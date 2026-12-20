@@ -27,15 +27,20 @@ def eleven():
     H = {"xi-api-key": env("ELEVENLABS_API_KEY")}
     cfg = json.loads((ROOT / "config.json").read_text())
     bad = []
+    probe = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers=H, timeout=30)
+    if "invalid_api_key" in probe.text:
+        msg = (probe.json().get("detail") or {}).get("message", "") if probe.headers.get("content-type", "").startswith("application/json") else ""
+        if "key ID" in msg:
+            return ("problem: the saved value is the key's ID, not the key. In ElevenLabs make a new API key and copy "
+                    "the long value that starts with sk_ (shown only once), then replace ELEVENLABS_API_KEY in GitHub")
+        return "problem: ElevenLabs says the key isn't valid; make a new key and replace ELEVENLABS_API_KEY in GitHub"
     for lang, vid in (cfg.get("elevenlabs_voice_ids") or {}).items():
         r = requests.get(f"https://api.elevenlabs.io/v1/voices/{vid}", headers=H, timeout=30)
         if not r.ok:
-            bad.append(f"{lang} voice lookup {r.status_code} {r.text[:160]}")
+            bad.append(f"{lang} voice not in your account ({r.status_code})")
         t = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128", headers=H,
                           json={"text": "EGX." if lang == "en" else "البورصة.", "model_id": cfg.get("elevenlabs_model")}, timeout=60)
-        if t.ok and len(t.content) > 500:
-            bad.append(f"{lang} voice SPEAKS OK") if not r.ok else None
-        else:
+        if not (t.ok and len(t.content) > 500):
             bad.append(f"{lang} voice can't speak ({t.status_code} {t.text[:120]})")
     s = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers=H, timeout=30)
     if s.status_code == 401:

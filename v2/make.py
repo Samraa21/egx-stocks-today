@@ -350,6 +350,10 @@ def eleven_many(jobs, workers=3):
 
     def refuse(r, lang):
         t = r.text[:300]
+        if "invalid_api_key" in t:
+            raise SystemExit("[tts] STOPPED: the ElevenLabs key in GitHub isn't a valid key (it may be the key's ID). "
+                             "Make a new key in ElevenLabs and save the value that starts with sk_. No videos were made "
+                             "with the wrong voice.")
         if r.status_code == 401 and "quota" in t.lower():
             raise SystemExit(f"[tts] ElevenLabs: out of characters on the plan ({t})")
         if r.status_code in (401, 403):
