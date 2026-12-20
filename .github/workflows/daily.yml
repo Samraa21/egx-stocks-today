@@ -1,6 +1,6 @@
 name: EGX daily video
 
-# Sun-Thu: daily review (EN + AR) with a beginner lesson + 6 Shorts (3 per language) + 2 Instagram posts, aimed at ~13:57 Barcelona (15 min after final prices).
+# Sun-Thu: daily review (EN + AR) with a beginner lesson + 10 Shorts made for each app (shorts2.py) + Instagram posts, aimed at ~13:57 Barcelona (15 min after final prices).
 # Friday: weekly review (EN + AR) + 8 Shorts + 2 Instagram posts, ready ~09:00-09:30 Barcelona.
 # How it's fast: 1 machine fetches the numbers at the close, then 4 machines work at the same time
 # (EN review, AR review, EN Shorts, AR Shorts), then everything is packed into one download.
@@ -149,7 +149,17 @@ jobs:
           name: voice_${{ matrix.lang }}
           path: voice_cache
       - name: Make ${{ matrix.lang }} ${{ matrix.part }}
-        run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part ${{ matrix.part }} ${{ matrix.extras }}
+        # 20 Dec 2026: on trading days the Shorts are made for each app (v2/shorts2.py: TikTok + Instagram in English,
+        # Facebook in Arabic, YouTube Shorts in both), each with its cover and caption in shorts2/posts_<lang>.json.
+        # The Friday weekly and the extra series keep their own Shorts.
+        run: |
+          D="${{ needs.data.outputs.dir }}"
+          MODE=$(python -c "import json,sys; print(json.load(open(sys.argv[1])).get('mode') or 'daily')" "$D/data.json")
+          if [ "${{ matrix.part }}" = "shorts" ] && [ "$MODE" = "daily" ]; then
+            python -u v2/shorts2.py "$D/data.json" "$D" "$D/shorts2" --lang ${{ matrix.lang }}
+          else
+            python -u v2/make.py --stage build --data "$D/data.json" --lang ${{ matrix.lang }} --part ${{ matrix.part }} ${{ matrix.extras }}
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: part_${{ matrix.lang }}_${{ matrix.part }}

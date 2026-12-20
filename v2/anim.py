@@ -365,9 +365,20 @@ def s_market(C, v, p, beat, bp):
         C.t((1011, 880), f"{'+' if raw > 0 else '−'}EGP {chg} bn today", 30, "b", col(raw), e)
 
 
+VIS_LANG = "en"   # 20 Dec 2026: the Arabic review shows the Arabic headlines its voice reads, so the highlight matches
+
+
+def F_ar(size, w="b"):
+    key = ("ar", size, w)
+    if key not in _fc:
+        _fc[key] = ImageFont.truetype(str(FONTS / ("Tajawal-ExtraBold.ttf" if w == "x" else "Tajawal-Bold.ttf")), size)
+    return _fc[key]
+
+
 def s_drivers(C, v, p, beat, bp):
     C.title("WHAT MOVED THE EGYPTIAN MARKET TODAY", "Egypt-related headlines from the last 24 hours. News is context, not proof of cause.", p, 46)
-    items = v["items"]
+    ar = VIS_LANG == "ar" and bool(v.get("items_ar"))
+    items = v["items_ar"] if ar else v["items"]
     n = max(1, len(items))
     hgt = min(170, (960 - 270 - 20 * (n - 1)) / n)
     for i, (title, src) in enumerate(items):
@@ -378,9 +389,31 @@ def s_drivers(C, v, p, beat, bp):
         dx = 120 * (1 - e)
         C.card([60 + dx, y, 1860 + dx, y + hgt], e, hl=hl)
         C.d.rounded_rectangle([60 + dx, y, 72 + dx, y + hgt], 6, fill=A(ACC if i == beat else MUTED, e))
-        lines = C.wrap(title, 36, "b", 1660, 2)
-        for j, ln in enumerate(lines):
-            C.t((110 + dx, y + 26 + j * 46), ln, 36, "b", WHITE, e)
+        if ar:   # right-to-left, Arabic font, right-aligned inside the card
+            fa = F_ar(40, "b")
+            words_, lines, cur = title.split(), [], ""
+            for wd in words_:
+                tt = (cur + " " + wd).strip()
+                if C.d.textlength(tt, font=fa, direction="rtl") <= 1660:
+                    cur = tt
+                else:
+                    lines.append(cur)
+                    cur = wd
+            lines.append(cur)
+            if len(lines) > 2:
+                lines = lines[:2]
+                lines[-1] += " …"
+            for j, ln in enumerate(lines):
+                C.d.text((1810 + dx, y + 22 + j * 50), ln, font=fa, fill=A(WHITE, e), anchor="ra", direction="rtl")
+        else:
+            lines = C.wrap(title, 36, "b", 1660, 2)
+            for j, ln in enumerate(lines):
+                C.t((110 + dx, y + 26 + j * 46), ln, 36, "b", WHITE, e)
+        if ar:
+            if src:
+                C.d.text((1810 + dx, y + hgt - 46), src, font=F_ar(26, "b"), fill=A(ACC if i == beat else MUTED, e),
+                         anchor="ra", direction="rtl")
+            continue
         src = src if (src and src.isascii()) else ""
         C.t((110 + dx, y + hgt - 40), (src or "").upper(), 22, "b", ACC if i == beat else MUTED, e)
 

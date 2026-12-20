@@ -94,6 +94,66 @@ def beat_fracs(t):
     return out
 
 
+def speech_onsets(audio):
+    """times where speech starts again after a pause (sentence and item starts)"""
+    r = subprocess.run([ff(), "-hide_banner", "-i", str(audio), "-af", "silencedetect=noise=-38dB:d=0.12", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    return [0.0] + [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r)]
+
+
+def beat_times(text, lang, audio, dur):
+    """when the voice reaches each highlighted item (each ¦), in seconds into the line.
+    20 Dec 2026: the highlight used to move at the item's share of the TEXT, which drifts wherever numbers are
+    spoken (a headline with "27.7 Mln" takes far longer to say than to write), so it landed on the wrong headline.
+    Now: count the spoken words before the item, take that word's time from the voice's word timings, then snap to
+    the nearest place where speech starts after a pause (every item starts a new sentence)."""
+    t = script.cut(text)
+    parts = t.split("¦")
+    try:
+        words = json.loads(Path(audio).with_suffix(".json").read_text())
+    except Exception:
+        words = []
+    total_sp = len(speak.for_voice(clean(t), lang).split()) or 1
+    try:
+        onsets = speech_onsets(audio)
+    except Exception:
+        onsets = []
+    def norm(w):
+        return re.sub(r"[^\w]", "", w.lower())
+    ws = [norm(w[2]) for w in words]
+    out, prefix, pos = [], "", 0
+    for k in range(1, len(parts)):
+        prefix += parts[k - 1]
+        est, hit = None, None
+        # 1) find the item's first spoken words in the voice's own word timings (robust to any count drift)
+        first = [norm(x) for x in speak.for_voice(clean(parts[k]).strip(), lang).split()[:3]]
+        if words and first:
+            for j in range(pos, len(ws) - len(first) + 1):
+                # an Arabic "و" (and) written right before the item joins its first word ("وأوراسكوم")
+                head = ws[j] == first[0] or (ws[j].endswith(first[0]) and len(ws[j]) - len(first[0]) <= 2)
+                if head and 1 + sum(a == b for a, b in zip(ws[j + 1:j + len(first)], first[1:])) >= len(first) - 1:
+                    hit = j
+                    break
+        if hit is not None:
+            pos = hit + 1
+            est = words[hit][0]
+            # the item starts where the voice comes back after the pause just before that word
+            before = [o for o in onsets if est - 0.6 <= o <= est + 0.15]
+            out.append(max(before) if before else est)
+            continue
+        # 2) fallback: count the spoken words before the item
+        n = len(speak.for_voice(prefix.strip(), lang).split()) if prefix.strip() else 0
+        if words:
+            j = min(len(words) - 1, round(n * len(words) / total_sp))
+            est = words[j][0]
+            pos = max(pos, j)
+        else:
+            est = len(prefix) / max(1, len(clean(t))) * dur
+        near = [o for o in onsets if abs(o - est) <= 0.9]
+        out.append(min(near, key=lambda o: abs(o - est)) if near else est)
+    return out
+
+
 def tts(text, lang, path, silent=False):
     """single scene, blocking (used for tests)"""
     return tts_many([(text, lang, path)], silent)[0]
@@ -300,6 +360,9 @@ def eleven_many(jobs, workers=3):
         return [[w["start"], max(0.01, w["end"] - w["start"]), w["text"].strip()]
                 for w in r.json().get("words", []) if w.get("text", "").strip()]
 
+    from collections import defaultdict
+    qa_tries = defaultdict(int)
+
     def one(job):
         text, lang, path = job
         spoken = speak.for_voice(text, lang)
@@ -342,6 +405,13 @@ def eleven_many(jobs, workers=3):
                     ws, secs = spoken.split(), dur(path)
                     words = [[k * secs / len(ws), secs / len(ws) * 0.9, w] for k, w in enumerate(ws)]
                 Path(path).with_suffix(".json").write_text(json.dumps(words, ensure_ascii=False))
+                bad = voice_qa(path, spoken)
+                if bad and qa_tries[path] < 2:   # a crack, a stall or a cut-off: voice the line again (twice at most)
+                    qa_tries[path] += 1
+                    print(f"[tts] {lang} {Path(path).name} redone: {bad}", flush=True)
+                    continue
+                if bad:
+                    print(f"[tts] WARNING {lang} {Path(path).name} kept after 2 redos: {bad}", flush=True)
                 return
             except SystemExit:
                 raise
@@ -354,11 +424,48 @@ def eleven_many(jobs, workers=3):
         list(ex.map(one, jobs))
 
 
+def voice_qa(path, spoken):
+    """20 Dec 2026 (Mr Samra: no voice cracks, cut-offs or stray words). A line fails when
+    - it is far too fast or slow for its text (a skipped or repeated part, or a stall),
+    - it has a silence over 1.3 s inside it (the voice stopped mid-line),
+    - speech is already loud at the very first or last moment (cut off)."""
+    try:
+        x = subprocess.run([ff(), "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                           capture_output=True).stdout
+        import array
+        a = array.array("h", x)
+        fr = 160
+        n = len(a) // fr
+        if n < 30:
+            return "too short"
+        db = []
+        for k in range(n):
+            seg = a[k * fr:(k + 1) * fr]
+            e = (sum(v * v for v in seg) / fr) ** 0.5 / 32768
+            db.append(20 * __import__("math").log10(e + 1e-9))
+        secs = n / 100
+        words = len(spoken.split())
+        rate = words / secs
+        if rate > 4.6 or rate < 1.0:
+            return f"{rate:.1f} words a second"
+        run_, worst = 0, 0
+        for v in db[30:-30]:
+            run_ = run_ + 1 if v < -45 else 0
+            worst = max(worst, run_)
+        if worst > 130:
+            return f"{worst / 100:.1f}s silence inside the line"
+        if max(db[-2:]) > -25:
+            return "cut off at the end"
+        return ""
+    except Exception:
+        return ""
+
+
 def render_frames(scenes, label, work):
     """unique frames per scene: intro sequence + one transition sequence per beat"""
     t0 = time.time()
     for i, sc in enumerate(scenes):
-        nb = sc.get("_nb", min(sc["en"].count("¦"), sc["ar"].count("¦")))
+        nb = sc["_nb"] if "_nb" in sc else min(sc["en"].count("¦"), sc["ar"].count("¦"))
         d = work / f"s{i:02d}"
         d.mkdir(parents=True, exist_ok=True)
         for f in range(INTRO):
@@ -429,9 +536,10 @@ def timeline(scenes, lang, work, audio_durs):
             lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
             t += fdt
         last = d / f"i{INTRO - 1:03d}.jpg"
-        fr = beat_fracs(sc[lang])[: sc["_nb"]]
-        for bb, frac in enumerate(fr):
-            at = max(t, frac * audio_durs[i] - 0.15)
+        bts = beat_times(sc[lang], lang, work / f"{lang}_{i:02d}.mp3", audio_durs[i])[: sc["_nb"]]
+        vdelay = TF / FPS if i > 0 else 0.0          # the voice starts after the fade-out (build_audio)
+        for bb, bt in enumerate(bts):
+            at = max(t, vdelay + bt - 0.12)
             if at > t:
                 lines += [f"file '{last}'", f"duration {at - t:.4f}"]
                 t = at
@@ -1043,13 +1151,21 @@ def daily_build(D):
 
 
 def next_slide(D):
-    """what the end slide points to: yesterday's review (its link goes in the description automatically)"""
-    hist = [h for h in (D.get("egx30_history") or []) if h["date"] < D["session_date"]]
-    if len(hist) >= 2:
-        y, yy = hist[-1], hist[-2]
-        ch = (y["close"] / yy["close"] - 1) * 100 if yy["close"] else 0
-        return {"kicker": "YESTERDAY'S REVIEW", "title": script.dlabel(y["date"], "en"),
-                "sub": f"EGX30 {y['close']:,.0f} ({'+' if ch > 0 else '−' if ch < 0 else ''}{abs(ch):.2f}%) · every review is in one playlist"}
+    """what the end slide points to. 20 Dec 2026 (Mr Samra: the ending must lead exactly into the next video): the
+    last review that was actually POSTED, as noted by publish.py (state/published.json "last_long"). The description
+    link uses the same note, so the slide and the link are always the same video. Nothing noted yet: the playlist."""
+    try:
+        st = json.loads((Path(__file__).resolve().parent.parent / "state" / "published.json").read_text())
+        notes = [v for v in (st.get("last_long") or {}).values() if v.get("date", "") < D["session_date"]]
+    except Exception:
+        notes = []
+    if notes:
+        y = max(notes, key=lambda v: v["date"])
+        ch = y.get("chg", 0) or 0
+        prev_day = [h["date"] for h in (D.get("egx30_history") or []) if h["date"] < D["session_date"]]
+        kicker = "YESTERDAY'S REVIEW" if prev_day and prev_day[-1] == y["date"] else "PREVIOUS REVIEW"
+        return {"kicker": kicker, "title": script.dlabel(y["date"], "en"),
+                "sub": f"EGX30 {y['close']:,.0f} ({'+' if ch > 0 else '−' if ch < 0 else ''}{abs(ch):.2f}%) · link in the description"}
     return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session"}
 
 
@@ -1078,8 +1194,13 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         raise RuntimeError(f"Banned-words check FAILED (no buy/sell/advice words allowed), nothing rendered: {banned[:5]}")
     print("[check] banned-words check passed (English + Arabic)")
 
-    for sc in scenes:   # highlight beats are counted on the full script, before any trimming
-        sc["_nb"] = min(sc["en"].count("¦"), sc["ar"].count("¦"))
+    # highlight beats are counted on the full script, before any trimming. 20 Dec 2026: a build of one language
+    # counts that language's items (the Arabic news list can be shorter than the English one) and draws its own
+    # headlines, so the highlight always sits on the item the voice is reading.
+    one = langs[0] if len(langs) == 1 else None
+    anim.VIS_LANG = one or "en"
+    for sc in scenes:
+        sc["_nb"] = sc[one].count("¦") if one else min(sc["en"].count("¦"), sc["ar"].count("¦"))
     t0 = time.time()
     import threading
     def frames():

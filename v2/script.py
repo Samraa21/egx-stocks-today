@@ -225,7 +225,8 @@ def build(D):
         ar4 += " ".join((opt("c", f" ¦{R.q(h['title'])}.") if i >= 2 else f"¦{R.q(h['title'])}.")
                         for i, h in enumerate(top_ar))
         R.raw("24")
-        add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en])
+        add("drivers", en4, ar4, "drivers", items=[(h["title"], h["source"]) for h in top_en],
+            items_ar=[(h["title"], h["source"]) for h in top_ar])
 
     # 5/6 Gainers & losers
     for key, title_en, title_ar, vkind in (("gainers", "top gainers", "أكتر الأسهم ارتفاعاً", "gainers"),

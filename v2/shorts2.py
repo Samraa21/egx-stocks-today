@@ -401,24 +401,45 @@ POST = {
 
 
 def main():
-    data, review_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    silent = "--silent" in sys.argv
+    """python v2/shorts2.py DATA REVIEW_DIR OUT [--lang en|ar] [--silent] [app_name ...]
+    Writes every platform Short + its cover, and posts_<lang>.json: what the one-tap publisher posts, per app
+    (file, cover, caption, YouTube title/description), so Mr Samra sees exactly what goes out before he taps."""
+    args = sys.argv[1:]
+    lang_only = args[args.index("--lang") + 1] if "--lang" in args else None
+    if lang_only:
+        i = args.index("--lang")
+        args = args[:i] + args[i + 2:]
+    data, review_dir, out = Path(args[0]), Path(args[1]), Path(args[2])
+    silent = "--silent" in args
     out.mkdir(parents=True, exist_ok=True)
     D = json.loads(data.read_text())
     F = facts(D)
-    rep, posts = {}, []
-    only = [a for a in sys.argv[4:] if not a.startswith("--")]
+    rep, posts, meta = {}, [], []
+    only = [a for a in args[3:] if not a.startswith("--")]
     for (app, name), (lang, scenes) in scripts(F).items():
         if only and f"{app}_{name}" not in only:
             continue
+        if lang_only and lang != lang_only:
+            continue
         thumb = review_dir / f"thumbnail_{lang.upper()}.png"
+        if not thumb.exists():   # this machine may not have built the review: draw the same thumbnail here
+            make.set_mode(D)
+            make.thumbnail(D, script.build(D)[1], thumb, lang)
         v, secs, texts = build(app, name, lang, scenes, D, F, thumb, out, silent)
         rep[f"{app}_{name}"] = secs
-        posts.append(f"== {app}_{name}.mp4 ({APP_NAME[app]}, {lang.upper()}, {secs}s) ==\n" +
-                     POST[app].format(hook=texts[0], close=fmt(F["close"]), chg=f"{F['chg']:+.2f}%") + "\n")
+        cap = POST[app].format(hook=texts[0], close=fmt(F["close"]), chg=f"{F['chg']:+.2f}%")
+        posts.append(f"== {app}_{name}.mp4 ({APP_NAME[app]}, {lang.upper()}, {secs}s) ==\n" + cap + "\n")
+        m = {"app": app, "name": name, "lang": lang, "secs": secs, "file": f"{app}_{name}.mp4",
+             "cover": f"{app}_{name}_cover.jpg", "caption": cap}
+        if app == "youtube":
+            m["title"] = (texts[0].rstrip(".") + " #Shorts")[:100]
+            m["caption"] = cap.split("\n\n", 1)[1] if cap.startswith("TITLE:") else cap
+        meta.append(m)
         print(f"[shorts2] {app}_{name}: {secs}s", flush=True)
-    (out / "post_captions.txt").write_text("\n".join(posts), encoding="utf-8")
-    (out / "report.json").write_text(json.dumps(rep, indent=1))
+    sfx = f"_{lang_only}" if lang_only else ""
+    (out / f"post_captions{sfx}.txt").write_text("\n".join(posts), encoding="utf-8")
+    (out / f"posts{sfx}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / f"report{sfx}.json").write_text(json.dumps(rep, indent=1))
 
 
 if __name__ == "__main__":
