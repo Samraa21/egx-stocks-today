@@ -23,7 +23,7 @@ def env(k):
 
 def eleven():
     if not env("ELEVENLABS_API_KEY"):
-        return "missing: ELEVENLABS_API_KEY (videos use the free stock voice)"
+        return "missing: ELEVENLABS_API_KEY (the daily run waits for it and makes no videos with the wrong voice)"
     H = {"xi-api-key": env("ELEVENLABS_API_KEY")}
     cfg = json.loads((ROOT / "config.json").read_text())
     bad = []

@@ -48,6 +48,17 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -q -r requirements.txt
+      - name: Check the voice key first (a failed check leaves the backup runs free to try again)
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import sys; sys.path.insert(0, "v2")
+          import keys
+          r = keys.eleven()
+          print("ElevenLabs:", r)
+          sys.exit(0 if r.startswith("OK") else 1)
+          PY
       - name: Fetch the numbers (waits for the close), check numbers + banned words
         run: |
           FLAGS=""
