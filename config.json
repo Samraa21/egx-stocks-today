@@ -8,10 +8,10 @@
   },
   "voice_rate": "+6%",
   "elevenlabs_voice_ids": {
-    "en": "Km6et1rubaPRrA8NjzaI",
+    "en": "kQtWvTDFsaa3rvevi1cB",
     "ar": "PmRaqkJ2uk3Y9jrp9UjJ"
   },
-  "elevenlabs_note": "Voices chosen by Mr Samra 19 Dec 2026: English = his own clone 'English My voice'; Arabic = ElevenLabs library voice 'Mawardy - Warm, Natural Egyptian'. Model eleven_v4, each voice's own default settings. The API key lives ONLY in the GitHub secret ELEVENLABS_API_KEY.",
+  "elevenlabs_note": "English voice changed by Mr Samra 20 Dec 2026 to kQtWvTDFsaa3rvevi1cB (was his clone Km6et1rubaPRrA8NjzaI). Arabic = ElevenLabs library voice 'Mawardy - Warm, Natural Egyptian' PmRaqkJ2uk3Y9jrp9UjJ. Model eleven_v4, each voice's own default settings. The API key lives ONLY in the GitHub secret ELEVENLABS_API_KEY.",
   "min_value_traded_egp": 1000000,
   "movers_count": 5,
   "include_news": true,

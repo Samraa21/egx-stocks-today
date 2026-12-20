@@ -34,12 +34,28 @@ def eleven():
             return ("problem: the saved value is the key's ID, not the key. In ElevenLabs make a new API key and copy "
                     "the long value that starts with sk_ (shown only once), then replace ELEVENLABS_API_KEY in GitHub")
         return "problem: ElevenLabs says the key isn't valid; make a new key and replace ELEVENLABS_API_KEY in GitHub"
+    names = []
     for lang, vid in (cfg.get("elevenlabs_voice_ids") or {}).items():
         r = requests.get(f"https://api.elevenlabs.io/v1/voices/{vid}", headers=H, timeout=30)
+        if r.ok:
+            j = r.json()
+            names.append(f"{lang.upper()} {j.get('name')} ({j.get('category')}, {(j.get('labels') or {}).get('language') or (j.get('labels') or {}).get('accent') or '-'})")
         if not r.ok:
             bad.append(f"{lang} voice not in your account ({r.status_code})")
         t = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128", headers=H,
                           json={"text": "EGX." if lang == "en" else "البورصة.", "model_id": cfg.get("elevenlabs_model")}, timeout=60)
+        if t.ok and len(t.content) > 500:
+            line = ("The EGX30 closed at forty one thousand points today, up one point two percent, "
+                    "with Commercial International Bank leading the gains." if lang == "en" else
+                    "إيجي إكس تلاتين قفل النهارده عند واحد وأربعين ألف نقطة، طالع واحد وتلاتة من عشرة في المية.")
+            lt = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128", headers=H,
+                               json={"text": line, "model_id": cfg.get("elevenlabs_model"), "language_code": lang}, timeout=90)
+            if lt.ok:
+                secs = len(lt.content) * 8 / 128000
+                wps = len(line.split()) / max(secs, 0.1)
+                names.append(f"{lang.upper()} test line {secs:.1f}s, {wps:.1f} words/s" + ("" if 1.0 <= wps <= 4.6 else " (OFF PACE)"))
+                if not 1.0 <= wps <= 4.6:
+                    bad.append(f"{lang} voice speaks at an odd pace ({wps:.1f} words/s)")
         if not (t.ok and len(t.content) > 500):
             bad.append(f"{lang} voice can't speak ({t.status_code} {t.text[:120]})")
     s = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers=H, timeout=30)
@@ -49,7 +65,7 @@ def eleven():
     if s.ok:
         j = s.json()
         left = f", plan {j.get('tier')}, {j.get('character_limit', 0) - j.get('character_count', 0):,} characters left"
-    return ("OK, both voices speak" + left) if not bad else "problem: " + "; ".join(bad) + left
+    return ("OK, both voices speak: " + "; ".join(names) + left) if not bad else "problem: " + "; ".join(bad) + left
 
 
 def meta():
