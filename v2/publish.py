@@ -10,6 +10,7 @@ He taps "Post it" and everything goes out on its own; "Skip" posts nothing.
 Secrets (GitHub > Settings > Secrets and variables > Actions), never printed:
     TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
     YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+    TikTok / Instagram / Facebook: see platforms.py
 Platforms without their secrets are skipped, so each one can be switched on when its setup is done.
 """
 import argparse
@@ -26,14 +27,17 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import platforms
+
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state" / "published.json"
 CAIRO = ZoneInfo("Africa/Cairo")
 
 # What goes to YouTube each trading day. YouTube allows about 6 uploads a day on the free quota (1,600 units each).
 YT_LONG = ["ar", "en"]                       # long reviews: public as soon as you approve
-YT_SHORTS = ["AR_1", "AR_2", "AR_3", "AR_4", "EN_1", "EN_2", "EN_3", "EN_4"]  # all 8 Shorts, scheduled through the evening
-SHORT_SLOTS_CAIRO = ["16:00", "16:45", "17:30", "18:15", "19:00", "19:45", "20:30", "21:15"]
+# new plan (17 Dec 2026): 3 Shorts per language on YouTube, Arabic and English alternating through the evening
+YT_SHORTS = ["AR_1", "EN_1", "AR_2", "EN_2", "AR_3", "EN_3"]
+SHORT_SLOTS_CAIRO = ["16:00", "16:20", "18:00", "18:20", "20:00", "20:20"]
 
 CHAT_FILE = ROOT / "state" / "telegram_chat.json"
 
@@ -88,8 +92,20 @@ def parse_long(txt):
 
 def parse_shorts(txt):
     out = {}
-    for m in re.finditer(r"=== SHORT (\S+?)\.mp4[^\n]*===\nTITLE:\n(.+?)\nDESCRIPTION:\n(.+?)(?:\n|$)", txt):
-        out[m.group(1)] = {"title": m.group(2).strip(), "desc": m.group(3).strip()}
+    for m in re.finditer(r"=== SHORT (\S+?)\.mp4[^\n]*===\nTITLE:\n(.+?)\n(?:SOCIAL:\n(.+?)\n)?DESCRIPTION:\n(.+?)(?:\n|$)", txt):
+        out[m.group(1)] = {"title": m.group(2).strip(), "social": (m.group(3) or "").strip(), "desc": m.group(4).strip()}
+    return out
+
+
+# YouTube Shorts from shorts2.py, Arabic and English alternating through the evening
+YT_SHORTS2 = ["close_ar", "close_en", "lesson_ar", "lesson_en"]
+
+
+def shorts2_posts(pack):
+    """what shorts2.py made for each app (posts_en.json + posts_ar.json): file, cover, caption, title"""
+    out = []
+    for f in sorted((pack / "shorts2").glob("posts*.json")):
+        out += json.loads(f.read_text(encoding="utf-8"))
     return out
 
 
@@ -110,6 +126,16 @@ def plan(pack):
         f = pack / f"youtube_{lang}.txt"
         if f.exists():
             shorts.update({k: v for k, v in parse_shorts(f.read_text(encoding="utf-8")).items() if k not in shorts})
+    metas = shorts2_posts(pack)
+    if metas:   # new plan (20 Dec 2026): Shorts made for each app by shorts2.py
+        yt = sorted([m for m in metas if m["app"] == "youtube"], key=lambda m: YT_SHORTS2.index(m["name"])
+                    if m["name"] in YT_SHORTS2 else 99)
+        for k, m in enumerate(yt):
+            items.append({"kind": "short", "file": pack / "shorts2" / m["file"], "cover": pack / "shorts2" / m["cover"],
+                          "name": f"youtube_{m['name']}", "lang": m["lang"],
+                          "slot": SHORT_SLOTS_CAIRO[k % len(SHORT_SLOTS_CAIRO)], "title": m["title"],
+                          "desc": m["caption"], "social": "", "tags": ["EGX", "EGX30", "البورصة المصرية"]})
+        return items
     slot = 0
     for name in YT_SHORTS:
         v = pack / "shorts" / f"{name}.mp4"
@@ -179,7 +205,9 @@ def yt_upload(tok, it):
     if r.status_code not in (200, 201):
         raise RuntimeError(f"YouTube upload failed ({r.status_code}): {r.text[:300]}")
     vid = r.json()["id"]
-    thumb = it["file"].parent / "thumbnail.png"
+    thumb = it["file"].parent / f"thumbnail_{it.get('lang', 'en').upper()}.png"   # each language its own thumbnail
+    if not thumb.exists():
+        thumb = it["file"].parent / "thumbnail.png"
     if it["kind"] == "long" and thumb.exists():
         requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
                       headers={**h, "Content-Type": "image/png"}, data=thumb.read_bytes(), timeout=120)
@@ -196,7 +224,28 @@ def save_state(s):
 
 
 # ---------- steps ----------
+def yt_latest_long(tok, lang):
+    """the newest long review already on the channel in this language: the end slide's 'yesterday's review'"""
+    h = {"Authorization": f"Bearer {tok}"}
+    ch = requests.get(f"{platforms.YT}/channels?part=contentDetails&mine=true", headers=h, timeout=60).json()
+    up = (ch.get("items") or [{}])[0].get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
+    if not up:
+        return None
+    items = requests.get(f"{platforms.YT}/playlistItems?part=snippet&maxResults=25&playlistId={up}", headers=h,
+                         timeout=60).json().get("items", [])
+    for x in items:
+        t = x["snippet"]["title"]
+        if "#shorts" in t.lower() or bool(re.search("[؀-ۿ]", t)) != (lang == "ar"):
+            continue
+        return x["snippet"]["resourceId"]["videoId"]
+    return None
+
+
+PACK = [None]   # the pack being posted (for the per-app Shorts)
+
+
 def post_all(run_id, pack):
+    PACK[0] = pack
     s = load_state()
     if s.get(str(run_id), {}).get("done"):
         tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="Already posted, nothing sent twice.")
@@ -205,11 +254,40 @@ def post_all(run_id, pack):
     if env("YT_REFRESH_TOKEN"):
         tok = yt_token()
         long_ids = {}
+        if not s.get("yt_watermark"):
+            try:
+                platforms.yt_watermark(tok)
+                s["yt_watermark"] = dt.date.today().isoformat()
+                lines.append("✅ YouTube watermark set on the channel (bottom-right logo, every video).")
+            except Exception as e:
+                lines.append(f"⚠️ YouTube watermark: {e}")
         for it in items:
             try:
+                if it["kind"] == "long":
+                    # the end slide says "yesterday's review, link in the description": put that link first
+                    extra, lang = [], it["lang"]
+                    prev = (s.get("last_long", {}).get(lang) or {}).get("id")   # the video the end slide shows
+                    if not prev:
+                        try:
+                            prev = yt_latest_long(tok, lang)
+                        except Exception:
+                            pass
+                    try:
+                        pl = platforms.yt_playlist(tok, lang, s)
+                    except Exception as e:
+                        pl = None
+                        lines.append(f"⚠️ YouTube playlist: {e}")
+                    if prev:
+                        extra.append(("▶️ شوف كمان، الملخص اللي في آخر الفيديو: " if lang == "ar" else "▶️ Watch next, the review on the end slide: ")
+                                     + f"https://youtu.be/{prev}")
+                    if pl:
+                        extra.append(("📺 كل الملخصات اليومية: " if lang == "ar" else "📺 Every daily review: ")
+                                     + f"https://www.youtube.com/playlist?list={pl}")
+                    if extra:
+                        it["desc"] = "\n".join(extra) + "\n\n" + it["desc"]
                 if it["kind"] == "short":
                     # point each Short to today's long review in the same language (Arabic Short -> Arabic review)
-                    lang = "ar" if it.get("name", "").startswith("AR") else "en"
+                    lang = it.get("lang") or ("ar" if it.get("name", "").startswith("AR") else "en")
                     if long_ids.get(lang):
                         lead = "▶️ الفيديو الكامل: " if lang == "ar" else "▶️ Full video: "
                         it["desc"] = f"{lead}https://youtu.be/{long_ids[lang]}\n{it['desc']}"
@@ -220,32 +298,149 @@ def post_all(run_id, pack):
                     time.sleep(60)  # 1 min apart so they show in order
                 if it["kind"] == "long":
                     long_ids[it["lang"]] = vid
+                    try:   # remembered for tomorrow's end slide ("previous review": its date and EGX30)
+                        Dp = json.loads((pack / "data.json").read_text())
+                        e30 = Dp["indices"]["EGX30"]
+                        s.setdefault("last_long", {})[it["lang"]] = {"id": vid, "date": Dp["session_date"],
+                                                                     "close": e30["close"], "chg": e30["change"]}
+                    except Exception as e:
+                        lines.append(f"⚠️ could not note today's review for tomorrow's end slide: {e}")
+                    srt = pack / f"review_{it['lang'].upper()}.srt"
+                    for step, fn in (("subtitles", lambda: platforms.yt_captions(tok, vid, srt, it["lang"]) if srt.exists() else None),
+                                     ("playlist", lambda: platforms.yt_add_to_playlist(tok, s["yt_playlists"][it["lang"]], vid)
+                                      if s.get("yt_playlists", {}).get(it["lang"]) else None)):
+                        try:
+                            fn()
+                        except Exception as e:
+                            lines.append(f"⚠️ YouTube {step} ({it['lang']}): {e}")
                 when = "now" if it["kind"] != "short" else f"at {it['slot']} Cairo"
                 lines.append(f"✅ YouTube {when}: {it['title'][:60]}\nhttps://youtu.be/{vid}")
             except Exception as e:  # keep going with the rest
                 lines.append(f"⚠️ YouTube: {it['title'][:60]}\n{e}")
     else:
         lines.append("YouTube not connected yet: nothing uploaded there.")
-    lines.append("TikTok, Instagram and Facebook: not connected yet, post those by hand for now.")
+    # TikTok / Instagram / Facebook: queued at their Cairo times, posted by the timer job
+    queued, manual = queue_social(s, run_id, items), []
+    for plat in platforms.TARGETS:
+        if platforms.connected(plat):
+            q = [x for x in queued if x["platform"] == plat]
+            lines.append(f"🕒 {platforms.NAME[plat]}: {len(q)} Shorts queued at " + ", ".join(x["slot"] for x in q) + " Cairo")
+        else:
+            manual.append(plat)
+    if manual:
+        lines.append(", ".join(platforms.NAME[m] for m in manual) + ": not connected yet, their Shorts follow below to post by hand.")
     s[str(run_id)] = {"done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
     save_state(s)
     print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
-    send_shorts(items)
+    if manual:
+        send_shorts(items, manual)
+    run_queue(lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}"))
 
 
-def send_shorts(items):
-    """TikTok / Instagram / Facebook: send each Short with its caption, ready to save and post"""
+def queue_social(s, run_id, items):
+    """add today's TikTok / Instagram / Facebook posts to the queue with their Cairo times"""
+    by_name = {i["name"]: i for i in items if i["kind"] in ("short", "short_now")}
+    q = s.setdefault("queue", [])
+    now = dt.datetime.now(CAIRO)
+    added = []
+    metas = shorts2_posts(PACK[0]) if PACK[0] else []
+    if metas:   # each app gets the Shorts made for it, with its own caption
+        for plat in platforms.TARGETS:
+            if not platforms.connected(plat):
+                continue
+            mine = sorted([m for m in metas if m["app"] == plat], key=lambda m: m["name"])
+            late = 0
+            for k, m in enumerate(mine):
+                hh, mm = map(int, platforms.SOCIAL_SLOTS_CAIRO[k % len(platforms.SOCIAL_SLOTS_CAIRO)].split(":"))
+                due = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                if NOW[0] or due < now:
+                    due = now + dt.timedelta(minutes=40 * late)
+                    late += 1
+                e = {"run": str(run_id), "platform": plat, "name": f"{plat}_{m['name']}", "file": f"shorts2/{m['file']}",
+                     "caption": m["caption"], "due": due.isoformat(timespec="minutes"), "slot": due.strftime("%H:%M"),
+                     "title": m["caption"].split("\n")[0][:80], "desc": "", "tries": 0}
+                q.append(e)
+                added.append(e)
+        return added
+    for plat, names in platforms.TARGETS.items():
+        if not platforms.connected(plat):
+            continue
+        late = 0
+        for k, name in enumerate(names):
+            if name not in by_name:
+                continue
+            hh, mm = map(int, platforms.SOCIAL_SLOTS_CAIRO[k % 3].split(":"))
+            due = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if NOW[0] or due < now:   # late approval: one now, then 40 minutes apart
+                due = now + dt.timedelta(minutes=40 * late)
+                late += 1
+            e = {"run": str(run_id), "platform": plat, "name": name, "due": due.isoformat(timespec="minutes"),
+                 "slot": due.strftime("%H:%M"), "title": by_name[name]["title"], "social": by_name[name].get("social", ""),
+                 "desc": by_name[name]["desc"], "tries": 0}
+            q.append(e)
+            added.append(e)
+    return added
+
+
+def run_queue(pack_for):
+    """post every queued TikTok / Instagram / Facebook Short whose time has come (called after the tap and by the timer)"""
+    s = load_state()
+    q = s.get("queue", [])
+    now = dt.datetime.now(CAIRO)
+    packs, msgs = {}, []
+    for e in q:
+        if e.get("done") or e["tries"] >= 3 or dt.datetime.fromisoformat(e["due"]) > now:
+            continue
+        if not platforms.connected(e["platform"]):
+            continue
+        if e["run"] not in packs:
+            packs[e["run"]] = pack_for(e["run"])
+        pack = packs[e["run"]]
+        f = (pack / e["file"] if e.get("file") else pack / "shorts" / f"{e['name']}.mp4") if pack else None
+        e["tries"] += 1
+        try:
+            if not f or not f.exists():
+                raise RuntimeError("video file not found (older than 14 days?)")
+            res = platforms.POSTERS[e["platform"]](f, e.get("caption") or platforms.caption(e["platform"], e))
+            e["done"], e["result"] = True, res
+            msgs.append(f"✅ {platforms.NAME[e['platform']]} {e['name']}: {res}")
+        except Exception as ex:
+            msgs.append(f"⚠️ {platforms.NAME[e['platform']]} {e['name']} (try {e['tries']} of 3): {ex}")
+        save_state(s)
+    # keep the queue short: drop finished entries older than 3 days
+    cut = now - dt.timedelta(days=3)
+    s["queue"] = [e for e in q if not (e.get("done") or e["tries"] >= 3) or dt.datetime.fromisoformat(e["due"]) > cut]
+    save_state(s)
+    if msgs and env("TELEGRAM_CHAT_ID"):
+        tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n".join(msgs), disable_web_page_preview=True)
+
+
+def send_shorts(items, manual=("tiktok", "instagram", "facebook")):
+    """platforms not connected yet: send each of their Shorts with its caption in that app's style, ready to post"""
     me = env("TELEGRAM_CHAT_ID")
     if not me:
         return
-    tg("sendMessage", chat_id=me, text="For TikTok, Instagram and Facebook: each Short below with its caption. "
-       "Save the video, copy the caption, post, and set the location to Cairo, Egypt.")
-    for it in [i for i in items if i["kind"] == "short"]:
-        cap = it["title"].replace("#shorts", "").strip() + "\n" + it["desc"] + "\n#EGX #EGX30 #البورصة_المصرية #البورصة #مصر"
-        if it["file"].stat().st_size < 49_000_000:
-            with open(it["file"], "rb") as f:
-                tg("sendVideo", chat_id=me, caption=cap[:1000], _files={"video": f})
+    metas = shorts2_posts(PACK[0]) if PACK[0] else []
+    if metas:
+        for plat in manual:
+            tg("sendMessage", chat_id=me, text=f"{platforms.NAME[plat]}: save each video, copy its caption, post. "
+               + ("Set the location to Cairo, Egypt." if plat != "tiktok" else "Turn on 'AI-generated content'."))
+            for m in sorted([m for m in metas if m["app"] == plat], key=lambda m: m["name"]):
+                f = PACK[0] / "shorts2" / m["file"]
+                if f.exists() and f.stat().st_size < 49_000_000:
+                    with open(f, "rb") as fh:
+                        tg("sendVideo", chat_id=me, caption=m["caption"][:1000], _files={"video": fh})
+        return
+    by_name = {i["name"]: i for i in items if i["kind"] in ("short", "short_now")}
+    for plat in manual:
+        tg("sendMessage", chat_id=me, text=f"{platforms.NAME[plat]}: save each video, copy its caption, post. "
+           + ("Set the location to Cairo, Egypt." if plat != "tiktok" else "Turn on 'AI-generated content'."))
+        for name in platforms.TARGETS[plat]:
+            it = by_name.get(name)
+            if it and it["file"].stat().st_size < 49_000_000:
+                with open(it["file"], "rb") as f:
+                    tg("sendVideo", chat_id=me, caption=platforms.caption(plat, it)[:1000], _files={"video": f})
 
 
 def handle(upds, pack_for):
@@ -272,6 +467,46 @@ def handle(upds, pack_for):
         yield run_id
 
 
+def show_before_tap(me, pack, items):
+    """Everything that will go out, shown before the tap (Mr Samra, 20 Dec 2026): both YouTube thumbnails with their
+    titles, every Short's cover with its app, and every caption exactly as it will be posted."""
+    metas = shorts2_posts(pack)
+    if not metas:   # old pack: one preview video
+        prev = pack / "shorts" / "AR_1.mp4"
+        if prev.exists() and prev.stat().st_size < 49_000_000:
+            with open(prev, "rb") as f:
+                tg("sendVideo", chat_id=me, caption="Preview: AR_1", _files={"video": f})
+        return
+    for i in [i for i in items if i["kind"] == "long"]:
+        th = pack / f"thumbnail_{i['lang'].upper()}.png"
+        if th.exists():
+            with open(th, "rb") as f:
+                tg("sendPhoto", chat_id=me, caption=f"YouTube {i['lang'].upper()} review\n{i['title']}"[:1000],
+                   _files={"photo": f})
+    label = {"tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube Shorts"}
+    order = ["tiktok", "instagram", "facebook", "youtube"]
+    ms = sorted(metas, key=lambda m: (order.index(m["app"]) if m["app"] in order else 9, m["name"]))
+    files, media = {}, []
+    for k, m in enumerate(ms[:10]):
+        c = pack / "shorts2" / m["cover"]
+        if c.exists():
+            files[f"c{k}"] = open(c, "rb")
+            media.append({"type": "photo", "media": f"attach://c{k}",
+                          "caption": f"{label.get(m['app'], m['app'])} · {m['name']} · {m['lang'].upper()} · {m['secs']}s"})
+    if media:
+        tg("sendMediaGroup", chat_id=me, media=json.dumps(media), _files=files)
+    for f in files.values():
+        f.close()
+    for m in ms:
+        head = f"{label.get(m['app'], m['app'])} · {m['name']}"
+        body = (f"TITLE: {m['title']}\n\n" if m.get("title") else "") + m["caption"]
+        tg("sendMessage", chat_id=me, text=f"{head}\n\n{body}"[:4000], disable_web_page_preview=True)
+    first = pack / "shorts2" / ms[0]["file"]
+    if first.exists() and first.stat().st_size < 49_000_000:
+        with open(first, "rb") as f:
+            tg("sendVideo", chat_id=me, caption=f"Preview: {ms[0]['app']} {ms[0]['name']}", _files={"video": f})
+
+
 def ask(run_id, pack, wait_min):
     me = env("TELEGRAM_CHAT_ID")
     items = plan(pack)
@@ -280,14 +515,22 @@ def ask(run_id, pack, wait_min):
         return
     longs = [i for i in items if i["kind"] == "long"]
     shorts = [i for i in items if i["kind"] == "short"]
-    text = ("📈 Today's EGX videos are ready.\n\nCheck the numbers, then tap Post it.\n\n"
+    social = []
+    metas = shorts2_posts(pack)
+    for plat in (platforms.TARGETS if metas else []):
+        how = "posted on its own" if platforms.connected(plat) else "sent to you to post by hand"
+        mine = sorted(m["name"] for m in metas if m["app"] == plat)
+        social.append(f"• {platforms.NAME[plat]}: {len(mine)} Shorts made for it ({', '.join(mine)}) at "
+                      f"{', '.join(platforms.SOCIAL_SLOTS_CAIRO[:len(mine)])} ({how})")
+    for plat, names in ({} if metas else platforms.TARGETS).items():
+        how = "auto" if platforms.connected(plat) else "sent to you to post by hand"
+        social.append(f"• {platforms.NAME[plat]}: {', '.join(names)} at {', '.join(platforms.SOCIAL_SLOTS_CAIRO)} ({how})")
+    text = ("📈 Today's EGX videos are ready.\n\nCheck the numbers, then tap Post it. One tap posts everything.\n\n"
             + "\n".join(f"▶️ {i['title']}" for i in longs)
-            + "\n\nShorts (scheduled, Cairo time):\n" + "\n".join(f"• {i['slot']}  {i['title']}" for i in shorts)
+            + "\n\nYouTube Shorts (scheduled, Cairo time):\n" + "\n".join(f"• {i['slot']}  {i['title']}" for i in shorts)
+            + "\n\nOther apps:\n" + "\n".join(social)
             + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
-    prev = pack / "shorts" / "AR_1.mp4"
-    if prev.exists() and prev.stat().st_size < 49_000_000:
-        with open(prev, "rb") as f:
-            tg("sendVideo", chat_id=me, caption="Preview: AR_1", _files={"video": f})
+    show_before_tap(me, pack, items)
     tg("sendMessage", chat_id=me, text=text[:4000], disable_web_page_preview=True,
        reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"},
                                           {"text": "❌ Skip", "callback_data": f"no:{run_id}"}]]})
@@ -306,6 +549,7 @@ def poll():
     upds = updates()
     list(handle(upds, lambda r: download_pack(r, f"/tmp/pack_{r}")))
     confirm(upds)
+    run_queue(lambda r: download_pack(r, f"/tmp/pack_{r}"))
 
 
 def hello():

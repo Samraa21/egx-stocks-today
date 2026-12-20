@@ -164,6 +164,84 @@ def daily_posts(D, R, out_dir):
                      .replace("Full daily review", "Full weekly review"), encoding="utf-8")
     movers_card(D, R, out_dir, weekly)
     facebook_captions(out_dir)
+    if not weekly and D.get("lesson"):
+        carousel(D, R, out_dir)
+
+
+def _wrap(d, s, size, w, maxw):
+    out, cur = [], ""
+    for word in s.split():
+        t = (cur + " " + word).strip()
+        if d.textlength(t, font=F(size, w)) <= maxw:
+            cur = t
+        else:
+            out.append(cur)
+            cur = word
+    return out + [cur]
+
+
+def carousel(D, R, out_dir):
+    """Instagram carousel (English, Mr Samra's plan 18 Dec 2026): 1 numbers, 2 movers, 3 the lesson, 4 follow.
+    Slides 1-2 are the two daily cards; this adds slides 3-4 and one English caption for the whole post."""
+    import extra
+    T = extra.TOPICS[D["lesson"]]
+    # slide 3: the lesson
+    base, ov = _bg(), Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    d.text((60, 60), "EGX STOCKS TODAY", font=F(52, "x"), fill=WHITE)
+    d.text((60, 128), "TODAY'S BEGINNER LESSON", font=F(28, "b"), fill=ACC)
+    d.text((60, 230), T["title"], font=F(84, "x"), fill=WHITE)
+    y = 340
+    for line in _wrap(d, T["sub"], 38, "b", 960):
+        d.text((60, y), line, font=F(38, "b"), fill=MUTED)
+        y += 50
+    y += 30
+    lines = _wrap(d, T["what_en"], 34, "r", 900)[:8]
+    h = 60 + len(lines) * 46
+    d.rounded_rectangle([50, y, 1030, y + h], 26, fill=(255, 255, 255, 23), outline=(255, 255, 255, 51))
+    ty = y + 32
+    for line in lines:
+        d.text((90, ty), line, font=F(34, "r"), fill=WHITE)
+        ty += 46
+    y += h + 50
+    for key, text in (T.get("points") or [])[:3]:
+        d.rounded_rectangle([50, y, 1030, y + 110], 22, fill=(255, 255, 255, 18))
+        w = d.textlength(key, font=F(28, "x")) + 40
+        d.rounded_rectangle([80, y + 33, 80 + w, y + 77], 22, fill=ACC)
+        d.text((80 + w / 2, y + 55), key, font=F(28, "x"), fill=(12, 12, 24), anchor="mm")
+        d.text((110 + w, y + 55), anim.Canvas.fit(_Fit(d), text, 30, "b", 900 - w), font=F(30, "b"), fill=WHITE, anchor="lm")
+        y += 130
+    d.text((PW / 2, 1308), "Data only, not investment advice", font=F(20, "r"), fill=MUTED, anchor="mm")
+    Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_3_lesson.png", quality=95)
+    # slide 4: follow
+    base, ov = _bg(), Image.new("RGBA", (PW, PH), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    d.text((PW / 2, 330), "EGX STOCKS TODAY", font=F(76, "x"), fill=WHITE, anchor="mm")
+    d.text((PW / 2, 420), "Egypt's stock market, every trading day", font=F(36, "b"), fill=MUTED, anchor="mm")
+    for i, (k, v) in enumerate((("SUN–THU", "right after the EGX close"), ("NUMBERS", "EGX30, top gainers and losers"),
+                                ("LESSON", "one beginner lesson a day"))):
+        y = 540 + i * 130
+        d.rounded_rectangle([140, y, 940, y + 104], 24, fill=(255, 255, 255, 23), outline=(255, 255, 255, 51))
+        d.text((180, y + 52), k, font=F(30, "x"), fill=ACC, anchor="lm")
+        d.text((430, y + 52), v, font=F(30, "b"), fill=WHITE, anchor="lm")
+    d.rounded_rectangle([190, 970, 890, 1070], 50, fill=ACC)
+    d.text((PW / 2, 1020), "Follow for tomorrow's close", font=F(38, "x"), fill=(12, 12, 24), anchor="mm")
+    d.text((PW / 2, 1130), "Full daily review on YouTube @EGXStocksToday", font=F(30, "b"), fill=WHITE, anchor="mm")
+    d.text((PW / 2, 1308), "Data only, not investment advice", font=F(20, "r"), fill=MUTED, anchor="mm")
+    Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_4_follow.png", quality=95)
+    e = D["indices"]["EGX30"]
+    g, lo = (D.get("gainers") or [])[:3], (D.get("losers") or [])[:3]
+    cap = [f"EGX30 {'rose' if e['change'] >= 0 else 'fell'} {R.pw(e['change'])}% to {R.n(e['close'])} "
+           f"({script.dlabel(D['session_date'], 'en')}). Swipe for the movers and today's beginner lesson: {T['title'].title()}.",
+           ""]
+    if g:
+        cap.append("Top gainers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in g))
+    if lo:
+        cap.append("Top losers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in lo))
+    cap += ["", "Save this and follow for tomorrow's close. Full daily review on YouTube: @EGXStocksToday", "",
+            "Data only, not investment advice.", "",
+            "#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #EgyptEconomy"]
+    (out_dir / "instagram_carousel_caption.txt").write_text("\n".join(cap), encoding="utf-8")
 
 
 def movers_card(D, R, out_dir, weekly=False):

@@ -26,15 +26,30 @@ INDEX_AR = {"EGX30": "إيجي إكس 30", "EGX70": "إيجي إكس 70", "EGX10
 DANGLING = {"&", "and", "for", "of", "the", "in", "to", "-", "و", "لل", "ل", "في", "من", "S.A.E", "S.A.E."}
 
 
+LEGAL = re.compile(r"\s*(?:\b(?:Co|Company|Corp|Corporation|S\.?A\.?E|SAE|Plc|PLC|Ltd|Limited|Inc)\.?|ليميتد|ش\.?\s?م\.?\s?م\.?|ش\.?\s?م\.?\s?م)\s*$", re.I)
+TAIL_CUT = re.compile(r"\s+(?:&|and|for|For|FOR|-|و|لل)\s+", re.U)
+
+
 def short_name(stock, lang, max_words=4):
+    """the company name as people say it, never cut mid-phrase (17 Dec 2026: "Egyptian Media Production" and
+    "QALA For Financial" were cut-off names). Legal endings (Co., SAE, Plc, ليميتد) go; a long name is cut only
+    at a natural break ("Rubex International for Plastic & Acrylic Manufacturing" -> "Rubex International")."""
     name = (stock.get("name_ar") if lang == "ar" else stock.get("description")) or stock["name"]
     name = re.sub(r"\s*\(.*?\)", "", name).strip(" -")
-    words = name.split()
-    if len(words) > max_words:
-        words = words[:max_words]
-        # never end on a connector word ("Delta for Printing &" -> "Delta for Printing")
-        while len(words) > 1 and words[-1].lower() in DANGLING:
-            words.pop()
+    for _ in range(2):
+        name = LEGAL.sub("", name).strip(" ,.-")
+    name = re.sub(r"\s+-\s+Egypt$", "", name)
+    limit = max(max_words, 5)
+    if len(name.split()) <= limit:
+        return name
+    # cut at the first natural break that keeps at least 2 words
+    for m in TAIL_CUT.finditer(name):
+        head = name[:m.start()]
+        if 2 <= len(head.split()) <= limit:
+            return head
+    words = name.split()[:limit]
+    while len(words) > 1 and words[-1].lower() in DANGLING:
+        words.pop()
     return " ".join(words)
 
 

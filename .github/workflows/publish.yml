@@ -1,11 +1,13 @@
 name: EGX auto-post
 
 # After the daily video is built: Telegram asks Mr Samra "Post it / Skip".
-# One tap posts everything; nothing goes out without that tap.
+# One tap posts everything to YouTube, TikTok, Instagram and Facebook; nothing goes out without that tap.
+# The 10-minute timer also posts the queued TikTok / Instagram / Facebook Shorts at their Cairo times.
 on:
   workflow_run:
     workflows: ["EGX daily video"]
     types: [completed]
+    branches: [main]          # test runs on other branches never ask to post
   schedule:
     # backup check for a late tap, every 10 min 13:00-22:00 UTC (Sun-Fri)
     - cron: "*/10 13-22 * * 0-5"
@@ -40,6 +42,14 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      # TikTok / Instagram / Facebook (each switches on when its secrets exist; see v2/platforms.py)
+      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_LOCATION_ID: ${{ vars.IG_LOCATION_ID }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4

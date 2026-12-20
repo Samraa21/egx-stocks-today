@@ -36,6 +36,22 @@ def background_v():
     return _bg
 
 
+# Platform safe zone (Mr Samra, 17 Dec 2026): TikTok, Reels and Shorts cover the top ~140 px, the right ~150 px
+# (like/comment/share buttons) and the bottom ~380 px (caption, music, username). The whole design is drawn
+# at full size, then placed at 80% inside the area all three apps leave clear. The captions sit just under it.
+SAFE_S, SAFE_X, SAFE_Y = 0.80, 64, 140
+CAPTION_BOTTOM = 1545          # lowest pixel of the burned-in captions (MarginV = 1920 - this)
+
+
+def safe_frame(base, ov, note="Data only · Not investment advice · AI voice"):
+    small = ov.resize((int(VW * SAFE_S), int(VH * SAFE_S)), Image.BICUBIC)
+    out = base.copy()
+    out.alpha_composite(small, (SAFE_X, SAFE_Y))
+    if note:
+        ImageDraw.Draw(out).text((SAFE_X + VW * SAFE_S / 2, 432), note, font=F(24, "b"), fill=MUTED, anchor="mm")
+    return out.convert("RGB")
+
+
 class VCanvas(anim.Canvas):
     def __init__(self, date_label, title):
         self.base = background_v().copy()
@@ -48,8 +64,9 @@ class VCanvas(anim.Canvas):
         d.rounded_rectangle([VW / 2 - w / 2, 250, VW / 2 + w / 2, 330], 40, fill=(255, 255, 255, 30),
                             outline=(255, 255, 255, 70), width=2)
         d.text((VW / 2, 290), title, font=F(44, "x"), fill=WHITE, anchor="mm")
-        # 1650-1800 is kept clear for the burned-in captions
-        d.text((VW / 2, 1868), "Data only · Not investment advice · AI voice", font=F(26, "b"), fill=MUTED, anchor="mm")
+
+    def frame(self):
+        return safe_frame(self.base, self.ov)
 
 
 def v_hook(C, v, p, beat, bp):
@@ -271,8 +288,26 @@ def v_cta(C, v, p, beat, bp):
     C.t((VW / 2, 1420), "New review every trading day", 36, "b", WHITE, d, "mm")
 
 
+def v_lesson(C, v, p, beat, bp):
+    """today's beginner lesson, vertical: big title, the question, three numbered points"""
+    a = stag(p, 0, 5)
+    C.pill(VW / 2, 440, "BEGINNER LESSON", 34, ACC, a)
+    for j, ln in enumerate(C.wrap(v.get("title", ""), 76, "x", 940, 2)):
+        C.t((VW / 2, 560 + j * 90 - 20 * (1 - a)), ln, 76, "x", WHITE, a, "mm")
+    for j, ln in enumerate(C.wrap(v.get("sub", ""), 38, "b", 900, 2)):
+        C.t((VW / 2, 730 + j * 50), ln, 38, "b", MUTED, a, "mm")
+    pts = (v.get("points") or [])[:3]
+    for k, (key, text) in enumerate(pts):
+        e = stag(p, k + 1, len(pts) + 1)
+        y = 860 + k * 250
+        C.card([50, y + 30 * (1 - e), 1030, y + 220 + 30 * (1 - e)], e, hl=ease(bp) if k == beat else 0)
+        C.pill(90, y + 60, key, 32, ACC, e, anchor="l")
+        for j, ln in enumerate(C.wrap(text, 38, "b", 900, 2)):
+            C.t((90, y + 115 + j * 48), ln, 38, "b", WHITE, e)
+
+
 FN = {"hook": v_hook, "egx30": v_egx30, "market": v_market, "fx": v_fx, "gold": v_gold, "most": v_most,
-      "sectors": v_sectors, "days": v_sectors, "watch": v_watch, "why": v_why, "cta": v_cta,
+      "sectors": v_sectors, "days": v_sectors, "watch": v_watch, "why": v_why, "cta": v_cta, "lesson": v_lesson,
       "gainers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "gainers"),
       "losers": lambda C, v, p, b, bp: v_bars(C, v, p, b, bp, "losers")}
 
