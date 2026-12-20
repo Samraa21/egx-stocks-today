@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
+        description: "keys = check every platform key, posts nothing; hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask, post, now, check, public, shorts, test, send]
+        options: [hello, poll, ask, post, now, check, public, shorts, test, send, keys]
         default: hello
       run_id:
         description: "for ask or post: the EGX daily video run id"
@@ -50,6 +50,7 @@ jobs:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
       TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +90,9 @@ jobs:
       - name: Send a run's Shorts + captions to Telegram
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'send'
         run: python -u v2/publish.py send --run "${{ inputs.run_id }}"
+      - name: Check every key (posts nothing)
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'keys'
+        run: python -u v2/keys.py
       - name: Send a test message
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'test'
         run: python -u v2/publish.py test
