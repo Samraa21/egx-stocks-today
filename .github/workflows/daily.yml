@@ -26,9 +26,14 @@ on:
         description: "Make the Friday weekly review instead of the daily one"
         type: boolean
         default: false
+      reuse_run:
+        description: "Remake from an earlier run's numbers and voices (its run id): only changed lines are voiced again"
+        type: string
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: egx-daily
@@ -59,13 +64,25 @@ jobs:
           print("ElevenLabs:", r)
           sys.exit(0 if r.startswith("OK") else 1)
           PY
+      - name: Numbers from the earlier run (remake only)
+        if: github.event.inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: /tmp/reuse
+          run-id: ${{ github.event.inputs.reuse_run }}
+          github-token: ${{ github.token }}
       - name: Fetch the numbers (waits for the close), check numbers + banned words
         run: |
           FLAGS=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
           DOW=$(TZ=Africa/Cairo date +%u)   # 5 = Friday
           if [ "${{ github.event.inputs.weekly }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$DOW" = "5" ]; }; then FLAGS="$FLAGS --weekly"; fi
-          python -u v2/make.py --stage data $FLAGS
+          if [ -n "${{ github.event.inputs.reuse_run }}" ]; then
+            python -u v2/make.py --stage data --data /tmp/reuse/data.json
+          else
+            python -u v2/make.py --stage data $FLAGS
+          fi
       - name: Output folder
         id: out
         run: |
@@ -118,6 +135,15 @@ jobs:
         with:
           name: data
           path: ${{ needs.data.outputs.dir }}
+      - name: Voices from the earlier run (remake only)
+        if: github.event.inputs.reuse_run != ''
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: voice_${{ matrix.lang }}
+          path: voice_cache
+          run-id: ${{ github.event.inputs.reuse_run }}
+          github-token: ${{ github.token }}
       - name: Voice ${{ matrix.lang }}
         run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part voice
       - uses: actions/upload-artifact@v4

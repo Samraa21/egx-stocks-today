@@ -48,7 +48,30 @@ def facts(D):
                 up=D["breadth"]["up"], down=D["breadth"]["down"], hist=[h["close"] for h in D["egx30_history"]][-30:],
                 g=[(s["name"], nm(s, "en"), nm(s, "ar"), s["change"], s["close"]) for s in g[:3]],
                 l=[(s["name"], nm(s, "en"), nm(s, "ar"), s["change"], s["close"]) for s in l[:1]],
-                m=(m["name"], nm(m, "en"), nm(m, "ar"), m["change"], m["Value.Traded"]))
+                m=(m["name"], nm(m, "en"), nm(m, "ar"), m["change"], m["Value.Traded"]),
+                **days(D), **lesson_names(D))
+
+
+def days(D):
+    """the session's weekday and the next trading day (EGX trades Sunday to Thursday), so no Short names a fixed day"""
+    import datetime as dt
+    d = dt.date.fromisoformat(D["session_date"])
+    en = d.strftime("%A")
+    ar = script.AR_DAYS[d.weekday()]
+    nxt = d + dt.timedelta(days=1)
+    while nxt.weekday() in (4, 5):          # Friday, Saturday
+        nxt += dt.timedelta(days=1)
+    return dict(day_en=en, day_ar=ar, next_en=nxt.strftime("%A"), next_ar=script.AR_DAYS[nxt.weekday()])
+
+
+def lesson_names(D):
+    """the beginner lesson that is in today's full review (data.json "lesson"), named the way the review says it"""
+    try:
+        import extra
+        T = extra.TOPICS[D["lesson"]]
+        return dict(les_en=T["en"], les_ar=T["ar"])
+    except Exception:
+        return dict(les_en="", les_ar="")
 
 
 def scripts(F):
@@ -59,16 +82,31 @@ def scripts(F):
     pa = lambda x: f"{abs(x):.2f} في المية"      # Arabic captions: words, not "%" (the sign flips sides in right-to-left text)
     cha = pa(F["chg"])
     mv = f"{F['m'][4] / 1e6:,.0f}"
-    hook_en = "The EGX30 is back above 50,000." if F["close"] >= 50000 > F["prev"] else f"The EGX30 moved {ch} today."
-    idx_en = f"It jumped {ch} today to close at {c}, up {pt} points."
-    br_en = f"But more stocks fell than rose: {F['up']} up, {F['down']} down."
+    up = F["chg"] >= 0
+    chs = f"{abs(F['chg']):.2f}%"
+    ptsa = fmt(abs(F["pts"]))
+    cross_up = F["close"] >= 50000 > F["prev"]
+    hook_en = "The EGX30 is back above 50,000." if cross_up else f"The EGX30 {'rose' if up else 'fell'} {chs} today."
+    idx_en = f"It {'rose' if up else 'fell'} {chs} today to close at {c}, {'up' if up else 'down'} {ptsa} points."
+    if F["down"] > F["up"]:
+        br_en = f"{'But more' if up else 'And more'} stocks fell than rose: {F['up']} up, {F['down']} down."
+    else:
+        br_en = f"{'And more' if up else 'But more'} stocks rose than fell: {F['up']} up, {F['down']} down."
+    les_en = F.get("les_en") or "a key market idea"
+    les_ar = F.get("les_ar") or "فكرة مهمة في السوق"
+    mvd = lambda x: f"{'up' if x >= 0 else 'down'} {p(x)}"
+    mva = lambda x: f"{'وطالع' if x >= 0 else 'ونازل'} {pa(x)}"
     lesson_en = ["What does a P/E of 10 actually mean?",
                  "P/E is the share price divided by the company's profit per share for one year.",
                  "So a P/E of 10 means you're paying about 10 years of today's profit for each share.",
                  "Investors use it to compare companies of different sizes. It's a starting point, not a verdict."]
-    hook_ar = "البورصة المصرية رجعت فوق الخمسين ألف نقطة النهارده!" if F["close"] >= 50000 > F["prev"] else f"EGX30 اتحرك {cha} النهارده."
-    idx_ar = f"EGX30 طلع {cha} وقفل عند {c} نقطة، بزيادة {pt} نقطة."
-    br_ar = f"بس خلي بالك: الأسهم اللي نزلت أكتر من اللي طلعت، {F['up']} سهم طلعوا و{F['down']} نزلوا."
+    hook_ar = ("البورصة المصرية رجعت فوق الخمسين ألف نقطة النهارده!" if cross_up
+               else f"EGX30 {'طلع' if up else 'نزل'} {cha} النهارده.")
+    idx_ar = f"EGX30 {'طلع' if up else 'نزل'} {cha} وقفل عند {c} نقطة، {'بزيادة' if up else 'بتراجع'} {ptsa} نقطة."
+    if F["down"] > F["up"]:
+        br_ar = f"{'بس خلي بالك' if up else 'وكمان'}: الأسهم اللي نزلت أكتر من اللي طلعت، {F['up']} سهم طلعوا و{F['down']} نزلوا."
+    else:
+        br_ar = f"{'والأسهم اللي طلعت' if up else 'بس الأسهم اللي طلعت'} أكتر من اللي نزلت، {F['up']} سهم طلعوا و{F['down']} نزلوا."
     lesson_ar = ["يعني إيه مكرر ربحية 10؟",
                  "مكرر الربحية هو سعر السهم مقسوم على ربح السهم في سنة.",
                  "يعني لو المكرر 10، إنت بتدفع حوالي 10 سنين من ربح النهارده في كل سهم.",
@@ -76,51 +114,51 @@ def scripts(F):
     S = {
         ("tiktok", "close"): ("en", [("hook", hook_en), ("index", idx_en), ("breadth", br_en),
                                      ("movers", f"Top gainer: {g0[1]}, up {p(g0[3])}. Top loser: {l0[1]}, down {p(l0[3])}."),
-                                     ("lead", "Today's beginner lesson: what does a P/E ratio really tell you? It's in the full review on YouTube."),
+                                     ("lead", f"Today's beginner lesson, {les_en}, is in the full review on YouTube."),
                                      ("cta", "Follow for every EGX close.")]),
         ("tiktok", "lesson"): ("en", [("qhook", lesson_en[0]), ("formula", lesson_en[1]), ("years", lesson_en[2]),
                                       ("compare", lesson_en[3]),
-                                      ("lead", f"Today the EGX30 closed at {c}, up {ch}. The full review is on our YouTube."),
+                                      ("lead", f"Today the EGX30 closed at {c}, {mvd(F['chg'])}. The full review is on our YouTube."),
                                       ("cta", "Follow for one beginner lesson every trading day.")]),
-        ("instagram", "close"): ("en", [("datehook", "Thursday's EGX close, the quick version."),
-                                        ("index", f"The EGX30 rose {ch} to {c} points."),
+        ("instagram", "close"): ("en", [("datehook", f"{F['day_en']}'s EGX close, the quick version."),
+                                        ("index", f"The EGX30 {'rose' if up else 'fell'} {chs} to {c} points."),
                                         ("movers2", f"{g0[1]} led the gainers, up {p(g0[3])}. {g1[1]} rose {p(g1[3])}."),
-                                        ("money", f"The most traded stock was {mm[1]}, with {mv} million pounds, up {p(mm[3])}."),
-                                        ("lead", "And today's beginner lesson is the P/E ratio. Find it in the full review on YouTube, link in bio."),
-                                        ("cta", "Save this, and follow for Sunday's close.")]),
+                                        ("money", f"The most traded stock was {mm[1]}, with {mv} million pounds, {mvd(mm[3])}."),
+                                        ("lead", f"And today's beginner lesson, {les_en}, is in the full review on YouTube, link in bio."),
+                                        ("cta", f"Save this, and follow for {F['next_en']}'s close.")]),
         ("instagram", "lesson"): ("en", [("savehook", "Save this: the P/E ratio in three steps."),
                                          ("step1", "Step one: the price, what one share costs on the exchange."),
                                          ("step2", "Step two: EPS, the company's yearly profit for each share."),
                                          ("step3", "Step three: divide the price by the EPS. A P/E of 10 means about 10 years of today's profit."),
-                                         ("lead", f"Today the EGX30 closed at {c}, up {ch}. Full review on YouTube, link in bio."),
+                                         ("lead", f"Today the EGX30 closed at {c}, {mvd(F['chg'])}. Full review on YouTube, link in bio."),
                                          ("cta", "Follow for a new lesson every trading day.")]),
         ("facebook", "close"): ("ar", [("hook", hook_ar), ("index", idx_ar), ("breadth", br_ar),
                                        ("movers", f"أكتر سهم طلع {g0[2]} {pa(g0[3])}، وأكتر سهم نزل {l0[2]} {pa(l0[3])}."),
-                                       ("lead", "ودرس النهارده للمبتدئين: يعني إيه مكرر الربحية؟ الشرح في المراجعة الكاملة على يوتيوب."),
+                                       ("lead", f"ودرس النهارده للمبتدئين عن {les_ar}، في المراجعة الكاملة على يوتيوب."),
                                        ("cta", "قولنا في الكومنتات: عايز درس بكره عن إيه؟ وتابع الصفحة عشان ملخص البورصة كل يوم.")]),
         ("facebook", "lesson"): ("ar", [("qhook", lesson_ar[0]), ("formula", lesson_ar[1]), ("years", lesson_ar[2]),
                                         ("compare", lesson_ar[3]),
-                                        ("lead", f"والنهارده EGX30 قفل عند {c} نقطة، طالع {cha}. المراجعة الكاملة على يوتيوب."),
+                                        ("lead", f"والنهارده EGX30 قفل عند {c} نقطة، {'طالع' if up else 'نازل'} {cha}. المراجعة الكاملة على يوتيوب."),
                                         ("cta", "اكتب سؤالك في الكومنتات، وتابع الصفحة عشان درس جديد كل يوم تداول.")]),
-        ("youtube", "close_en"): ("en", [("hook", f"{hook_en[:-1]}. Here's Thursday in under a minute."), ("index", idx_en),
+        ("youtube", "close_en"): ("en", [("hook", f"{hook_en[:-1]}. Here's {F['day_en']} in under a minute."), ("index", idx_en),
                                          ("breadth", br_en),
                                          ("movers3", f"The top gainers were {g0[1]}, up {p(g0[3])}, {g1[1]}, up {p(g1[3])}, and {g2[1]}, up {p(g2[3])}."),
-                                         ("money", f"The most traded stock was {mm[1]}, with {mv} million pounds, up {p(mm[3])}."),
-                                         ("lead", "Tap the linked video for the full review, with today's beginner lesson on the P/E ratio."),
+                                         ("money", f"The most traded stock was {mm[1]}, with {mv} million pounds, {mvd(mm[3])}."),
+                                         ("lead", f"Tap the linked video for the full review, with today's beginner lesson on {les_en}."),
                                          ("cta", "Subscribe for every EGX close.")]),
-        ("youtube", "close_ar"): ("ar", [("hook", "EGX30 رجع فوق الخمسين ألف نقطة. ودي جلسة الخميس في أقل من دقيقة."
-                                          if F["close"] >= 50000 > F["prev"] else hook_ar), ("index", idx_ar), ("breadth", br_ar),
+        ("youtube", "close_ar"): ("ar", [("hook", (f"EGX30 رجع فوق الخمسين ألف نقطة. ودي جلسة {F['day_ar']} في أقل من دقيقة."
+                                          if cross_up else hook_ar)), ("index", idx_ar), ("breadth", br_ar),
                                          ("movers3", f"أكتر الأسهم طلوعا: {g0[2]} {pa(g0[3])}، و{g1[2]} {pa(g1[3])}، و{g2[2]} {pa(g2[3])}."),
-                                         ("money", f"وأكتر سهم اتداول كان {mm[2]} بـ{mv} مليون جنيه، وطالع {pa(mm[3])}."),
-                                         ("lead", "دوس على الفيديو المرتبط عشان المراجعة الكاملة، وفيها درس النهارده عن مكرر الربحية."),
+                                         ("money", f"وأكتر سهم اتداول كان {mm[2]} بـ{mv} مليون جنيه، {mva(mm[3])}."),
+                                         ("lead", f"دوس على الفيديو المرتبط عشان المراجعة الكاملة، وفيها درس النهارده عن {les_ar}."),
                                          ("cta", "اشترك عشان يوصلك ملخص كل جلسة.")]),
         ("youtube", "lesson_en"): ("en", [("qhook", lesson_en[0]), ("formula", lesson_en[1]), ("years", lesson_en[2]),
                                           ("compare", lesson_en[3]),
-                                          ("lead", f"Today the EGX30 closed at {c}, up {ch}. The full review is in the linked video."),
+                                          ("lead", f"Today the EGX30 closed at {c}, {mvd(F['chg'])}. The full review is in the linked video."),
                                           ("cta", "Subscribe for a beginner lesson every trading day.")]),
         ("youtube", "lesson_ar"): ("ar", [("qhook", lesson_ar[0]), ("formula", lesson_ar[1]), ("years", lesson_ar[2]),
                                           ("compare", lesson_ar[3]),
-                                          ("lead", f"والنهارده EGX30 قفل عند {c} نقطة، طالع {cha}. المراجعة الكاملة في الفيديو المرتبط."),
+                                          ("lead", f"والنهارده EGX30 قفل عند {c} نقطة، {'طالع' if up else 'نازل'} {cha}. المراجعة الكاملة في الفيديو المرتبط."),
                                           ("cta", "اشترك عشان درس جديد كل يوم تداول.")]),
     }
     return S
@@ -175,7 +213,7 @@ def draw(kind, app, lang, D, F, p, thumb):
     if kind in ("hook", "datehook"):
         a, b = st(0, 2), st(1, 2)
         if kind == "datehook":
-            C.pill(cx, mid - 230 + off(a), "THURSDAY'S CLOSE", 44, anim.WHITE, a)
+            C.pill(cx, mid - 230 + off(a), f"{F['day_en'].upper()}'S CLOSE" if en else f"قفلة {F['day_ar']}", 44, anim.WHITE, a)
             C.t((cx, mid - 60 + off(a)), "THE QUICK", C.fit("THE QUICK", 130, wd), anim.WHITE, a)
             C.t((cx, mid + 80 + off(a)), "VERSION", C.fit("VERSION", 130, wd), anim.ACC, a)
         else:
@@ -184,7 +222,8 @@ def draw(kind, app, lang, D, F, p, thumb):
                 big = "رجعت فوق" if F["close"] >= 50000 > F["prev"] else ("طالعة" if up else "نازلة")
             C.t((cx, mid - 250 + off(a)), "EGX30", 120, anim.WHITE, a)
             C.t((cx, mid - 110 + off(a)), big, C.fit(big, 110, wd), anim.ACC, a)
-            C.t((cx, mid + 50 + off(a)), "50,000", 170, anim.WHITE, a)
+            num = "50,000" if F["close"] >= 50000 > F["prev"] else fmt(F["close"])
+            C.t((cx, mid + 50 + off(a)), num, C.fit(num, 170, wd), anim.WHITE, a)
         C.pill(cx, mid + 240 + off(b), f"{'▲' if en and up else ''}{F['chg']:+.2f}% · {fmt(F['close'])}", 46, col, b)
     elif kind == "qhook":
         a, b = st(0, 2), st(1, 2)
@@ -302,7 +341,7 @@ def draw(kind, app, lang, D, F, p, thumb):
         C.t((cx, y + th + 200), f"EGX30 {fmt(F['close'])}  {F['chg']:+.2f}%", 50, col, b)
     elif kind == "cta":
         a, b = st(0, 2), st(1, 2)
-        txt = {"tiktok": ("FOLLOW", "for every EGX close"), "instagram": ("SAVE + FOLLOW", "for Sunday's close"),
+        txt = {"tiktok": ("FOLLOW", "for every EGX close"), "instagram": ("SAVE + FOLLOW", f"for {F['next_en']}'s close"),
                "facebook": ("قولنا في الكومنتات", "عايز درس بكره عن إيه؟"),
                "youtube": ("SUBSCRIBE", "for every EGX close") if en else ("اشترك", "عشان ملخص كل جلسة")}[app]
         if app == "instagram":   # bookmark shape: the Save button
