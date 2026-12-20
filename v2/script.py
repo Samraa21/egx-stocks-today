@@ -93,10 +93,13 @@ def dlabel(iso, lang):
 _REG = None
 
 
+AR_FIX = {"FWRY": "فوري", "CIRA": "القاهرة للاستثمار والتنمية العقارية"}   # Arabic names the data feed lacks
+
+
 def sname(s, lang, w=3):
     n = short_name(s, lang, w)
     if lang == "ar" and re.search(r"[A-Za-z]", n):
-        n = s["name"]          # no Arabic name: the voice spells the ticker in Arabic letters
+        n = AR_FIX.get(s["name"]) or s["name"]   # no Arabic name: the voice spells the ticker in Arabic letters
     if _REG is not None:
         _REG.q(n)
     return n
@@ -203,8 +206,8 @@ def build(D):
         mcap_chg=(R.bn(abs(D["market_cap_change"])), D["market_cap_change"]) if D.get("market_cap") else None)
 
     # 4 Drivers (Egypt-only headlines)
-    ne = [h for h in (D.get("news_en") or []) if not has_banned(h["title"])]
-    na = [h for h in (D.get("news_ar") or []) if not has_banned(h["title"])]
+    ne = [h for h in (D.get("news_en") or []) if not has_banned(h["title"]) and news_ok(h["title"], D)]
+    na = [h for h in (D.get("news_ar") or []) if not has_banned(h["title"]) and news_ok(h["title"], D)]
     if ne or na:
         top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
@@ -237,7 +240,7 @@ def build(D):
     # 7 Why (only real headlines)
     mn = D.get("movers_news") or {}
     def _ok(h):
-        return h and not has_banned(h["title"])
+        return h and not has_banned(h["title"]) and news_ok(h["title"], D)
     picks = [s for s in (D.get("gainers") or [])[:3] + (D.get("losers") or [])[:3]
              if _ok((mn.get(s["name"]) or {}).get("en")) or _ok((mn.get(s["name"]) or {}).get("ar"))][:4]
     if picks:
@@ -245,8 +248,8 @@ def build(D):
         for s in picks:
             h = (mn.get(s["name"]) or {})
             he, ha = h.get("en"), h.get("ar")
-            he = he if he and not has_banned(he["title"]) else None
-            ha = ha if ha and not has_banned(ha["title"]) else None
+            he = he if _ok(he) else None
+            ha = ha if _ok(ha) else None
             if he:
                 en7.append(f"¦{sname(s, 'en')}: {R.q(he['title'])}.")
             else:
@@ -352,7 +355,7 @@ def build(D):
         en13 = "What to watch in the coming days, from the scheduled company calendar: " + "; ".join(
             f"¦{R.q(u['name']) or u['symbol']} has its {u['kind']} date on {dd(u['date'], 'en')}" for u in U) + "."
         ar13 = "إيه اللي نتابعه الأيام الجاية حسب جدول الشركات: " + "؛ ".join(
-            f"¦{R.q(u['name_ar']) or u['symbol']} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
+            f"¦{R.q(u['name_ar'] if not re.search('[A-Za-z]', u.get('name_ar') or 'x') else AR_FIX.get(u['symbol']) or u['symbol'])} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
         add("watch", en13, ar13, "watch", items=[(u["symbol"], u["kind"], dd(u["date"], "en"), u.get("name")) for u in U])
     else:
         add("watch", "For the coming days, the company calendar shows no scheduled earnings or dividend dates for listed stocks in the next week.",
@@ -385,6 +388,31 @@ SHORT_CTA = {
 # ---------------------------------------------------------------- banned words (FRA: no investment advice)
 BANNED_EN = re.compile(r"\b(buy|buying|sell|selling|you should|target price|price target|targets?)\b", re.I)
 BANNED_AR = re.compile(r"(اشتري|اشترى|إشتري|تشتري|(?<!\w)(و|ف)?(ال|لل|ب)?بيع(ه|ها|وا)?(?!\w)|نصيحة استثمارية)")
+
+
+JUNK_NEWS = re.compile(r"(latest stock news|stock news and headlines|stock price|share price|stock quote|"
+                       r"\.\.\.|…|\([A-Z0-9 .]+\.CA\)|\(EGP - [A-Z]{3}\) Exchange Rate|أسعار الأسهم اليوم لحظة بلحظة)", re.I)
+INDEX_WORDS = re.compile(r"(EGX\s?30|إيجي إكس ?30|EGX30|المؤشر الرئيسي)", re.I)
+DOWN_WORDS = re.compile(r"\b(sheds?|falls?|fell|drops?|dropped|declines?|declined|loses|lost|slides?|slips?)\b|تراجع|يخسر|خسر|هبوط|انخفاض", re.I)
+UP_WORDS = re.compile(r"\b(gains?|gained|rises?|rose|climbs?|jumps?|rallies|rallied|exceeds?|surges?)\b|ارتفاع|يرتفع|صعود|يربح|ربح", re.I)
+
+
+def news_ok(title, D):
+    """keep only real headlines that fit today: no page titles ("... latest stock news"), and no index headline
+    from another day (a different EGX30 level, or the opposite direction to today's move)"""
+    if JUNK_NEWS.search(title):
+        return False
+    if INDEX_WORDS.search(title):
+        e = D["indices"]["EGX30"]
+        for m in re.findall(r"\d{2},?\d{3}(?:\.\d+)?", title):
+            v = float(m.replace(",", ""))
+            if 10000 <= v <= 200000 and abs(v - e["close"]) / e["close"] > 0.005 \
+                    and not (title.lower().count("exceed") or "يتخطى" in title or "يتجاوز" in title):
+                return False
+        if (e["change"] > 0.3 and DOWN_WORDS.search(title) and not UP_WORDS.search(title)) or \
+                (e["change"] < -0.3 and UP_WORDS.search(title) and not DOWN_WORDS.search(title)):
+            return False
+    return True
 
 
 def has_banned(text):

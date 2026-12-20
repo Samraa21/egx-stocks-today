@@ -118,6 +118,29 @@ def tts_many(jobs, silent=False, workers=6):
     """voice many scenes at once (both languages in parallel). jobs = [(text, lang, path)]; returns durations.
     The text is rewritten for the voice first (speak.py: numbers as words, clean names). Word timings are saved
     as <path>.json, used for the Shorts' burned-in captions. Each line retries on its own."""
+    plan, vdir = os.environ.get("VOICE_PLAN", "").strip(), os.environ.get("VOICE_DIR", "").strip()
+    if plan:   # preview tooling: list every line to voice (voiced elsewhere), then carry on silently
+        import hashlib
+        with open(plan, "a", encoding="utf-8") as fh:
+            for text, lang, path in jobs:
+                sp = speak.for_voice(text, lang)
+                fh.write(json.dumps({"key": hashlib.sha1(f"{lang}|{sp}".encode()).hexdigest(), "lang": lang,
+                                     "spoken": sp}, ensure_ascii=False) + "\n")
+        silent = True
+    elif vdir:   # preview tooling: lines voiced elsewhere (ElevenLabs app), word timings included
+        import hashlib
+        miss = []
+        for text, lang, path in jobs:
+            sp = speak.for_voice(text, lang)
+            k = Path(vdir) / hashlib.sha1(f"{lang}|{sp}".encode()).hexdigest()
+            if k.with_suffix(".mp3").exists():
+                shutil.copy(k.with_suffix(".mp3"), path)
+                shutil.copy(k.with_suffix(".json"), Path(path).with_suffix(".json"))
+            else:
+                miss.append((lang, sp[:60]))
+        if miss:
+            raise SystemExit(f"[tts] {len(miss)} lines not voiced yet: {miss[:3]}")
+        return [dur(j[2]) for j in jobs]
     if silent:
         out = []
         for text, lang, path in jobs:
@@ -1001,7 +1024,7 @@ def set_mode(D):
         SHORT_GROUPS = WEEKLY_SHORT_GROUPS
         label = "WEEK ENDING " + script.dlabel(D["session_date"], "en").upper()
         return weekly.build, label
-    MAX_SECS = 420                 # 7:00 with the beginner lesson
+    MAX_SECS = int(os.environ.get("MAX_REVIEW_SECS", "420"))   # 7:00 with the beginner lesson
     SHORT_GROUPS = DAILY_SHORT_GROUPS
     return daily_build, script.dlabel(D["session_date"], "en")
 
