@@ -102,9 +102,16 @@ def main():
     rep["YouTube"] = "OK" if all(env(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")) else "missing a YT_ secret"
     text = "Key check (nothing was posted):\n" + "\n".join(f"• {k}: {v}" for k, v in rep.items())
     print(text)
-    if env("TELEGRAM_BOT_TOKEN") and env("TELEGRAM_CHAT_ID"):
-        requests.post(f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/sendMessage",
-                      data={"chat_id": env("TELEGRAM_CHAT_ID"), "text": text}, timeout=30)
+    chat = env("TELEGRAM_CHAT_ID")
+    f = ROOT / "state" / "telegram_chat.json"
+    if not chat and f.exists():   # the same place the publisher reads it from
+        chat = str(json.loads(f.read_text()).get("chat_id") or "")
+    if env("TELEGRAM_BOT_TOKEN") and chat:
+        r = requests.post(f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/sendMessage",
+                          data={"chat_id": chat, "text": text}, timeout=30)
+        print("Telegram:", "sent" if r.ok else f"failed {r.status_code}")
+    else:
+        print("Telegram: no bot token or chat id")
 
 
 if __name__ == "__main__":
