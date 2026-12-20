@@ -94,10 +94,16 @@ _REG = None
 
 
 AR_FIX = {"FWRY": "فوري", "CIRA": "القاهرة للاستثمار والتنمية العقارية"}   # Arabic names the data feed lacks
+# Arabic names that always win over the feed (20 Dec 2026): the feed had a ticker spelled out, an old company
+# name (CRST was Lift Slab Misr) or a short code the voice can't say; these follow the English names
+AR_NAME = {"TWSA": "توسع للتخصيم", "CRST": "كريست مارك", "ADCI": "العربية للأدوية", "RREI": "العربية للاستثمار العقاري",
+           "SMFR": "سماد مصر", "NHPS": "الإسكان للنقابات المهنية", "COMI": "البنك التجاري الدولي",
+           "ORAS": "أوراسكوم كونستراكشون", "ETEL": "المصرية للاتصالات", "TMGH": "طلعت مصطفى"}
 
 
 def sname(s, lang, w=3):
-    n = short_name(s, lang, w)
+    n = AR_NAME.get(s.get("name")) if lang == "ar" else None
+    n = n or short_name(s, lang, w)
     if lang == "ar" and re.search(r"[A-Za-z]", n):
         n = AR_FIX.get(s["name"]) or s["name"]   # no Arabic name: the voice spells the ticker in Arabic letters
     if _REG is not None:

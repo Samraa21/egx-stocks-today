@@ -97,27 +97,27 @@ def ar_letters(word):
 
 # vowel marks / spellings the Egyptian voice gets wrong without help
 AR_FIX = [
-    ("الثلاثاء", "التَّلات"), ("الأربعاء", "الأَرْبَع"), ("الأحد", "الحَدّ"), ("الاثنين", "الاتْنين"),
-    # Mr Samra picked spelling G by ear (1 Dec 2026): this is how Shakir says "today" correctly
-    ("النهاردة", "انَّهَرْدَه"), ("النهارده", "انَّهَرْدَه"),
-    ("وقفل", "وقَفَل"), ("قفل ", "قَفَل "), ("قفلة", "قَفْلِة"),
-    ("خضرا", "خَضْرا"), ("حمرا", "حَمْرا"), ("الدهب", "الدَّهَب"), ("يلا", "يَلَّا"),
-    ("أكتر", "أكْتَر"), ("اتداول", "اِتْداوِل"), ("عشان", "عَشان"), ("بكرة", "بُكْرَه"),
-    ("بيكم", "بيكُم"), ("معاكم", "مَعاكُم"), ("ماتفوتكش", "ماتْفوتَكْش"), ("اتحرك", "اِتْحَرَّك"),
-    ("طالعة", "طالْعَة"), ("نازلة", "نازْلَة"), ("ارتفعوا", "اِرْتَفَعوا"), ("تراجعوا", "تَراجَعوا"),
-    ("نتايج", "نَتايِج"), ("الجاية", "الجايَّة"), ("المية", "الميَّة"),
+    # ElevenLabs Egyptian voices (20 Dec 2026): plain Egyptian spelling reads best; vowel marks made it worse
+    ("الثلاثاء", "التلات"), ("الأربعاء", "الأربع"), ("الأحد", "الحد"), ("الاثنين", "الاتنين"),
+    ("النهاردة", "النهارده"), ("إيجي إكس", "إي جي إكس"), ("ثلاثين", "تلاتين"),
+    ("بـ", "ب"), ("EGX30", "إي جي إكس 30"), ("EGX70", "إي جي إكس 70"), ("الشورت سيلينج", "البيع على المكشوف"),
 ]
 
 NUM = r"\d[\d,]*(?:\.\d+)?"
 
 
-ARABIC_NUMBER_WORDS = False   # 2 Dec 2026: with Hamed, Mr Samra picked "the voice reads the digits itself" (sample C)
+ARABIC_NUMBER_WORDS = True   # 20 Dec 2026: ElevenLabs reads Egyptian number words cleanly; digits came out wrong. Was: 2 Dec 2026: with Hamed, Mr Samra picked "the voice reads the digits itself" (sample C)
+
+
+TASHKEEL_RE = re.compile("[\u064B-\u0652]")
 
 
 def arabic(text):
-    t = text.replace("−", "-").replace("%", " في المية")
+    t = TASHKEEL_RE.sub("", text).replace("−", "-").replace("%", " في المية")
     if not ARABIC_NUMBER_WORDS:
         return _arabic_words_only(t)
+    for a, b in AR_FIX:
+        t = t.replace(a, b)
     # big money: 10.31 مليار -> عشرة مليار وتلتمية وعشرة مليون
     def big(m):
         v = float(m.group(1).replace(",", ""))
@@ -134,11 +134,14 @@ def arabic(text):
         if not pia:
             return pounds or "صفر جنيه"
         return (pounds + " و" if pounds else "") + ar_int(pia) + " قرش"
+    t = re.sub(r"(\d[\d,]*\.\d\d)(\s*و\s*)(?=\d[\d,]*\.\d\d\s*جنيه)", r"\1 جنيه\2", t)   # "بين 54.08 و54.22 جنيه"
     t = re.sub(r"(\d[\d,]*\.\d\d)\s*جنيه", price, t)
     # dollars per ounce etc: round to whole number when speaking
     t = re.sub(rf"({NUM})\s*دولار", lambda m: ar_int(round(float(m.group(1).replace(',', '')))) + " دولار", t)
     t = re.sub(NUM, lambda m: ar_decimal(m.group(0)), t)
     t = t.replace("واحد مليون", "مليون").replace("واحد مليار", "مليار")
+    t = re.sub(r"(^|\s)واحد جنيه", r"\1جنيه", t)
+    t = t.replace("عشرة سنين", "عشر سنين")
     # Latin words left in Arabic speech: tickers -> Arabic letter names; dotted domains dropped
     t = re.sub(r"\b[\w.-]+\.(com|net|org|eg)\b", "", t)
     t = re.sub(r"\b[A-Z]{2,6}\b", lambda m: ar_letters(m.group(0)), t)
@@ -159,6 +162,9 @@ def _arabic_words_only(t):
 # ---------------------------------------------------------------- English
 KEEP_WORDS = {"EGX", "EGP", "USD", "EUR", "IPO", "CBE", "IMF", "GDP", "CEO", "FM", "AI", "US", "UK", "UAE"}
 EN_SUBS = [
+    (r"\s*-\s?CIRA Education\b", ""), (r"Samad Misr-EGYFERT", "Samad Misr"), (r"Bank-Egypt\b", "Bank Egypt"),
+    (r"\bP/E\b", "P E"), (r"\$(" + NUM + r")\s?m\b", r"\1 million dollars"), (r"\$(" + NUM + r")\s?(bn|b)\b", r"\1 billion dollars"),
+    (r"\$(" + NUM + r")", r"\1 dollars"), (r"’", "'"),
     (r"\s+-\s+EGX\.?$", ""), (r"\s+-\s+EGX(?=[.;])", ""),
     (r"\bEGX\s?(30|70|100)\b", r"E G X \1"), (r"\bEGX\b", "E G X"),
     (r"\bEGP\s?(" + NUM + r")\s*(?:/|per)\s*[Ss]hare\b", r"\1 pounds per share"),

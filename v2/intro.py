@@ -33,7 +33,7 @@ LINES = {
            "Short videos here, and the full daily review on YouTube."],
     "ar": ["عايز تفهم البورصة المصرية في دقيقة كل يوم؟ ده المكان الصح.",
            "كل يوم تداول، من الأحد للخميس، بعد قفلة البورصة على طول.",
-           "هتعرف الأرقام الحقيقية: إيجي إكس ثلاثين، وأكتر الأسهم ارتفاعاً وتراجعاً، وإيه اللي حركها.",
+           "هتعرف الأرقام الحقيقية: EGX30، وأكتر الأسهم ارتفاعاً وتراجعاً، وإيه اللي حركها.",
            "وكمان درس سريع للمبتدئين، عشان الأرقام دي يبقى ليها معنى.",
            "أرقام حقيقية بس، ومن غير أي توصيات.",
            "فيديوهات قصيرة هنا، والمراجعة الكاملة كل يوم على يوتيوب."],
@@ -131,7 +131,7 @@ def draw(k, app, lang, p):
     elif k == 2:
         rows = ([("EGX30", "the market in one number", anim.ACC, 0), ("TOP GAINERS", "the day's biggest risers", anim.UP, 1),
                  ("TOP LOSERS", "the day's biggest fallers", anim.DOWN, -1)] if en else
-                [("إيجي إكس 30", "السوق كله في رقم واحد", anim.ACC, 0), ("الأكثر ارتفاعاً", "أكتر الأسهم طلوعاً", anim.UP, 1),
+                [("EGX30", "السوق كله في رقم واحد", anim.ACC, 0), ("الأكثر ارتفاعاً", "أكتر الأسهم طلوعاً", anim.UP, 1),
                  ("الأكثر تراجعاً", "أكتر الأسهم نزولاً", anim.DOWN, -1)])
         for i, (h, sub, c, dirn) in enumerate(rows):
             a = st(i, 4)
@@ -222,6 +222,8 @@ def build(app, out, silent=False):
     (work / "a.txt").write_text("\n".join(al))
     ass = work / "c.ass"
     make.captions_ass(pieces, lang, ass)
+    import shorts2   # captions placed inside this app's own safe area, right-to-left mark for Arabic (20 Dec 2026)
+    shorts2.platform_captions(ass, app, lang)
     video = out / f"intro_{app}.mp4"
     flt = (f"[0:v]fps={FPS},ass=filename='{ass}':fontsdir='{make.FONTS_DIR}',format=yuv420p[v];"
            f"[1:a]afade=t=out:st={max(0, T - 0.6):.2f}:d=0.6[a]")

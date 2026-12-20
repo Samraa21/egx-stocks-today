@@ -34,10 +34,11 @@ RATE = {"en": "+0%", "ar": "+0%"}   # both at normal speed (Mr Samra picked A1 A
 MAX_SECS = 390
 # voice clean-up: cut low rumble, soften boxiness, add clarity, tame "s" sounds, even loudness
 VOICE_FX_BY_LANG = {
-    # Arabic (Hamed): clean-up filter, as on the sample he picked
-    "ar": "highpass=f=70,equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.5:g=2.5,deesser=i=0.3,"
-          "loudnorm=I=-16:TP=-1.5:LRA=7",
-    # English (Andrew): untouched voice, only evened-out loudness
+    # Arabic (Mawardy, ElevenLabs, 20 Dec 2026): a very deep, dark voice, so cut the boom under 220 Hz and lift
+    # 2.5-5 kHz where the consonants are; this is what makes the words clear (was the Hamed clean-up filter)
+    "ar": os.environ.get("AR_VOICE_FX") or ("highpass=f=90,lowshelf=f=220:g=-4,equalizer=f=2500:t=q:w=1:g=4,"
+                                            "equalizer=f=5000:t=q:w=1:g=2.5,deesser=i=0.2,loudnorm=I=-16:TP=-1.5:LRA=7"),
+    # English (his clone): untouched voice, only evened-out loudness
     "en": "loudnorm=I=-16:TP=-1.5:LRA=7",
 }      # 6:30 per review video
 DRAW, DRAW_V, VFN = anim.draw, anim_v.draw_v, anim_v.FN   # the extra series swaps in anim_x
