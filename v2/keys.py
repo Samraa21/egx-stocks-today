@@ -117,11 +117,32 @@ def tiktok():
     return f"OK, @{who}, " + ("can post publicly" if "PUBLIC_TO_EVERYONE" in opts else "private only until TikTok audits the app")
 
 
+def youtube():
+    """signs in with the refresh token, as the uploader does, and names the channel it opens"""
+    if not all(env(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")):
+        return "missing a YT_ secret"
+    r = requests.post("https://oauth2.googleapis.com/token", data={
+        "client_id": env("YT_CLIENT_ID"), "client_secret": env("YT_CLIENT_SECRET"),
+        "refresh_token": env("YT_REFRESH_TOKEN"), "grant_type": "refresh_token"}, timeout=60)
+    if r.status_code != 200:
+        try:
+            j = r.json()
+            why = f"{j.get('error')}: {j.get('error_description', '')}"
+        except Exception:
+            why = r.text[:160]
+        return f"problem: Google refused the sign-in ({why}). The YT_REFRESH_TOKEN needs renewing."
+    tok = r.json()["access_token"]
+    c = requests.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "snippet", "mine": "true"},
+                     headers={"Authorization": f"Bearer {tok}"}, timeout=60).json()
+    items = c.get("items") or []
+    return f"OK, channel: {items[0]['snippet']['title']}" if items else f"signed in, but no channel found ({str(c)[:120]})"
+
+
 def main():
     rep = {"Voices (ElevenLabs)": eleven()}
     rep.update(meta())
     rep["TikTok"] = tiktok()
-    rep["YouTube"] = "OK" if all(env(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")) else "missing a YT_ secret"
+    rep["YouTube"] = youtube()
     text = "Key check (nothing was posted):\n" + "\n".join(f"• {k}: {v}" for k, v in rep.items())
     print(text)
     chat = env("TELEGRAM_CHAT_ID")

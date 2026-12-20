@@ -165,7 +165,7 @@ def yt_token():
         "client_id": env("YT_CLIENT_ID"), "client_secret": env("YT_CLIENT_SECRET"),
         "refresh_token": env("YT_REFRESH_TOKEN"), "grant_type": "refresh_token"}, timeout=60)
     if r.status_code != 200:
-        raise RuntimeError(f"YouTube sign-in failed ({r.status_code}). The refresh token may need renewing.")
+        raise RuntimeError(f"YouTube sign-in failed ({r.status_code} {r.text[:160]}). The YT_REFRESH_TOKEN secret needs renewing.")
     return r.json()["access_token"]
 
 
