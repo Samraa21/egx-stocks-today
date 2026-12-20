@@ -293,6 +293,10 @@ def eleven_voice(lang):
     """Mr Samra's own cloned voice (ElevenLabs), used once BOTH exist: the API key in the GitHub secret
     ELEVENLABS_API_KEY (never in this public repo) and the voice ID in config.json. Until then the stock voice."""
     if not os.environ.get("ELEVENLABS_API_KEY", "").strip():
+        if os.environ.get("REQUIRE_ELEVENLABS") == "1":
+            # Mr Samra, 20 Dec 2026: only his chosen voices, never the stock voice in the daily run
+            raise SystemExit("[tts] STOPPED: the ElevenLabs key is missing (GitHub > Settings > Secrets and variables > "
+                             "Actions > ELEVENLABS_API_KEY). No videos were made with the wrong voice.")
         return ""
     try:
         ids = json.loads((ROOT / "config.json").read_text()).get("elevenlabs_voice_ids") or {}

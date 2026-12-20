@@ -92,6 +92,7 @@ jobs:
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       VOICE_CACHE: voice_cache
+      REQUIRE_ELEVENLABS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -130,6 +131,7 @@ jobs:
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       VOICE_CACHE: voice_cache
+      REQUIRE_ELEVENLABS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
