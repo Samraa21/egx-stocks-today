@@ -1,6 +1,6 @@
 {
  "session_date": "2026-12-20",
- "fetched_at": "2026-12-20 19:53 Cairo",
+ "fetched_at": "2026-12-20 20:00 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -718,7 +718,7 @@
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-20T19:45:14+02:00",
+  "updated": "2026-12-20T19:57:13+02:00",
   "k21": 5790.0,
   "k24": 6615.0,
   "check_source": "isagha.com",
@@ -735,12 +735,6 @@
    "pub": "Sun, 20 Dec 2026 12:20:00 GMT"
   },
   {
-   "title": "Egypt's saib bank raises $92.4M in debut bond with EFG Hermes",
-   "source": "Dealroom",
-   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNQzFldUJwOW5DOFdIQXAyUnhZQlYwcmMzbkRSV0lacEhpMHFmY2owZ3E3NUJuWHVOTXptZ2UwWXFFcm5icFNRRVJERXlnbk4teXZjbndLZW1Jam4xQWdBZVk1eTB5d3owOU1lQjVKT3pxSTQ0QUtURVR0SGRITVhMREc2MXowWS1iSmZVWTBYbzNZYzl2VGV4bGtn?oc=5",
-   "pub": "Sun, 20 Dec 2026 07:35:38 GMT"
-  },
-  {
    "title": "Brazil, Egypt eye return to China's panda bond market in 2027 as more countries diversify financing",
    "source": "Global Times",
    "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5BTWF6ODVScXRSLWJobEtHVnhSZ2ozX01jQjA4SVhlOUM3VFFJYnFyZXVrVXA5MnZTMEg4VjVuSlNrakZOcnZ3VEJiR2Zuek9hR0t5Z3QxS0EyNzFhRlRzSml3?oc=5",
@@ -751,6 +745,12 @@
    "source": "BigGo Finance",
    "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5nZW41bnJmWWtVQ2ROVWdPR25wUEt2UEpFMHFjWXFkb2VoTUs2WDJyTEdpVXhlSmdjSG9pUFVhVl9nLWZmdE12aWVQdFoyTUlzWXprVmVjUEF1N2YxWnFTeFVMTXppYzRHZE15WGRnOGJCX3RzQlE?oc=5",
    "pub": "Sun, 20 Dec 2026 15:35:00 GMT"
+  },
+  {
+   "title": "Egypt's saib bank raises $92.4M in debut bond with EFG Hermes",
+   "source": "Dealroom",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNQzFldUJwOW5DOFdIQXAyUnhZQlYwcmMzbkRSV0lacEhpMHFmY2owZ3E3NUJuWHVOTXptZ2UwWXFFcm5icFNRRVJERXlnbk4teXZjbndLZW1Jam4xQWdBZVk1eTB5d3owOU1lQjVKT3pxSTQ0QUtURVR0SGRITVhMREc2MXowWS1iSmZVWTBYbzNZYzl2VGV4bGtn?oc=5",
+   "pub": "Sun, 20 Dec 2026 07:35:38 GMT"
   },
   {
    "title": "Egypt, World Bank discuss cooperation on employment, vocational training",
@@ -777,16 +777,16 @@
    "pub": "Sun, 20 Dec 2026 09:11:36 GMT"
   },
   {
-   "title": "Egypt Spends Half of Its Government Budget on Interest Payments as Debt Pressures Persist",
-   "source": "Birr Metrics",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNa0hISXdWZ2xXeWpRWXJtTUIwZ3NPWG9FQlV5Z1JCcjZOZ3RlWUQwSU9kdzM4cS1mSFkzNnBhVjVfakQxTVRMTlRFSXYxak52NWN0SWpjVzNDandNaUhMa0pnTFZfZnRRRVlFdDEtMGFCblpoMTNPdWtUS1A0R1FVNEJmc1FnOFBKdGZidU1ILThiemdmcGI3blFUZmxZclUydmVKaUN2bmFpeE1XS3JZUXhaYjc?oc=5",
-   "pub": "Sun, 20 Dec 2026 08:47:35 GMT"
-  },
-  {
    "title": "iPhones are becoming a new telltale of luxury in Egypt",
    "source": "Fast Company Middle East",
    "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPWm9BWHd5cnNLeGVnbGhKWHdBVHRqNHJuTUdEOGVOZi13ZlREeGdJNnI4QUg0ejE0N0huLTdYN19SeUU5UlVpSFFwNlZsUS1kdE94TWdOUnZkakJXem4tUExCSjNSdzdtNENCLU41VGt3N3JNNmpQMXlRWk5SYnlEUm5ydkQ5RUUwN1pESkVEX1gyZw?oc=5",
    "pub": "Sat, 19 Dec 2026 21:03:25 GMT"
+  },
+  {
+   "title": "Egypt Spends Half of Its Government Budget on Interest Payments as Debt Pressures Persist",
+   "source": "Birr Metrics",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNa0hISXdWZ2xXeWpRWXJtTUIwZ3NPWG9FQlV5Z1JCcjZOZ3RlWUQwSU9kdzM4cS1mSFkzNnBhVjVfakQxTVRMTlRFSXYxak52NWN0SWpjVzNDandNaUhMa0pnTFZfZnRRRVlFdDEtMGFCblpoMTNPdWtUS1A0R1FVNEJmc1FnOFBKdGZidU1ILThiemdmcGI3blFUZmxZclUydmVKaUN2bmFpeE1XS3JZUXhaYjc?oc=5",
+   "pub": "Sun, 20 Dec 2026 08:47:35 GMT"
   },
   {
    "title": "Egypt Weather Forecast: Rain, Thunderstorms And Strong Winds Expected On 15 December 2026",
@@ -839,12 +839,6 @@
    "pub": "Sun, 20 Dec 2026 14:04:39 GMT"
   },
   {
-   "title": "مع صعود المؤشرات.. 182 سهماً تقود مكاسب البورصة المصرية بختام الأحد",
-   "source": "مباشر",
-   "link": "https://news.google.com/rss/articles/CBMi-wNBVV95cUxNUXp2SFl5VUMxa1JhblVfV3BSQzBOZV84NU9KcVZmUmNRZFhrczM1STBsZlZkQUVrUzdERVNnZ0ppS2JOMGx0R1NtMXBMLVV6YXpoblBTcWdXVXdoN2VMN2pSVER2NzFmMlBUYUZLa0J5TFF2UFY1X3FpT3ZvZG04UDNlVVJQcXBXUWRjWUhoeEpBQ3FzLUhIUnpLZlRCUGI2dUpBVThvR0hpZ1pNSkdrUVNneWYtdTNSUUt6V1R6Ni1Dc2J5dk1Ddkw1TjBHZHQ3WkhZQUR0TkFpa2QyVExlVW5JTHlURnhQYzNvaFB2Tl9jbUo3QkIteXVpS19OZGIwcXBsU2VMQk5zV0ZnZEZTdlZHQ3ZYTzFvRnlXLXBqZXFnclEza0psWXgxQk5VMFFRbUxkdERKcE16S0VSR1R3YWNZNFpMUXBiUzIweTZvRkJUVUFRMUNkQ1g3c2R2a3FHbndMRTI4UlFvdk5GdHY1VUJQNnF5QUlZNDI0SUNlNmdPa21QR0VkUXhJNFdUREJnNnhJZXlieG5rSHJMX01rVTRVNFV0Ui1EeDR0UkJrZGJleVNlNU5CbjlnY190djVqYXJpR0syS0ctemx0TTJqN09POFRwMFN0WUx3TlEyREJ5ZF9VaVg4a3NMSV9NTzJlZlYtbS1iT2hHM2M?oc=5",
-   "pub": "Sun, 20 Dec 2026 10:15:10 GMT"
-  },
-  {
    "title": "البورصة المصرية تربح 35.9 مليار جنيه بختام تعاملات الأحد 20 ديسمبر 2026",
    "source": "المصدر",
    "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFByM0lvbDJQVmJ4aF96aXFuWkxGMGJhWDZMOEJ1c2Nlcy1jSGJybWVqY2RsNm5tckl0QmtEWGNmUlJ3bVhjNVE?oc=5",
@@ -861,6 +855,12 @@
    "source": "اليوم السابع",
    "link": "https://news.google.com/rss/articles/CBMiigNBVV95cUxPVlNkcklDa2RmdFROLVdIeThmZUs5RmlFX25NWWhJQkZhaGNjaHJRUFpJc3dwbzVqYVNQVUZOSzVlZ2hlLWRQNzlHbUdUSV8tcmFkbTVBX1RIUkdXZFlXdUhhc0ZDZVdkaXJRdGpJbmI4bkJ0NVpPYURia0VNZGY3RGJYVXRBeEg2N0JPZzdFOG1RZTRGRjlmdUQyQjFneVZPOUkxTW9BekxHVVBTS0FtUVJaTy1iS2tQcDc1aDF1MVM0STRxVmhVck03ZldySkEzaUMyVENNd1AydnZ4MjRCZEhUbUEwRXg5cEJyOHRGeFcyb3Y5MHVlQWdPTllpMEx3VkhITlVqSmgwN2ZEbzE4S1k0ZHhETk5oVU83X3JhTERJUzhzZEViQThTcWNJZkdTem1sV1Nha1hkTnV3NzI0NnpTaE9uWjJFZXo4ZE9TNzZadXlTaUVYRlpsZkd6cUExaEhUTDRwOTBVYnRBandQSTlWcnJ1SXZrRjM5enM5MHo0Q2tKZWw2VE1B0gGEA0FVX3lxTE9icHl5cmUwX0ctVlAxbGZZT0tscDluTmpNN09FQktWcGdUYnV5QnZzNzVDanh1R3JKZkRkSUR2aW1wckZZVk1nbTh2Z0pxYXlKcWlDNDBYa2lTM1RzY2t6V2E1OTlYNmVSWjhCcTlDUExhTnFoT01iSFRuLU1LaXZoS05mSHUwZ1RPXzNkbm1tS3V1Q0VmRlBGQzAzM09Obzc0Q3JRcEpRNW9zT1RiWEpOUV92bmNYTjBEX3NmdHV4eG1hVUF2TXlTeTBuTWNJdU5nRXNmbzJSX09uSW4wUGotTVctaFhEU2o1anZQZkNad2tNTXVTeDkyd2hOS0hLWmZGeFBsNUF4cWVIclJabWJkUTJwQVpjaWRKRi03TWtEa3c3dEN4b0FEWVpWaTItSU1fcXdlVFk5YWlmMkdQcHIwVlMzNml3YUdpMmtOaDl1aVZTOUFyam8wd0J3M0lEZ2Jfc2M5V3dxajluN1UtbkxZNVotMjJPaFVXT3h3ZlJ4NElmbnY?oc=5",
    "pub": "Sun, 20 Dec 2026 10:16:00 GMT"
+  },
+  {
+   "title": "مع صعود المؤشرات.. 182 سهماً تقود مكاسب البورصة المصرية بختام الأحد",
+   "source": "مباشر",
+   "link": "https://news.google.com/rss/articles/CBMi-wNBVV95cUxNUXp2SFl5VUMxa1JhblVfV3BSQzBOZV84NU9KcVZmUmNRZFhrczM1STBsZlZkQUVrUzdERVNnZ0ppS2JOMGx0R1NtMXBMLVV6YXpoblBTcWdXVXdoN2VMN2pSVER2NzFmMlBUYUZLa0J5TFF2UFY1X3FpT3ZvZG04UDNlVVJQcXBXUWRjWUhoeEpBQ3FzLUhIUnpLZlRCUGI2dUpBVThvR0hpZ1pNSkdrUVNneWYtdTNSUUt6V1R6Ni1Dc2J5dk1Ddkw1TjBHZHQ3WkhZQUR0TkFpa2QyVExlVW5JTHlURnhQYzNvaFB2Tl9jbUo3QkIteXVpS19OZGIwcXBsU2VMQk5zV0ZnZEZTdlZHQ3ZYTzFvRnlXLXBqZXFnclEza0psWXgxQk5VMFFRbUxkdERKcE16S0VSR1R3YWNZNFpMUXBiUzIweTZvRkJUVUFRMUNkQ1g3c2R2a3FHbndMRTI4UlFvdk5GdHY1VUJQNnF5QUlZNDI0SUNlNmdPa21QR0VkUXhJNFdUREJnNnhJZXlieG5rSHJMX01rVTRVNFV0Ui1EeDR0UkJrZGJleVNlNU5CbjlnY190djVqYXJpR0syS0ctemx0TTJqN09POFRwMFN0WUx3TlEyREJ5ZF9VaVg4a3NMSV9NTzJlZlYtbS1iT2hHM2M?oc=5",
+   "pub": "Sun, 20 Dec 2026 10:15:10 GMT"
   },
   {
    "title": "ارتفاع جماعي بمؤشرات البورصة لدى إغلاق تعاملات اليوم",
