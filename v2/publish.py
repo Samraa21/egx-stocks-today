@@ -17,6 +17,7 @@ import argparse
 import datetime as dt
 import io
 import json
+import subprocess
 import os
 import re
 import sys
@@ -266,12 +267,9 @@ def post_all(run_id, pack):
                 if it["kind"] == "long":
                     # the end slide says "yesterday's review, link in the description": put that link first
                     extra, lang = [], it["lang"]
-                    prev = (s.get("last_long", {}).get(lang) or {}).get("id")   # the video the end slide shows
-                    if not prev:
-                        try:
-                            prev = yt_latest_long(tok, lang)
-                        except Exception:
-                            pass
+                    # the video the end slide shows; with none noted, the end slide shows the playlist card instead,
+                    # so no "review on the end slide" link then (20 Dec 2026)
+                    prev = (s.get("last_long", {}).get(lang) or {}).get("id")
                     try:
                         pl = platforms.yt_playlist(tok, lang, s)
                     except Exception as e:
@@ -569,7 +567,7 @@ def hello():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "now", "check", "public", "shorts", "test", "send"])
+    ap.add_argument("cmd", choices=["ask", "poll", "hello", "post", "now", "check", "public", "shorts", "test", "send", "show"])
     ap.add_argument("--run")
     ap.add_argument("--dir")
     ap.add_argument("--wait", type=int, default=240)
@@ -619,6 +617,31 @@ if __name__ == "__main__":
                 print("public now:", it["name"], "https://youtu.be/" + yt_upload(tok, it))
             except Exception as e:
                 print("failed:", it["name"], e)
+        sys.exit(0)
+    if a.cmd == "show":
+        # read-only: print what would go to YouTube (titles, descriptions, files, lengths); posts nothing
+        pack = download_pack(a.run, f"/tmp/pack_{a.run}")
+        if not pack:
+            sys.exit("Couldn't find that run's videos.")
+        for it in plan(pack):
+            secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                   str(it["file"])], capture_output=True, text=True).stdout.strip()
+            print(f"===== {it['kind']} | {it.get('lang')} | {Path(it['file']).name} | {secs}s | slot {it.get('slot', '-')}")
+            print("TITLE:", it.get("title"))
+            print("DESC:\n" + (it.get("desc") or ""))
+            print("TAGS:", it.get("tags"))
+        for f in sorted(pack.rglob("*")):
+            if f.is_file():
+                print("FILE", f.relative_to(pack), f.stat().st_size)
+        for f in ["shorts2/post_captions_en.txt", "shorts2/post_captions_ar.txt", "shorts2/posts_en.json", "shorts2/posts_ar.json",
+                  "shorts2/report_en.json", "shorts2/report_ar.json", "report_review.json"]:
+            if (pack / f).exists():
+                print(f"----- {f}\n" + (pack / f).read_text(encoding="utf-8"))
+        for lg in ("EN", "AR"):
+            srt = pack / f"review_{lg}.srt"
+            if srt.exists():
+                t = srt.read_text(encoding="utf-8").strip().split("\n\n")
+                print(f"----- review_{lg}.srt: {len(t)} cues; first: {t[0]!r}; last: {t[-1]!r}")
         sys.exit(0)
     if a.cmd == "now":
         NOW[0] = True

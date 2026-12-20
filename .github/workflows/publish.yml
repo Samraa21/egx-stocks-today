@@ -16,7 +16,7 @@ on:
       cmd:
         description: "keys = check every platform key, posts nothing; hello = reply to /start with your chat id (setup); poll = check for a tap now; ask = send the approval for a past run"
         type: choice
-        options: [hello, poll, ask, post, now, check, public, shorts, test, send, keys]
+        options: [hello, poll, ask, post, now, check, public, shorts, test, send, keys, show]
         default: hello
       run_id:
         description: "for ask or post: the EGX daily video run id"
@@ -90,6 +90,9 @@ jobs:
       - name: Send a run's Shorts + captions to Telegram
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'send'
         run: python -u v2/publish.py send --run "${{ inputs.run_id }}"
+      - name: Show what would go to YouTube (posts nothing)
+        if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'show'
+        run: python -u v2/publish.py show --run "${{ inputs.run_id }}"
       - name: Check every key (posts nothing)
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'keys'
         env:
