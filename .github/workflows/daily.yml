@@ -90,7 +90,7 @@ jobs:
       matrix:
         lang: [en, ar]
     env:
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       VOICE_CACHE: voice_cache
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
           - { lang: en, part: shorts, extras: "" }
           - { lang: ar, part: shorts, extras: "" }
     env:
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       VOICE_CACHE: voice_cache
     steps:
       - uses: actions/checkout@v4

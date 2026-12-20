@@ -50,7 +50,7 @@ jobs:
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
       TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +92,17 @@ jobs:
         run: python -u v2/publish.py send --run "${{ inputs.run_id }}"
       - name: Check every key (posts nothing)
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'keys'
-        run: python -u v2/keys.py
+        env:
+          WHERE_KEY: >-
+            secret ELEVENLABS_API_KEY=${{ secrets.ELEVENLABS_API_KEY != '' }},
+            secret ELEVEN_LABS_API_KEY=${{ secrets.ELEVEN_LABS_API_KEY != '' }},
+            secret ELEVENLABS_KEY=${{ secrets.ELEVENLABS_KEY != '' }},
+            secret ELEVENLABS=${{ secrets.ELEVENLABS != '' }},
+            secret XI_API_KEY=${{ secrets.XI_API_KEY != '' }},
+            variable ELEVENLABS_API_KEY=${{ vars.ELEVENLABS_API_KEY != '' }}
+        run: |
+          echo "Where the ElevenLabs key was found: $WHERE_KEY"
+          python -u v2/keys.py
       - name: Send a test message
         if: github.event_name == 'workflow_dispatch' && inputs.cmd == 'test'
         run: python -u v2/publish.py test
