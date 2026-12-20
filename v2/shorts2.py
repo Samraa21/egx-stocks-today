@@ -409,7 +409,7 @@ def main():
     if lang_only:
         i = args.index("--lang")
         args = args[:i] + args[i + 2:]
-    data, review_dir, out = Path(args[0]), Path(args[1]), Path(args[2])
+    data, review_dir, out = Path(args[0]).resolve(), Path(args[1]).resolve(), Path(args[2]).resolve()   # absolute: ffmpeg concat lists read paths from the list's own folder
     silent = "--silent" in args
     out.mkdir(parents=True, exist_ok=True)
     D = json.loads(data.read_text())

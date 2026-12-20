@@ -237,7 +237,7 @@ def build(app, out, silent=False):
 
 
 def main():
-    out = Path(sys.argv[1])
+    out = Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     silent = "--silent" in sys.argv
     rep, caps = {}, []
