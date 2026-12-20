@@ -636,6 +636,8 @@ if __name__ == "__main__":
         for f in sorted(pack.rglob("*")):
             if f.is_file():
                 print("FILE", f.relative_to(pack), f.stat().st_size)
+        for f in sorted(pack.glob("*_caption.txt")) + sorted(pack.glob("youtube_*.txt")):
+            print(f"----- {f.name}\n" + f.read_text(encoding="utf-8"))
         for f in ["shorts2/post_captions_en.txt", "shorts2/post_captions_ar.txt", "shorts2/posts_en.json", "shorts2/posts_ar.json",
                   "shorts2/report_en.json", "shorts2/report_ar.json", "report_review.json"]:
             if (pack / f).exists():
