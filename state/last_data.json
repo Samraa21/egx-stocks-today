@@ -1,6 +1,6 @@
 {
  "session_date": "2026-12-20",
- "fetched_at": "2026-12-20 19:22 Cairo",
+ "fetched_at": "2026-12-20 19:53 Cairo",
  "sources": {
   "market": "TradingView EGX scanner",
   "fx": "TradingView (FX_IDC)",
@@ -718,7 +718,7 @@
  },
  "gold_local": {
   "source": "egypt.gold-price-today.com",
-  "updated": "2026-12-20T19:22:12+02:00",
+  "updated": "2026-12-20T19:45:14+02:00",
   "k21": 5790.0,
   "k24": 6615.0,
   "check_source": "isagha.com",
@@ -815,6 +815,12 @@
    "pub": "Sun, 20 Dec 2026 13:26:00 GMT"
   },
   {
+   "title": "البورصة المصرية تختتم بربح 36 مليار جنيه",
+   "source": "بوابة أخبار اليوم الإلكترونية",
+   "link": "https://news.google.com/rss/articles/CBMi6gJBVV95cUxOeHAyNkFiRHpuakF2UGw3OFpLVno5WUhDYVBEc2dHMHRHeUYzTnlNQ1BoUWhELTBBYzdPc0NscXdoUDdBSUpHNHFyUzZRMGhVWUlNXzdoYTJlLTFBZHl2eUtQNGtGVHJMaGZQUVJhWnotUURNcFA5ZVY3MTFNRmJYRkdKOUNsTkNxa2pucEJZSFZDZG9kTkRFMExMVHVEQzRURmUxZ0xUZ25va2xkakROT19INjZudmlEMjRlWkJpRlNoZDFKN1d3VGI1c1F1TWxTQjhLdWRHX0hqOEZ3RkN4WlZ4aEZHYXl6YkNQcE1qMzlEcENvOHllQ0VRNkRmSUh6WHgwRGh0ZzF4NTl5b1hkdHNiMUhocklnU21Qa3o1em52YThqQzR5UkRlYmlWSnozT013OE94eXNkaklzU3dzOXJ6MDIyZHY5bDBMWHZDa2huQnRHUVFaODBhSVZleUtKc3FNbWVrRERhdw?oc=5",
+   "pub": "Sun, 20 Dec 2026 15:28:45 GMT"
+  },
+  {
    "title": "البورصة تصعد 0.55% ومكاسب السبعيني تتجاوز 2%",
    "source": "جريدة حابي",
    "link": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxQdElPTk1YNy0xQTY1ZFNBcmh0NkQ0Z04zclhJUGtGVVFLOXNUajdFeVlCTk1uUzRqWDA2UFA3MktLNGFjbDJDYUNiWlZVQVE3azNCTW02YmREa3BiNzBYb2dfZWhKMnJZQ2tybW5RWXYzd1NtUE1TQ1p3a1ZSNVpuT3Y1dXRIb2hBNzdsSVIzTUE0d1VwTTNpSlVqVld3TFdCSWJtRkpEeklGT24tbFhTNXFybkY5dEJaa3pZUlU2MDlDQVk2NVBJYnVkaHN1bVVZamtPWkt2WEw1Vi1vUVljTm42eTFUT0ZfUnlwLVdSV0NqWGlpdGt2eXN0Z2I5YUVoSEZhaFFselMtcVAzRWdEeEh0RVZXVEZMMF8ySlZCV3FXWnRFNGZKQ1l2YXZoMzRndk13RmhwOFA4eUJteVJrd1paYk0wWXJOTXl6SG1GREd5Y3M?oc=5",
@@ -839,16 +845,16 @@
    "pub": "Sun, 20 Dec 2026 10:15:10 GMT"
   },
   {
-   "title": "مؤشرات البورصة المصرية تواصل الارتفاع مع ختام تعاملات اليوم",
-   "source": "Masrawy",
-   "link": "https://news.google.com/rss/articles/CBMimwRBVV95cUxQQnUwYjdFUUlVRmN0ZEN0Ukt6VVEyVjZveUdILV93anFnTnJJaUt1eTB6b25DM3dLUVgtTHVBMWJtNzZhUlJfeDJQZ1VjWC02bUgtSmFpODhqdEZrRUQ2dmtmQWhGZzVtX2Q3TGgxeVBnZ1kyaGkwTWhnSHAxTW9nblFITFQtbVpld0xRMWZCSVVndmwyd3QxTkNjOGtxaTBZUWFYUFhhNXBxTmpOaXAzWmt6ZXhNdFQ0VlY5eEZkZ3hDOW1hNlpXNEUycUtYYWRIdlpQVWRCUVJKOV9JMGgyQ0Fad1dIUnpJT1c1SkNnZ2Npam9VVXZMeVJCYkFyYm9MMnlXWjMyOUswYTlObTJjc3VMS0FrUk0xSEJ2S0tfY3pUMDZNbWVCWnA4NXpOTm82NGMteTdvelloNE10dEp5WF9udXV6Y3hIdE9SUjBWcUpZanpBYllCNEFHcGI3OXdPN3RIejdVR05GeEhzRVptQXJncWRQTXRwd0JURFllazAtS0ZFTzBRejhFQlEwWVdVRW92NGtKTXg2eG1LaDNoUHRxSVJXZEt5cEhuYXplQ0JSZG1BT3F3VUZyWnBEdjZXeUlQWWxTQWFRTkdudGdVNUVBYTFBeUFPQ3FLYWs0OGxOUndFQkVrazRwck84RjVmOGlYY0ZvRm41WjNQVWROallqYzBtdjVYTWE4VGZPYXBpRnVLd0J5S3RITdIBoARBVV95cUxQYmgzUFh5aXowSldJY3M2U3liUHpYcTU2dlFnYi1xZkdScDZtdW9DOUdPRXRMSlE5MXY1SUtfd0pVc0FTT3hfaGRZa2ZadUNXb2lNRWFQYlN1YlQzaGZVWEw2RlFVSS1pX3RjYjZtVTdSNWVUeEY0dlVjOVo0N19VMHdkWWl1Uk1SbWpkQVczWVZ2RzJ5dHhUMEd2RHVBRXRuSEJ2TjVlWDh4NE02aXhzc3RGTUNpa0RhSUw2UXB4RVowTWI1bjFyQ1V0bEZBeG5aZXRvdmNnVGlxXzV4YVg2OG40ZnZfWktWblUxcTNCNFQyQ2ZENTRXVlAzNTRZNU9uVzg5RnBVSDYxekRGYjU0RndURXlZSDJVSVpSZ3JhNEFrbFFESDl1T2d6eWxrOGJBZHUxUTJOYU9lbFdveEd2TEZwbm41bWFfanU3SS1RUlFFTGtfZVB0a09hZjRUQXA5amxxSGJNWjc4YXJwbG0yWGwxNXpvbzloQ0NKWERYUUdCbWNQNm83SVpyMVBCckQwVkxaMGF2M251aHVudDNFMWVscTcxb3N5eXZoY2JFeENLWmEzX1l3V0hzekZQOVhwVlNYdVQ5UGVvd3N1R1ZodGZLaXhwSm5NMXRiT2VyaGpZMEpfLVB6UzRST0NEMVVkT19zaWRadmRrc3JMU1VBbWdCb0QycmRReEF6Ni1CSjJkNnU2a1h3OTE1eVVEeWoy?oc=5",
-   "pub": "Sun, 20 Dec 2026 14:03:15 GMT"
-  },
-  {
    "title": "البورصة المصرية تربح 35.9 مليار جنيه بختام تعاملات الأحد 20 ديسمبر 2026",
    "source": "المصدر",
    "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFByM0lvbDJQVmJ4aF96aXFuWkxGMGJhWDZMOEJ1c2Nlcy1jSGJybWVqY2RsNm5tckl0QmtEWGNmUlJ3bVhjNVE?oc=5",
    "pub": "Sun, 20 Dec 2026 12:48:00 GMT"
+  },
+  {
+   "title": "مؤشرات البورصة المصرية تواصل الارتفاع مع ختام تعاملات اليوم",
+   "source": "Masrawy",
+   "link": "https://news.google.com/rss/articles/CBMimwRBVV95cUxQQnUwYjdFUUlVRmN0ZEN0Ukt6VVEyVjZveUdILV93anFnTnJJaUt1eTB6b25DM3dLUVgtTHVBMWJtNzZhUlJfeDJQZ1VjWC02bUgtSmFpODhqdEZrRUQ2dmtmQWhGZzVtX2Q3TGgxeVBnZ1kyaGkwTWhnSHAxTW9nblFITFQtbVpld0xRMWZCSVVndmwyd3QxTkNjOGtxaTBZUWFYUFhhNXBxTmpOaXAzWmt6ZXhNdFQ0VlY5eEZkZ3hDOW1hNlpXNEUycUtYYWRIdlpQVWRCUVJKOV9JMGgyQ0Fad1dIUnpJT1c1SkNnZ2Npam9VVXZMeVJCYkFyYm9MMnlXWjMyOUswYTlObTJjc3VMS0FrUk0xSEJ2S0tfY3pUMDZNbWVCWnA4NXpOTm82NGMteTdvelloNE10dEp5WF9udXV6Y3hIdE9SUjBWcUpZanpBYllCNEFHcGI3OXdPN3RIejdVR05GeEhzRVptQXJncWRQTXRwd0JURFllazAtS0ZFTzBRejhFQlEwWVdVRW92NGtKTXg2eG1LaDNoUHRxSVJXZEt5cEhuYXplQ0JSZG1BT3F3VUZyWnBEdjZXeUlQWWxTQWFRTkdudGdVNUVBYTFBeUFPQ3FLYWs0OGxOUndFQkVrazRwck84RjVmOGlYY0ZvRm41WjNQVWROallqYzBtdjVYTWE4VGZPYXBpRnVLd0J5S3RITdIBoARBVV95cUxQYmgzUFh5aXowSldJY3M2U3liUHpYcTU2dlFnYi1xZkdScDZtdW9DOUdPRXRMSlE5MXY1SUtfd0pVc0FTT3hfaGRZa2ZadUNXb2lNRWFQYlN1YlQzaGZVWEw2RlFVSS1pX3RjYjZtVTdSNWVUeEY0dlVjOVo0N19VMHdkWWl1Uk1SbWpkQVczWVZ2RzJ5dHhUMEd2RHVBRXRuSEJ2TjVlWDh4NE02aXhzc3RGTUNpa0RhSUw2UXB4RVowTWI1bjFyQ1V0bEZBeG5aZXRvdmNnVGlxXzV4YVg2OG40ZnZfWktWblUxcTNCNFQyQ2ZENTRXVlAzNTRZNU9uVzg5RnBVSDYxekRGYjU0RndURXlZSDJVSVpSZ3JhNEFrbFFESDl1T2d6eWxrOGJBZHUxUTJOYU9lbFdveEd2TEZwbm41bWFfanU3SS1RUlFFTGtfZVB0a09hZjRUQXA5amxxSGJNWjc4YXJwbG0yWGwxNXpvbzloQ0NKWERYUUdCbWNQNm83SVpyMVBCckQwVkxaMGF2M251aHVudDNFMWVscTcxb3N5eXZoY2JFeENLWmEzX1l3V0hzekZQOVhwVlNYdVQ5UGVvd3N1R1ZodGZLaXhwSm5NMXRiT2VyaGpZMEpfLVB6UzRST0NEMVVkT19zaWRadmRrc3JMU1VBbWdCb0QycmRReEF6Ni1CSjJkNnU2a1h3OTE1eVVEeWoy?oc=5",
+   "pub": "Sun, 20 Dec 2026 14:03:15 GMT"
   },
   {
    "title": "البورصة ترتفع على استحياء.. 1.7 مليار جنيه فقط في ساعتين والمصريون وحدهم يشترون",
@@ -861,12 +867,6 @@
    "source": "الهيئة الوطنية للإعلام",
    "link": "https://news.google.com/rss/articles/CBMi0ANBVV95cUxPZGVwM0RVVGpWcnVRTHkwNWV6cjFENU1zVFI4OXZTVzIxWkNHNXYtdFVMcmtoRkdLTXdMWUdYNUItcjVmUUtVWjZxYUlWYm5rb3JnYTl1cWpHOElKU2t0bjgtZFhCTVVpbjkwMTV2T2l5ZThOd3EtYmFtWFhHcy1QVGM3U0pHSk5lY1dUUVJ1TVZ1Nm5kdUJOeWlPVGNsdWllY2o0S05kUWlYUFRwR0lvSHFlR0lwbGRBR0ZXdXVrN0czZ0pMRFBEMW16V2FIZlFFRWdqZFlLNEM0RG5CVk5Nb1NUbXJWMUZGcXJpajB1SklpLUxLLVQyN19qRklqWHN4SGh5NzlRNDkxS0cwdkNKWHAweWtFc0ExYWhHMmdIUzZtZDNyd1I4VUJmc0NEbWhYbzlJbUhUOFdDeE8ySzdXblpRa25Mam93S3N2Ym5oTVhzMklKSDVYMDJwajR1MW9zdjVMREY3dUEzbG03WTJ0SHo5eHhQOFk0SmZZejRsa0hFRV82eV81MnI0aXE2NV9JemxQX3Y3NmZQWlpOeDFrVkY3RzRxWTFFbHlGRXRkTDc0Z1dENUprbVNKdkV1MjRIZ1dKUHR0d2RmT1ZSeXRRYw?oc=5",
    "pub": "Sun, 20 Dec 2026 13:47:00 GMT"
-  },
-  {
-   "title": "عقب تثبيت الفائدة.. ارتفاع بورصة مصر رغم مبيعات العرب والأجانب",
-   "source": "إرم بزنس",
-   "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9HZnNNakdBelQybGEzRV9JTzdQTTlPWU9HbmdRZkxZN2RteUt1WUlPLWdqY2NMbnlRUnE0VjlpV2VoY3ZwZnpxQmxDdWVPZkdIZF9xOWU5dw?oc=5",
-   "pub": "Sun, 20 Dec 2026 11:13:41 GMT"
   },
   {
    "title": "البورصة المصرية ترتفع جماعيًا بختام تعاملات الأحد..وEGX70 يصعد 2.26%",
@@ -1074,5 +1074,5 @@
   }
  ],
  "min_value_traded": 1000000,
- "lesson": "pe"
+ "lesson": "egx30"
 }
