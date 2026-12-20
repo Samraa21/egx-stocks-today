@@ -624,8 +624,11 @@ if __name__ == "__main__":
         if not pack:
             sys.exit("Couldn't find that run's videos.")
         for it in plan(pack):
-            secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                                   str(it["file"])], capture_output=True, text=True).stdout.strip()
+            try:
+                secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                       str(it["file"])], capture_output=True, text=True).stdout.strip()
+            except FileNotFoundError:
+                secs = f"{Path(it['file']).stat().st_size // 1000} KB"
             print(f"===== {it['kind']} | {it.get('lang')} | {Path(it['file']).name} | {secs}s | slot {it.get('slot', '-')}")
             print("TITLE:", it.get("title"))
             print("DESC:\n" + (it.get("desc") or ""))
