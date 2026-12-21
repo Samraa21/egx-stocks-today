@@ -42,5 +42,6 @@ def for_post(app, kind, lang):
 def checklist(app):
     """the one-line reminder sent on Telegram before each app's videos"""
     lang = " + ".join(x.upper() for x in LANGS[app])
-    return (f"{app.title()} ({lang} only): post in this order. For each one: location {LOCATION}, "
+    name = {"tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube"}[app]
+    return (f"{name} ({lang} only): post in this order. For each one: location {LOCATION}, "
             "AI-generated label ON, paste the caption, then post the first comment under it (sent after each video).")
