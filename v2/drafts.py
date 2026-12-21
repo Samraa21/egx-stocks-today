@@ -217,7 +217,9 @@ def facts(D):
 
 
 def nm(s, lang="en", w=3):
-    return script.sname(s, lang, w)
+    """short company name; an all-capitals word like REKAZ is written Rekaz, so the voice says it as a word"""
+    n = script.sname(s, lang, w)
+    return " ".join(x.title() if len(x) > 3 and x.isalpha() and x.isupper() else x for x in n.split()) if lang == "en" else n
 
 
 def p2(x):
