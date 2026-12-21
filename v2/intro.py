@@ -32,7 +32,7 @@ LINES = {   # 21 Dec 2026: the open and the close every trading day, plus two le
            "Real data only. Never investment advice.",
            "Short videos here, and the full daily review on YouTube."],
     "ar": ["البورصة المصرية مرتين في اليوم، في أقل من دقيقة. تعالى أقولك إزاي.",
-           "كل يوم تداول، من الأحد للخميس: أرقام الافتتاح الصبح، والقفلة بعد الساعة 2:30 على طول.",
+           "كل يوم تداول، من الأحد للخميس: أرقام الافتتاح الصبح، والقفلة بعد الساعة اتنين ونص على طول.",
            "هتعرف الأرقام الحقيقية: EGX30، وأكتر الأسهم ارتفاعاً وتراجعاً، وإيه اللي حركها.",
            "وكمان درسين سريعين كل يوم: واحد عن البورصة، وواحد عن فلوسك إنت.",
            "أرقام حقيقية بس، ومن غير أي توصيات.",
@@ -246,11 +246,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     silent = "--silent" in sys.argv
     rep, caps = {}, []
-    for app in APPS:
+    only = [x for x in sys.argv[2:] if x in APPS]
+    for app in (only or APPS):
         v, secs = build(app, out, silent)
         rep[app] = secs
         caps.append(f"== {app} ({APPS[app][0].upper()}, {secs}s) ==\n{CAPTION[app]}\n")
         print(f"[intro] {app}: {v.name} {secs}s", flush=True)
+    if only:
+        return
     (out / "intro_captions.txt").write_text("\n".join(caps), encoding="utf-8")
     (out / "intro_report.json").write_text(json.dumps(rep))
 

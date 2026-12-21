@@ -56,7 +56,7 @@ def facts(D):
              phase=D.get("phase") or "close", time=D.get("open_time") or "",
              ordinal=dt.date.fromisoformat(D["session_date"]).toordinal(), D=D,
              **days(D), **lesson_names(D))
-    F["teach"] = {w: teach_topic(F, w) for w in ("lesson", "money")}
+    F["teach"] = {w: teach_topic(F, w) for w in ("lesson", "money", "explainer")}
     return F
 
 
@@ -91,6 +91,14 @@ def _v(F, opts):
 def teach_topic(F, which):
     """the lesson Short (today's review lesson, extra.TOPICS) or the money Short (money.TOPICS), in one shape"""
     import money
+    if which == "explainer":
+        k = F["D"].get("explainer")
+        if k not in money.EX_BY_KEY:
+            return None
+        T = money.EX_BY_KEY[k]
+        return {"key": k, "name_en": T["en"], "name_ar": T["ar"], "title_en": T["title_en"], "title_ar": T["title_ar"],
+                "sub_en": T["sub_en"], "sub_ar": T["sub_ar"], "hook_en": T["hook_en"], "hook_ar": T["hook_ar"],
+                "parts": T["parts"]}
     if which == "money":
         T = money.for_day(F["D"])
         return {"key": T["key"], "name_en": T["en"], "name_ar": T["ar"], "title_en": T["title_en"], "title_ar": T["title_ar"],
@@ -107,10 +115,13 @@ def teach_topic(F, which):
                       ("care", fs(T["careful_en"], 1), fs(T["careful_ar"], 1), T["careful_points"], ar[4])]}
 
 
-def teach_scenes(F, which, lang, lead, cta):
+def teach_scenes(F, which, lang, lead, cta, app):
     L = F["teach"][which]
     en = lang == "en"
-    if which == "money":
+    if which == "explainer":
+        intro = _v(F, ["Money explained in 2 minutes: {n}.", "Two minutes on {n}.", "Let's explain {n}."] if en else
+                   ["شرح فلوس في دقيقتين: {n}.", "دقيقتين عن {n}.", "تعالى نشرح {n}."])
+    elif which == "money":
         intro = _v(F, ["60-second money lesson: {n}.", "Money in 60 seconds: {n}.", "One minute on {n}."] if en else
                    ["درس فلوس في 60 ثانية: {n}.", "الفلوس في دقيقة: {n}.", "دقيقة واحدة عن {n}."])
     else:
@@ -120,14 +131,21 @@ def teach_scenes(F, which, lang, lead, cta):
     sc = [(f"thook:{which}", intro + " " + L["hook_en" if en else "hook_ar"])]
     for i, part in enumerate(L["parts"]):
         sc.append((f"tp:{which}:{i}", part[1] if en else part[2]))
-    return sc + [("lead", lead), (cta, _cta_line(F, which, lang))]
+    return sc + ([("lead", lead)] if lead else []) + [(cta, _cta_line(F, which, lang, app))]
 
 
-def _cta_line(F, which, lang):
-    return {("lesson", "en"): "Follow for a beginner lesson every trading day.",
-            ("money", "en"): "Follow for a new money lesson every trading day.",
-            ("lesson", "ar"): "تابعنا عشان درس جديد كل يوم تداول.",
-            ("money", "ar"): "تابعنا عشان درس فلوس جديد كل يوم تداول."}[(which, lang)]
+def _cta_line(F, which, lang, app):
+    """each app's own ending: TikTok follow + comment, Instagram save + follow, Facebook comment, YouTube subscribe"""
+    w = {"lesson": "beginner lesson", "money": "money lesson", "explainer": "money explainer"}[which]
+    if lang == "en":
+        return {"tiktok": f"Follow for a new {w} every trading day, and comment what we should explain next.",
+                "instagram": f"Save this for later, and follow for a new {w} every trading day.",
+                "youtube": f"Subscribe for a new {w} every trading day." if which != "explainer" else
+                           "Subscribe for a new money explainer every Friday."}[app]
+    return {"facebook": "اكتب في الكومنتات: عايز الدرس الجاي عن إيه؟ وتابع الصفحة عشان درس جديد كل يوم تداول."
+                        if which != "explainer" else "اكتب في الكومنتات: عايز نشرح إيه الجمعة الجاية؟ وتابع الصفحة.",
+            "youtube": "اشترك عشان يوصلك درس جديد كل يوم تداول." if which != "explainer" else
+                       "اشترك عشان يوصلك شرح جديد كل جمعة."}[app]
 
 
 def scripts(F):
@@ -143,8 +161,17 @@ def scripts(F):
     ptsa = fmt(abs(F["pts"]))
     mvd = lambda x: f"{'up' if x >= 0 else 'down'} {p(x)}"
     mva = lambda x: f"{'وطالع' if x >= 0 else 'ونازل'} {pa(x)}"
+    if F["phase"] == "explainer":
+        cta = "cta_explainer"
+        return {("tiktok", "explainer"): ("en", teach_scenes(F, "explainer", "en", None, cta, "tiktok")),
+                ("instagram", "explainer"): ("en", teach_scenes(F, "explainer", "en", None, cta, "instagram")),
+                ("facebook", "explainer"): ("ar", teach_scenes(F, "explainer", "ar", None, cta, "facebook")),
+                ("youtube", "explainer_en"): ("en", teach_scenes(F, "explainer", "en", None, cta, "youtube")),
+                ("youtube", "explainer_ar"): ("ar", teach_scenes(F, "explainer", "ar", None, cta, "youtube"))}
     if F["phase"] == "open":
         tm = F["time"]
+        hh, mi = (tm.split(":") + ["0"])[:2]
+        tm_ar = f"{int(hh)} و{int(mi)} دقيقة" if int(mi) else f"{int(hh)}"   # said as words, not "10:40"
         hook_en = _v(F, [f"The EGX30 opened {'higher' if up else 'lower'} this {F['day_en']}.",
                          f"First hour on the EGX: the EGX30 is {'up' if up else 'down'} {chs}.",
                          f"Here's how the Egyptian market started {F['day_en']}."])
@@ -152,18 +179,18 @@ def scripts(F):
                          f"أول ساعة في البورصة: EGX30 {'طالع' if up else 'نازل'} {cha}.",
                          f"تعالى نشوف البورصة المصرية بدأت يوم {F['day_ar']} إزاي."])
         idx_en = f"At {tm} Cairo time, the EGX30 is at {c}, {'up' if up else 'down'} {chs} from the last close."
-        idx_ar = f"الساعة {tm} بتوقيت القاهرة، EGX30 عند {c} نقطة، {'طالع' if up else 'نازل'} {cha} عن آخر قفلة."
+        idx_ar = f"الساعة {tm_ar} بتوقيت القاهرة، EGX30 عند {c} نقطة، {'طالع' if up else 'نازل'} {cha} عن آخر قفلة."
         more_up = F["up"] >= F["down"]
         br_en = f"So far, {F['up']} stocks are up and {F['down']} are down."
         br_ar = f"لحد دلوقتي، {F['up']} سهم طالعين و{F['down']} نازلين."
         mov_en = f"Early leader: {g0[1]}, up {p(g0[3])}. Biggest early drop: {l0[1]}, down {p(l0[3])}."
         mov_ar = f"أكتر سهم طالع لحد دلوقتي {g0[2]} {pa(g0[3])}، وأكتر سهم نازل {l0[2]} {pa(l0[3])}."
         close_en = "Prices can still change before the 2:30 close. The closing numbers come this afternoon."
-        close_ar = "الأسعار لسه ممكن تتغير قبل القفلة الساعة 2:30. وأرقام القفلة جاية بعد الضهر."
+        close_ar = "الأسعار لسه ممكن تتغير قبل القفلة الساعة اتنين ونص. وأرقام القفلة جاية بعد الضهر."
         base_en = [("hook", hook_en), ("index", idx_en), ("breadth", br_en), ("movers", mov_en), ("later", close_en)]
         base_ar = [("hook", hook_ar), ("index", idx_ar), ("breadth", br_ar), ("movers", mov_ar), ("later", close_ar)]
         return {
-            ("tiktok", "open"): ("en", base_en + [("cta_open", "Follow for the open and the close, every trading day.")]),
+            ("tiktok", "open"): ("en", base_en + [("cta_open", "Follow for the close later today, and comment where you think it ends.")]),
             ("instagram", "open"): ("en", base_en + [("cta_open", "Follow so you get the close later today.")]),
             ("facebook", "open"): ("ar", base_ar + [("cta_open", "قولنا في الكومنتات: متوقع البورصة تقفل إزاي النهارده؟")]),
             ("youtube", "open_en"): ("en", base_en + [("cta_open", "Subscribe for the open and the close, every trading day.")]),
@@ -199,7 +226,7 @@ def scripts(F):
         ("tiktok", "close"): ("en", [("hook", hook_en), ("index", idx_en), ("breadth", br_en),
                                      ("movers", f"Top gainer: {g0[1]}, up {p(g0[3])}. Top loser: {l0[1]}, down {p(l0[3])}."),
                                      ("lead", f"Today's beginner lesson, {les_en}, is in the full review on YouTube."),
-                                     ("cta", "Follow for every EGX close.")]),
+                                     ("cta", "Follow for every EGX close, and comment the stock you want us to cover next.")]),
         ("instagram", "close"): ("en", [("datehook", f"{F['day_en']}'s EGX close, the quick version."),
                                         ("index", f"The EGX30 {'rose' if up else 'fell'} {chs} to {c} points."),
                                         ("movers2", f"{g0[1]} led the gainers, up {p(g0[3])}. {g1[1]} rose {p(g1[3])}."),
@@ -225,11 +252,11 @@ def scripts(F):
     }
     for which in ("lesson", "money"):
         cta = "cta_" + which
-        S[("tiktok", which)] = ("en", teach_scenes(F, which, "en", lead_en, cta))
-        S[("instagram", which)] = ("en", teach_scenes(F, which, "en", lead_ig, cta))
-        S[("facebook", which)] = ("ar", teach_scenes(F, which, "ar", lead_ar, cta))
-        S[("youtube", f"{which}_en")] = ("en", teach_scenes(F, which, "en", lead_yt, cta))
-        S[("youtube", f"{which}_ar")] = ("ar", teach_scenes(F, which, "ar", lead_yar, cta))
+        S[("tiktok", which)] = ("en", teach_scenes(F, which, "en", lead_en, cta, "tiktok"))
+        S[("instagram", which)] = ("en", teach_scenes(F, which, "en", lead_ig, cta, "instagram"))
+        S[("facebook", which)] = ("ar", teach_scenes(F, which, "ar", lead_ar, cta, "facebook"))
+        S[("youtube", f"{which}_en")] = ("en", teach_scenes(F, which, "en", lead_yt, cta, "youtube"))
+        S[("youtube", f"{which}_ar")] = ("ar", teach_scenes(F, which, "ar", lead_yar, cta, "youtube"))
     return S
 
 
@@ -424,8 +451,9 @@ def draw(kind, app, lang, D, F, p, thumb):
     elif kind.startswith("thook:"):
         a, b = st(0, 2), st(1, 2)
         L = F["teach"][kind.split(":")[1]]
-        money_ = kind.endswith("money")
-        tag = ("60-SECOND MONEY LESSON" if money_ else "BEGINNER LESSON") if en else ("درس فلوس في 60 ثانية" if money_ else "درس للمبتدئين")
+        money_ = not kind.endswith("lesson")
+        tag = {"money": ("60-SECOND MONEY LESSON", "درس فلوس في 60 ثانية"), "lesson": ("BEGINNER LESSON", "درس للمبتدئين"),
+               "explainer": ("2-MINUTE MONEY EXPLAINER", "شرح فلوس في دقيقتين")}[kind.split(":")[1]][0 if en else 1]
         C.pill(cx, mid - 300 + off(a), tag, 44, anim.ACC if money_ else anim.WHITE, a)
         ttl = L["title_en" if en else "title_ar"]
         C.t((cx, mid - 110 + off(a)), ttl, C.fit(ttl, 120, wd), anim.WHITE, a)
@@ -438,13 +466,14 @@ def draw(kind, app, lang, D, F, p, thumb):
         part = L["parts"][int(i)]
         pts = (part[3] if en else part[4])[:3]
         head = {"what": ("WHAT IT IS", "يعني إيه"), "why": ("WHY IT MATTERS", "ليه مهم"),
-                "care": ("KEEP IN MIND", "خلي بالك")}[part[0]][0 if en else 1]
+                "care": ("KEEP IN MIND", "خلي بالك"), "how": ("HOW IT WORKS", "بيشتغل إزاي"),
+                "example": ("AN EXAMPLE", "مثال للشرح"), "recap": ("IN SHORT", "الخلاصة")}[part[0]][0 if en else 1]
         ttl = L["title_en" if en else "title_ar"]
-        C.t((cx, mid - 440), ttl, C.fit(ttl, 52, wd), anim.MUTED, 1, w="b")
-        C.t((cx, mid - 360), head, C.fit(head, 76, wd), anim.ACC, 1)
+        C.t((cx, mid - 400), ttl, C.fit(ttl, 48, wd), anim.MUTED, 1, w="b")
+        C.t((cx, mid - 325), head, C.fit(head, 76, wd), anim.ACC, 1)
         n = len(pts)
         hgt = 230 if n < 3 else 200
-        y0 = mid - 270
+        y0 = mid - 240
         for j, (big, small) in enumerate(pts):
             a = st(j, n + 0.5)
             y = y0 + j * (hgt + 26) + off(a)
@@ -469,11 +498,13 @@ def draw(kind, app, lang, D, F, p, thumb):
             txt = {"tiktok": ("FOLLOW", "for the open and the close"), "instagram": ("FOLLOW", "for today's close"),
                    "facebook": ("قولنا في الكومنتات", "متوقع تقفل إزاي؟"),
                    "youtube": ("SUBSCRIBE", "for the open and the close") if en else ("اشترك", "الافتتاح والقفلة كل يوم")}[app]
-        elif kind in ("cta_lesson", "cta_money"):
-            w_ = "money lesson" if kind == "cta_money" else "beginner lesson"
-            txt = (("SAVE + FOLLOW" if app == "instagram" else "SUBSCRIBE" if app == "youtube" else "FOLLOW"),
-                   f"a new {w_} every trading day") if en else \
-                  (("اشترك" if app == "youtube" else "تابعنا"), "درس جديد كل يوم تداول")
+        elif kind in ("cta_lesson", "cta_money", "cta_explainer"):
+            w_ = {"cta_money": "money lesson", "cta_lesson": "beginner lesson", "cta_explainer": "explainer"}[kind]
+            when = "every Friday" if kind == "cta_explainer" else "every trading day"
+            act = {"instagram": "SAVE + FOLLOW", "youtube": "SUBSCRIBE", "tiktok": "FOLLOW + COMMENT"}.get(app, "FOLLOW")
+            txt = (act, f"a new {w_} {when}") if en else \
+                  (("اشترك" if app == "youtube" else "قولنا في الكومنتات" if app == "facebook" else "تابعنا"),
+                   "شرح جديد كل جمعة" if kind == "cta_explainer" else "درس جديد كل يوم تداول")
         if app == "instagram":   # bookmark shape: the Save button
             bx = cx
             C.d.polygon([(bx - 60, mid - 380), (bx + 60, mid - 380), (bx + 60, mid - 220), (bx, mid - 270), (bx - 60, mid - 220)],
@@ -582,6 +613,10 @@ POST_KIND = {
     ("tiktok", "money"): "{hook}\n\nA new money lesson every trading day, for life in Egypt. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#MoneyTips #PersonalFinance #Egypt #LearnOnTikTok",
     ("instagram", "money"): "{hook}\n\nSave this for later. A new money lesson every trading day. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #FinancialLiteracy",
     ("facebook", "money"): "{hook}\n\nدرس فلوس جديد كل يوم تداول. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز الدرس الجاي عن إيه؟",
+    ("tiktok", "explainer"): "{hook}\n\nA 2-minute money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #LearnOnTikTok",
+    ("instagram", "explainer"): "{hook}\n\nSave this. A 2-minute money explainer every Friday, plus the EGX every trading day.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #FinancialLiteracy #Egypt #MoneyTips",
+    ("facebook", "explainer"): "{hook}\n\nشرح فلوس في دقيقتين كل جمعة. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز نشرح إيه الجمعة الجاية؟",
+    ("youtube", "explainer"): "TITLE: {hook}\n\nA 2-minute money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
     ("youtube", "money"): "TITLE: {hook}\n\nA new 60-second money lesson every trading day. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
 }
 
@@ -614,10 +649,10 @@ def main():
         v, secs, texts = build(app, name, lang, scenes, D, F, thumb, out, silent)
         rep[f"{app}_{name}"] = secs
         kind = name.split("_")[0]          # close, open, lesson, money
-        hook = money.first_sentences(texts[0], 1) if kind in ("lesson", "money") else texts[0]
+        hook = money.first_sentences(texts[0], 1) if kind in ("lesson", "money", "explainer") else texts[0]
         tmpl = POST_KIND.get((app, kind), POST[app])
         cap = tmpl.format(hook=hook, close=fmt(F["close"]), chg=f"{F['chg']:+.2f}%", time=F["time"],
-                          topic=F["teach"]["money" if kind == "money" else "lesson"]["name_en" if lang == "en" else "name_ar"])
+                          topic="")
         posts.append(f"== {app}_{name}.mp4 ({APP_NAME[app]}, {lang.upper()}, {secs}s) ==\n" + cap + "\n")
         m = {"app": app, "name": name, "lang": lang, "secs": secs, "file": f"{app}_{name}.mp4",
              "cover": f"{app}_{name}_cover.jpg", "caption": cap}

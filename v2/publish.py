@@ -99,7 +99,8 @@ def parse_shorts(txt):
 
 
 # YouTube Shorts from shorts2.py, Arabic and English alternating through the evening
-YT_SHORTS2 = ["close_ar", "close_en", "lesson_ar", "lesson_en"]
+YT_SHORTS2 = ["open_ar", "open_en", "close_ar", "close_en", "lesson_ar", "lesson_en", "money_ar", "money_en",
+              "explainer_ar", "explainer_en"]   # 21 Dec 2026: + the open Short, the money lesson, Friday's explainer
 
 
 def shorts2_posts(pack):
@@ -289,6 +290,15 @@ def post_all(run_id, pack):
                     if long_ids.get(lang):
                         lead = "▶️ الفيديو الكامل: " if lang == "ar" else "▶️ Full video: "
                         it["desc"] = f"{lead}https://youtu.be/{long_ids[lang]}\n{it['desc']}"
+                # repetitive-content guard (21 Dec 2026): never two YouTube videos with the same title; the topics
+                # rotate and the numbers change daily, and a repeated title gets the session date added
+                seen = s.setdefault("yt_titles", [])
+                if it["title"] in seen:
+                    day = dt.datetime.now(CAIRO).strftime("%-d %b")
+                    it["title"] = (it["title"].replace(" #Shorts", "") + f" | {day}" +
+                                   (" #Shorts" if "#Shorts" in it["title"] else ""))[:100]
+                    lines.append(f"ℹ️ Title already used before, date added: {it['title'][:60]}")
+                s["yt_titles"] = (seen + [it["title"]])[-300:]
                 if NOW[0] and it["kind"] == "short":
                     it["kind"] = "short_now"  # public right away, no schedule
                 vid = yt_upload(tok, it)
@@ -522,7 +532,19 @@ def ask(run_id, pack, wait_min):
     for plat, names in ({} if metas else platforms.TARGETS).items():
         how = "auto" if platforms.connected(plat) else "sent to you to post by hand"
         social.append(f"• {platforms.NAME[plat]}: {', '.join(names)} at {', '.join(platforms.SOCIAL_SLOTS_CAIRO)} ({how})")
-    text = ("📈 Today's EGX videos are ready.\n\nCheck the numbers, then tap Post it. One tap posts everything.\n\n"
+    try:
+        phase = json.loads((pack / "data.json").read_text()).get("phase") or "close"
+    except Exception:
+        phase = "close"
+    if phase in ("open", "explainer"):
+        # the morning packs stop waiting by 12:40 UTC so the afternoon video's approval never queues behind them
+        # (the 10-minute timer still catches a later tap)
+        now = dt.datetime.now(dt.timezone.utc)
+        stop = now.replace(hour=12, minute=40, second=0, microsecond=0)
+        wait_min = max(5, min(wait_min, int((stop - now).total_seconds() // 60)))
+    head = {"open": "🌅 This morning's EGX open Short is ready.",
+            "explainer": "🎓 Friday's 2-minute money explainer is ready."}.get(phase, "📈 Today's EGX videos are ready.")
+    text = (head + "\n\nCheck the numbers, then tap Post it. One tap posts everything.\n\n"
             + "\n".join(f"▶️ {i['title']}" for i in longs)
             + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)
             + "\n\nOther apps:\n" + "\n".join(social)

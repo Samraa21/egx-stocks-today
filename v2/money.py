@@ -57,7 +57,7 @@ TOPICS = [
       "وبتشتغل ضدك كمان: الدين اللي مش بيتسدد بيكبر بنفس الطريقة. ده مثال للشرح بأرقام مدورة.",
       [("WORKS BOTH WAYS", "debt compounds too")], [("سلاح ذو حدين", "الدين كمان بيكبر")]),
 
-    M("budget", "the 50/30/20 budget", "ميزانية 50/30/20", "THE 50/30/20 BUDGET", "ميزانية 50/30/20", "a simple way to split your salary", "طريقة بسيطة تقسم بيها مرتبك",
+    M("budget", "the 50/30/20 budget", "ميزانية 50 و30 و20", "THE 50/30/20 BUDGET", "ميزانية 50/30/20", "a simple way to split your salary", "طريقة بسيطة تقسم بيها مرتبك",
       "If your salary disappears before the month ends, this split is a good place to start.",
       "لو المرتب بيخلص قبل آخر الشهر، التقسيمة دي بداية كويسة.",
       "Split your income in three: about 50% for needs like rent, food and transport, 30% for wants, and 20% for saving or paying off debt.",
@@ -79,7 +79,7 @@ TOPICS = [
       "فلوس الطوارئ هي فلوس متشالة على جنب للمفاجآت بس. القاعدة المشهورة إنها تكفي مصاريفك الأساسية من 3 لـ6 شهور.",
       [("ONLY FOR SURPRISES", "not for shopping"), ("3–6 MONTHS", "of basic costs")],
       [("للمفاجآت بس", "مش للخروجات"), ("3–6 شهور", "من المصاريف الأساسية")],
-      "Without it, a surprise turns into debt or into selling something at a bad moment. With it, a bad month stays a bad month.",
+      "Without it, a surprise turns into debt, or into giving up something you need at a bad moment. With it, a bad month stays a bad month.",
       "من غيرها، أي مفاجأة بتتحول لدين، أو إنك تتخلى عن حاجة في وقت وحش. ومعاها، الشهر الوحش بيفضل مجرد شهر وحش.",
       [("NO FUND", "surprise → debt"), ("WITH A FUND", "a bad month stays small")],
       [("من غيرها", "مفاجأة = دين"), ("معاها", "الشهر الوحش بيعدي")],
@@ -274,3 +274,130 @@ MARKET_AR = {
                 [("الأخبار", "الفايدة والجنيه والخامات")],
                 [("اسم واحد", "ممكن يسيطر على القطاع")]),
 }
+
+
+# ---------------------------------------------------------------- Friday 2-minute explainers (21 Dec 2026)
+# One topic explained properly, about 2 minutes, vertical (a YouTube Short up to 3 minutes; TikTok, Reels, Facebook).
+# Each part: (tag, English, Arabic, English on-screen points, Arabic on-screen points). Tags: what, how, example,
+# why, care, recap. Teaching examples use round, made-up numbers and say so.
+def X(key, name_en, name_ar, title_en, title_ar, sub_en, sub_ar, hook_en, hook_ar, parts):
+    return {"key": key, "en": name_en, "ar": name_ar, "title_en": title_en, "title_ar": title_ar,
+            "sub_en": sub_en, "sub_ar": sub_ar, "hook_en": hook_en, "hook_ar": hook_ar, "parts": parts}
+
+
+EXPLAINERS = [
+    X("salary_runs_out", "why your salary runs out before the month does", "ليه المرتب بيخلص قبل الشهر",
+      "WHY YOUR SALARY RUNS OUT", "ليه المرتب بيخلص؟", "and what the numbers say", "والأرقام بتقول إيه",
+      "Payday, and two weeks later the account is almost empty. You're not alone, and it's usually not one big mistake.",
+      "يوم القبض، وبعدها بأسبوعين الحساب قرب يفضى. إنت مش لوحدك، وغالباً المشكلة مش غلطة واحدة كبيرة.",
+      [("what", "There are three usual reasons. Prices rise faster than salaries, fixed costs take most of the money on day one, and small daily spending adds up without being noticed.",
+        "فيه تلات أسباب مشهورة. الأسعار بتزيد أسرع من المرتبات، والمصاريف الثابتة بتاخد أغلب الفلوس من أول يوم، والمصاريف الصغيرة كل يوم بتتجمع من غير ما ناخد بالنا.",
+        [("PRICES", "rise faster than pay"), ("FIXED COSTS", "gone on day one"), ("SMALL SPENDING", "adds up quietly")],
+        [("الأسعار", "بتزيد أسرع من المرتب"), ("المصاريف الثابتة", "بتروح من أول يوم"), ("المصاريف الصغيرة", "بتتجمع في السر")]),
+       ("how", "First, inflation. If prices rise 25% in a year and your salary rises 10%, the same salary covers less every month, even though the number on your payslip went up.",
+        "أول حاجة التضخم. لو الأسعار زادت 25 في المية في سنة، والمرتب زاد 10 في المية، يبقى نفس المرتب بيغطي أقل كل شهر، رغم إن الرقم في قسيمة المرتب زاد.",
+        [("PRICES +25%", "in one year"), ("SALARY +10%", "same year"), ("RESULT", "the salary covers less")],
+        [("الأسعار +25٪", "في سنة"), ("المرتب +10٪", "في نفس السنة"), ("النتيجة", "المرتب بيغطي أقل")]),
+       ("example", "Now a teaching example. A 12,000 pound salary: rent and bills 6,000, food 3,000, transport 1,500. That leaves 1,500, and a 60 pound coffee or delivery five days a week is about 1,200 of it.",
+        "ودلوقتي مثال للشرح. مرتب 12,000 جنيه: إيجار وفواتير 6,000، وأكل 3,000، ومواصلات 1,500. يفضل 1,500، وقهوة أو توصيل بـ60 جنيه خمس أيام في الأسبوع بياخدوا حوالي 1,200 منهم.",
+        [("12,000 SALARY", "teaching example"), ("10,500", "rent, bills, food, transport"), ("1,200", "small daily spending")],
+        [("مرتب 12,000", "مثال للشرح"), ("10,500", "إيجار وفواتير وأكل ومواصلات"), ("1,200", "مصاريف صغيرة كل يوم")]),
+       ("why", "That's why the month ends early: almost nothing is left for surprises, so one doctor visit or repair pushes you into borrowing.",
+        "وعشان كده الشهر بيخلص بدري: مفيش حاجة تقريباً بتفضل للمفاجآت، فكشف دكتور واحد أو تصليح واحد بيخليك تستلف.",
+        [("NOTHING LEFT", "for surprises"), ("ONE SURPRISE", "means borrowing")],
+        [("مفيش باقي", "للمفاجآت"), ("مفاجأة واحدة", "يعني سلف")]),
+       ("care", "What helps is seeing it written down. Track every pound for one month, decide your saving on payday, not at the end, and check which small costs you'd actually miss.",
+        "اللي بيساعد إنك تشوفها مكتوبة. سجل كل جنيه لمدة شهر، وقرر هتوفر كام يوم القبض مش آخر الشهر، وشوف أنهي مصاريف صغيرة هتفرق معاك فعلاً.",
+        [("TRACK", "one month, every pound"), ("SAVE FIRST", "on payday"), ("CHOOSE", "the costs you'd miss")],
+        [("سجل", "شهر، كل جنيه"), ("وفر الأول", "يوم القبض"), ("اختار", "المصاريف اللي تفرق معاك")]),
+       ("recap", "In short: prices, fixed costs and small spending. You can't control inflation, but you can see where your own money goes. These are teaching numbers, not advice.",
+        "الخلاصة: الأسعار، والمصاريف الثابتة، والمصاريف الصغيرة. التضخم مش في إيدك، بس تقدر تعرف فلوسك بتروح فين. دي أرقام للشرح، مش توصية.",
+        [("SEE IT", "then choose")], [("شوفها", "وبعدين اختار")])]),
+
+    X("loans_real_cost", "the real cost of a loan", "التكلفة الحقيقية للقرض", "THE REAL COST OF A LOAN", "القرض بيكلفك كام بجد؟",
+      "flat rate vs declining balance", "الفايدة الثابتة والمتناقصة",
+      "Two banks offer the same loan at what looks like the same rate. One can cost you almost twice as much interest.",
+      "بنكين بيعرضوا نفس القرض بنسبة شكلها واحد. واحد فيهم ممكن يكلفك فايدة تقريباً الضعف.",
+      [("what", "A loan has two prices: the interest rate and how that rate is applied. In Egypt you'll see two ways: a flat rate, and a declining balance rate.",
+        "القرض ليه سعرين: نسبة الفايدة، وطريقة حسابها. وفي مصر هتلاقي طريقتين: فايدة ثابتة، وفايدة متناقصة.",
+        [("THE RATE", "the % you see"), ("THE METHOD", "flat or declining")], [("النسبة", "الرقم اللي بتشوفه"), ("الطريقة", "ثابتة ولا متناقصة")]),
+       ("how", "A flat rate charges interest on the full amount for the whole loan, even as you repay it. A declining rate charges interest only on what you still owe, so it shrinks every month.",
+        "الفايدة الثابتة بتتحسب على المبلغ كله طول مدة القرض، حتى وإنت بتسدد. والمتناقصة بتتحسب على الباقي عليك بس، فبتقل كل شهر.",
+        [("FLAT", "on the full amount, always"), ("DECLINING", "only on what you still owe")],
+        [("ثابتة", "على المبلغ كله دايماً"), ("متناقصة", "على الباقي بس")]),
+       ("example", "Teaching example: 100,000 pounds over one year at 15%. Flat: about 15,000 in interest. Declining: about 8,300. Same 15%, very different total.",
+        "مثال للشرح: 100,000 جنيه لمدة سنة بنسبة 15 في المية. الثابتة: حوالي 15,000 فايدة. المتناقصة: حوالي 8,300. نفس الـ15 في المية، والإجمالي مختلف جداً.",
+        [("FLAT 15%", "≈ 15,000 interest"), ("DECLINING 15%", "≈ 8,300 interest")],
+        [("ثابتة 15٪", "≈ 15,000 فايدة"), ("متناقصة 15٪", "≈ 8,300 فايدة")]),
+       ("why", "That's why the advertised rate alone doesn't tell you the cost. Ask for the total you'll repay, and the effective annual rate, which puts both methods on the same scale.",
+        "وعشان كده النسبة المعلنة لوحدها مش بتقولك التكلفة. اسأل على الإجمالي اللي هتسدده، والعائد السنوي الفعلي، اللي بيحط الطريقتين على نفس المقياس.",
+        [("ASK FOR", "the total repaid"), ("AND", "the effective annual rate")], [("اسأل على", "الإجمالي اللي هتسدده"), ("و", "العائد السنوي الفعلي")]),
+       ("care", "Also check fees: admin fees, insurance and early repayment charges all add to the cost.",
+        "وكمان شوف المصاريف: المصاريف الإدارية، والتأمين، وغرامة السداد المبكر، كلها بتزود التكلفة.",
+        [("ADMIN FEES", "added on top"), ("INSURANCE", "often required"), ("EARLY REPAYMENT", "can cost extra")],
+        [("مصاريف إدارية", "فوق القرض"), ("تأمين", "غالباً إجباري"), ("سداد مبكر", "ممكن بغرامة")]),
+       ("recap", "In short: the same rate can mean very different costs. Compare totals, not headlines. Teaching numbers, not advice.",
+        "الخلاصة: نفس النسبة ممكن تعني تكلفة مختلفة خالص. قارن الإجمالي، مش الإعلان. دي أرقام للشرح، مش توصية.",
+        [("COMPARE TOTALS", "not headlines")], [("قارن الإجمالي", "مش الإعلان")])]),
+
+    X("gold_vs_dollar", "gold vs dollar vs pound savings", "الدهب ولا الدولار ولا الجنيه", "GOLD, DOLLAR OR POUND?", "دهب ولا دولار ولا جنيه؟",
+      "what each one really depends on", "كل واحد بيعتمد على إيه",
+      "It's the most asked money question in Egypt. There's no single right answer, but there is a clear way to think about it.",
+      "ده أكتر سؤال فلوس بيتسأل في مصر. مفيش إجابة واحدة صح، بس فيه طريقة واضحة تفكر بيها.",
+      [("what", "Each one protects you from something different and exposes you to something different. Let's take them one at a time.",
+        "كل واحد فيهم بيحميك من حاجة مختلفة، وبيعرضك لمخاطرة مختلفة. تعالى ناخدهم واحد واحد.",
+        [("GOLD", "one set of risks"), ("DOLLAR", "another"), ("POUND", "another")], [("الدهب", "مخاطر"), ("الدولار", "مخاطر تانية"), ("الجنيه", "مخاطر تالتة")]),
+       ("how", "Pound savings in a bank earn interest, but lose value when prices rise faster than that interest, or when the pound weakens.",
+        "الادخار بالجنيه في البنك بياخد فايدة، بس قيمته بتقل لو الأسعار زادت أسرع من الفايدة، أو الجنيه ضعف.",
+        [("EARNS", "interest"), ("RISK", "inflation, a weaker pound")], [("بيكسب", "فايدة"), ("المخاطرة", "التضخم وضعف الجنيه")]),
+       ("example", "Gold in Egypt follows two things: the world gold price in dollars, and the dollar rate in pounds. So it can rise when the pound falls, and fall when world gold falls. Jewellery adds workmanship you don't get back.",
+        "الدهب في مصر بيمشي ورا حاجتين: سعر الدهب العالمي بالدولار، وسعر الدولار بالجنيه. فممكن يطلع لما الجنيه ينزل، وينزل لما الدهب العالمي ينزل. والمشغول فيه مصنعية مش بترجع.",
+        [("GOLD", "world price × dollar rate"), ("CAN FALL", "when world gold falls"), ("WORKMANSHIP", "not returned")],
+        [("الدهب", "السعر العالمي × الدولار"), ("ممكن ينزل", "لو العالمي نزل"), ("المصنعية", "مش بترجع")]),
+       ("why", "Dollars hold value against the pound, but earn little or no interest when kept as cash, and prices in Egypt can still rise in dollar terms.",
+        "والدولار بيحافظ على قيمته قدام الجنيه، بس كاش بيكسب فايدة قليلة أو مفيش، والأسعار في مصر ممكن تزيد حتى بالدولار.",
+        [("DOLLAR", "holds vs the pound"), ("AS CASH", "little or no interest")], [("الدولار", "ثابت قدام الجنيه"), ("كاش", "فايدة قليلة أو مفيش")]),
+       ("care", "Always use official channels: banks and licensed dealers. Check the day's prices before deciding, and keep a pound emergency fund for everyday needs.",
+        "دايماً استخدم الطرق الرسمية: البنوك والتجار المرخصين. شوف أسعار اليوم قبل ما تقرر، وخلي فلوس طوارئ بالجنيه للمصاريف اليومية.",
+        [("OFFICIAL", "banks, licensed dealers"), ("TODAY'S PRICES", "check first")], [("رسمي", "بنوك وتجار مرخصين"), ("أسعار اليوم", "شوفها الأول")]),
+       ("recap", "In short: the pound earns interest, gold follows the world price and the dollar, and the dollar holds against the pound. Know the risk of each. This is education, not advice.",
+        "الخلاصة: الجنيه بياخد فايدة، والدهب ماشي ورا السعر العالمي والدولار، والدولار ثابت قدام الجنيه. اعرف مخاطرة كل واحد. ده تعليم، مش توصية.",
+        [("KNOW THE RISK", "of each one")], [("اعرف المخاطرة", "بتاعة كل واحد")])]),
+
+    X("stock_market_start", "how the stock market works, from zero", "البورصة بتشتغل إزاي، من الصفر", "THE STOCK MARKET FROM ZERO", "البورصة من الصفر",
+      "what a share is and why prices move", "يعني إيه سهم وليه السعر بيتحرك",
+      "You hear about the EGX every day. Here's what's actually happening there, in two minutes.",
+      "بتسمع عن البورصة كل يوم. تعالى نشوف إيه اللي بيحصل جوه بجد، في دقيقتين.",
+      [("what", "A share is a small piece of a company. Owning one share means you own a tiny part of its business, its profit and its risk.",
+        "السهم هو جزء صغير من شركة. لما تملك سهم يبقى إنت مالك حتة صغيرة من نشاطها وربحها ومخاطرها.",
+        [("A SHARE", "a piece of a company"), ("YOU OWN", "part of its profit and risk")], [("السهم", "جزء من شركة"), ("إنت مالك", "جزء من الربح والمخاطرة")]),
+       ("how", "The Egyptian Exchange is where shares change hands between people, through licensed brokers, Sunday to Thursday from 10 to 2:30.",
+        "البورصة المصرية هي المكان اللي الأسهم بتتنقل فيه بين الناس، عن طريق شركات سمسرة مرخصة، من الأحد للخميس من 10 لـ2:30.",
+        [("EGX", "where shares change hands"), ("BROKERS", "licensed by the FRA"), ("SUN–THU", "10:00 to 2:30")],
+        [("البورصة", "الأسهم بتتنقل فيها"), ("السمسرة", "مرخصة من الرقابة المالية"), ("الأحد–الخميس", "من 10 لـ2:30")]),
+       ("example", "Prices move because people disagree about what a company is worth. More people wanting a share than offering it pushes the price up, and the other way round pushes it down.",
+        "الأسعار بتتحرك عشان الناس مختلفين على قيمة الشركة. لو اللي عايزين السهم أكتر من اللي عارضينه، السعر بيطلع، والعكس بينزله.",
+        [("MORE DEMAND", "price goes up"), ("MORE SUPPLY", "price goes down")], [("طلب أكتر", "السعر بيطلع"), ("عرض أكتر", "السعر بينزل")]),
+       ("why", "The EGX30 tracks 30 of the biggest companies, so it shows the market's direction in one number. That's the number in our daily videos.",
+        "مؤشر EGX30 بيتابع 30 من أكبر الشركات، فبيوريك اتجاه السوق في رقم واحد. وده الرقم اللي في فيديوهاتنا كل يوم.",
+        [("EGX30", "30 big companies"), ("ONE NUMBER", "the market's direction")], [("EGX30", "30 شركة كبيرة"), ("رقم واحد", "اتجاه السوق")]),
+       ("care", "Shares can fall as well as rise, sometimes a lot. Anyone promising a sure profit is a red flag, and only FRA-licensed brokers are legal.",
+        "الأسهم ممكن تنزل زي ما بتطلع، وأحياناً كتير. وأي حد بيوعدك بربح مضمون ده جرس إنذار، والسماسرة المرخصين من الرقابة المالية بس هم القانونيين.",
+        [("CAN FALL", "as well as rise"), ("SURE PROFIT?", "a red flag"), ("FRA LICENSED", "brokers only")],
+        [("ممكن تنزل", "زي ما بتطلع"), ("ربح مضمون؟", "جرس إنذار"), ("مرخص", "من الرقابة المالية بس")]),
+       ("recap", "In short: a share is part of a company, prices move with demand, and the EGX30 sums up the big names. This is education, not advice.",
+        "الخلاصة: السهم جزء من شركة، والسعر بيتحرك مع الطلب، وEGX30 بيلخص الشركات الكبيرة. ده تعليم، مش توصية.",
+        [("LEARN FIRST", "then decide")], [("اتعلم الأول", "وبعدين قرر")])]),
+]
+EX_BY_KEY = {t["key"]: t for t in EXPLAINERS}
+EX_USED = "explainer_used.json"
+
+
+def pick_explainer(state_dir: Path):
+    f = Path(state_dir) / EX_USED
+    used = json.loads(f.read_text()) if f.exists() else []
+    order = [t["key"] for t in EXPLAINERS]
+    left = [k for k in order if k not in used[-(len(order) - 1):]] or order
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps((used + [left[0]])[-60:]))
+    return left[0]

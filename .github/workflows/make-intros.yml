@@ -22,11 +22,11 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
           pip install -q -r requirements.txt
-      - run: python -u v2/intro.py intro_out
+      - run: python -u v2/intro.py intro_out facebook
       - run: |
           git config user.name "egx-bot"
           git config user.email "egx-bot@users.noreply.github.com"
-          git add -f intro_out/*.mp4 intro_out/*.jpg intro_out/*.txt intro_out/*.json
-          git commit -qm "intros: Mark (EN) + Mawardy (AR), 21 Dec 2026"
+          git add -f intro_out/*.mp4 intro_out/*.jpg
+          git commit -qm "intros: Facebook intro remade (time said in words)"
           git pull --rebase -q || true
           git push
