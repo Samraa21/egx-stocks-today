@@ -1,0 +1,46 @@
+"""Mr Samra's standing posting rules, in one place, so every day repeats them without being fixed again (21 Dec 2026).
+shorts2.py writes them into posts_<lang>.json for every Short; publish.py follows them and the Telegram message
+lists them next to each video that still goes up by hand.
+
+  Every Short      1080x1920, about 58 s (never over 60), burned-in subtitles inside the app's safe area,
+                   ends with a reason to follow: the EGX in 60 seconds, every trading day
+  Language         YouTube: English + Arabic. TikTok + Instagram: English only. Facebook: Arabic only
+  Location         Cairo, Egypt on every TikTok, Instagram and Facebook post
+  AI label         on, everywhere (the voice is AI generated)
+  First comment    posted under every TikTok, Instagram and Facebook Short (text below); pinning is done in the app
+  Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min)
+  Voices           English: Mark. Arabic: Mawardy (ElevenLabs). Never anyone's own or cloned voice
+  Posting          always waits for the Telegram tap
+"""
+
+LANGS = {"youtube": ("en", "ar"), "tiktok": ("en",), "instagram": ("en",), "facebook": ("ar",)}
+LOCATION = "Cairo, Egypt"
+AI_LABEL = True
+MAX_SECS, TARGET_SECS = 60.0, 58.0
+
+FIRST_COMMENT = {
+    "close": {"en": "Which Egyptian stock should we check next? Tell us below. Follow for the EGX in 60 seconds, every trading day.",
+              "ar": "عايزنا نتكلم عن أنهي سهم بكره؟ اكتبه هنا. وتابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول."},
+    "open": {"en": "Where do you think the EGX30 closes today? Guess below, and follow for the close.",
+             "ar": "متوقع EGX30 يقفل فين النهارده؟ اكتب توقعك هنا، وتابع الصفحة عشان القفلة."},
+    "lesson": {"en": "What should tomorrow's beginner lesson be about? Tell us below.",
+               "ar": "عايز درس بكره عن إيه؟ اكتبه هنا."},
+    "money": {"en": "What money topic should we explain next? Tell us below.",
+              "ar": "عايز نشرح إيه في الفلوس المرة الجاية؟ اكتبه هنا."},
+    "explainer": {"en": "What should next Friday's money explainer be about? Tell us below.",
+                  "ar": "عايز نشرح إيه الجمعة الجاية؟ اكتبه هنا."},
+}
+
+
+def for_post(app, kind, lang):
+    """the fields every Short's entry in posts_<lang>.json carries"""
+    social = app != "youtube"
+    return {"location": LOCATION if social else "", "ai_label": AI_LABEL,
+            "first_comment": FIRST_COMMENT.get(kind, FIRST_COMMENT["close"])[lang] if social else ""}
+
+
+def checklist(app):
+    """the one-line reminder sent on Telegram before each app's videos"""
+    lang = " + ".join(x.upper() for x in LANGS[app])
+    return (f"{app.title()} ({lang} only): post in this order. For each one: location {LOCATION}, "
+            "AI-generated label ON, paste the caption, then post the first comment under it (sent after each video).")

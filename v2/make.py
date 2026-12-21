@@ -1156,8 +1156,10 @@ def daily_build(D):
     lesson.add_to(scenes, D, R)
     nxt = next_slide(D)
     for sc in scenes:
-        if sc["kind"] == "outro":
+        if sc["kind"] == "outro":   # the voice names exactly the video the slide shows (21 Dec 2026)
             sc["vis"]["next"] = nxt
+            sc["en"] = sc["en"].replace("{NEXT}", nxt["say_en"])
+            sc["ar"] = sc["ar"].replace("{NEXT}", nxt["say_ar"])
     return scenes, R
 
 
@@ -1175,9 +1177,15 @@ def next_slide(D):
         ch = y.get("chg", 0) or 0
         prev_day = [h["date"] for h in (D.get("egx30_history") or []) if h["date"] < D["session_date"]]
         kicker = "YESTERDAY'S REVIEW" if prev_day and prev_day[-1] == y["date"] else "PREVIOUS REVIEW"
+        sg = '+' if ch > 0 else '−' if ch < 0 else ''
         return {"kicker": kicker, "title": script.dlabel(y["date"], "en"),
-                "sub": f"EGX30 {y['close']:,.0f} ({'+' if ch > 0 else '−' if ch < 0 else ''}{abs(ch):.2f}%) · link in the description"}
-    return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session"}
+                "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%) · link in the description",
+                "kicker_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت",
+                "title_ar": script.dlabel(y["date"], "ar"), "sub_ar": f"EGX30 {y['close']:,.0f} · {sg}{abs(ch):.2f}%",
+                "say_en": "yesterday's review" if kicker.startswith("YESTERDAY") else "the previous review",
+                "say_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت"}
+    return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session",
+            "say_en": "the playlist with all our reviews", "say_ar": "قائمة كل المراجعات"}
 
 
 def build_parts(D, langs, parts, out, silent=False, extras=True):

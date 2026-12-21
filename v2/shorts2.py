@@ -1,33 +1,35 @@
-"""Platform Shorts, round 2 preview (Mr Samra, 20 Dec 2026).
+"""Platform Shorts (Mr Samra, 20 Dec 2026; new look 21 Dec 2026).
 
-Each app gets its own Shorts instead of one cut for all: its own hook, length, call to action, burned-in captions
-placed where that app's buttons and text leave room, and a cover for that app. Every Short leads into the day's
-session: the EGX30, the movers, then the beginner lesson and the full review on YouTube.
+Each app gets its own Shorts: its own hook, length, call to action, burned-in captions inside the safe area, and a
+cover that reads in the 3:4 profile grid. Every Short is 1080x1920 with a moving background, animated cards and
+numbers, music and sound effects, and popping captions (styles.render).
 
-  TikTok    English  fast hook, big captions, "Follow"                      safe area: right 140, bottom 480
-  Instagram English  "Save this", cover readable in the 3:4 grid crop        right 120, bottom 420
-  Facebook  Arabic   conversational Egyptian, ask for a comment               right 130, bottom 400
-  YouTube   EN + AR  points to the linked full review, "Subscribe"           right 130, bottom 380
+  open + close Shorts   rotate through 5 styles by weekday (styles.py: twist, top5, chart, money, quiz)
+  lesson, money, Friday explainer Shorts   same words as before, in the new look (teach.py)
 
-  python v2/shorts2.py DATA_JSON REVIEW_OUT_DIR OUT_DIR [--silent]
-Numbers come only from the day's data file; the lesson example (a P/E of 10) is a fixed teaching number.
+  TikTok    English  ends on Follow + comment
+  Instagram English  ends on Save + Follow
+  Facebook  Arabic   ends asking for a comment
+  YouTube   EN + AR  points to the linked full review, ends on Subscribe
+
+  python v2/shorts2.py DATA_JSON REVIEW_OUT_DIR OUT_DIR [--lang en|ar] [--silent] [app_name ...]
+Numbers come only from the day's data file; lesson and money examples are fixed teaching numbers.
 """
 import json
-import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import anim  # noqa: E402
 import intro  # noqa: E402
 import make  # noqa: E402
 import money  # noqa: E402
+import rules  # noqa: E402
 import script  # noqa: E402
+import styles  # noqa: E402
+import teach  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
-IN = 16
 Pic, font, ease, A = intro.Pic, intro.font, intro.ease, intro.A
 
 # left, top, right, bottom zones the app covers with its own buttons and text
@@ -139,9 +141,9 @@ def _cta_line(F, which, lang, app):
     w = {"lesson": "beginner lesson", "money": "money lesson", "explainer": "money explainer"}[which]
     when = "every Friday" if which == "explainer" else "every trading day"
     if lang == "en":
-        return {"tiktok": f"Follow for a new {w} {when}, and comment what we should explain next.",
-                "instagram": f"Save this for later, and follow for a new {w} {when}.",
-                "youtube": f"Subscribe for a new {w} {when}."}[app]
+        return {"tiktok": f"Follow for a new {w} {when} and the EGX in 60 seconds, and comment what we should explain next.",
+                "instagram": f"Save this for later, and follow for a new {w} {when} and the EGX in 60 seconds.",
+                "youtube": f"Subscribe for a new {w} {when}, and the EGX in 60 seconds every trading day."}[app]
     return {"facebook": "اكتب في الكومنتات: عايز الدرس الجاي عن إيه؟ وتابع الصفحة عشان درس جديد كل يوم تداول."
                         if which != "explainer" else "اكتب في الكومنتات: عايز نشرح إيه الجمعة الجاية؟ وتابع الصفحة.",
             "youtube": "اشترك عشان يوصلك درس جديد كل يوم تداول." if which != "explainer" else
@@ -260,270 +262,9 @@ def scripts(F):
     return S
 
 
-# ---------------------------------------------------------------- drawing
-class Canvas(Pic):
-    def __init__(self, lang, app):
-        super().__init__(lang)
-        l, t, r, b = SAFE[app]
-        self.app, self.l, self.top, self.r, self.b = app, l, t, W - r, H - b
-        self.cx = (l + W - r) / 2
-        self.w = W - r - l
-
-    def arrow(self, x, y, up, c, a, s=24):
-        pts = [(x - s, y + s * 0.7), (x + s, y + s * 0.7), (x, y - s)] if up else [(x - s, y - s * 0.7), (x + s, y - s * 0.7), (x, y + s)]
-        self.d.polygon(pts, fill=A(c, a))
-
-
-def header(C, lang, D):
-    y = C.top + 70
-    C.t((C.cx, y), "EGX STOCKS TODAY" if lang == "en" else "البورصة المصرية اليوم", 54 if lang == "en" else 60, anim.WHITE)
-    C.t((C.cx, y + 62), (script.dlabel(D["session_date"], "en").upper() if lang == "en" else script.dlabel(D["session_date"], "ar")),
-        30, anim.ACC, w="b")
-    C.t((C.cx, y + 106), "Data only · Not investment advice · AI voice" if lang == "en"
-        else "بيانات فقط وليست توصية · صوت بالذكاء الاصطناعي", 24, anim.MUTED, w="b")
-
-
-def spark(C, box, vals, p, a, color):
-    x0, y0, x1, y1 = box
-    lo, hi = min(vals), max(vals)
-    n = len(vals)
-    pts = [(x0 + (x1 - x0) * i / (n - 1), y1 - (y1 - y0) * (v - lo) / (hi - lo or 1)) for i, v in enumerate(vals)]
-    k = max(2, int(n * min(1, p * 1.3)))
-    C.d.line(pts[:k], fill=A(color, a), width=7, joint="curve")
-    if k == n:
-        x, y = pts[-1]
-        C.d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=A(color, a))
-
-
-def draw(kind, app, lang, D, F, p, thumb):
-    C = Canvas(lang, app)
-    header(C, lang, D)
-    en = lang == "en"
-    st = lambda i, n: ease(p * (n + 1) - i)
-    off = lambda a: int(36 * (1 - a))
-    top = C.top + 230                       # first free row under the header
-    mid = (top + C.b - 230) / 2             # middle of the free area above the captions
-    cx, wd = C.cx, C.w - 40
-    up = F["chg"] >= 0
-    col = anim.UP if up else anim.DOWN
-    if kind in ("hook", "datehook"):
-        a, b = st(0, 2), st(1, 2)
-        if kind == "datehook":
-            C.pill(cx, mid - 230 + off(a), f"{F['day_en'].upper()}'S CLOSE" if en else f"قفلة {F['day_ar']}", 44, anim.WHITE, a)
-            C.t((cx, mid - 60 + off(a)), "THE QUICK", C.fit("THE QUICK", 130, wd), anim.WHITE, a)
-            C.t((cx, mid + 80 + off(a)), "VERSION", C.fit("VERSION", 130, wd), anim.ACC, a)
-        else:
-            big = "BACK ABOVE" if F["close"] >= 50000 > F["prev"] else ("UP" if up else "DOWN")
-            if not en:
-                big = "رجعت فوق" if F["close"] >= 50000 > F["prev"] else ("طالعة" if up else "نازلة")
-            C.t((cx, mid - 250 + off(a)), "EGX30", 120, anim.WHITE, a)
-            C.t((cx, mid - 110 + off(a)), big, C.fit(big, 110, wd), anim.ACC, a)
-            num = "50,000" if F["close"] >= 50000 > F["prev"] else fmt(F["close"])
-            C.t((cx, mid + 50 + off(a)), num, C.fit(num, 170, wd), anim.WHITE, a)
-        C.pill(cx, mid + 240 + off(b), f"{'▲' if en and up else ''}{F['chg']:+.2f}% · {fmt(F['close'])}", 46, col, b)
-    elif kind == "qhook":
-        a, b = st(0, 2), st(1, 2)
-        C.t((cx, mid - 220 + off(a)), "P/E = 10", 170, anim.ACC, a)
-        q = "What does it mean?" if en else "يعني إيه؟"
-        C.t((cx, mid - 30 + off(a)), q, C.fit(q, 84, wd), anim.WHITE, a)
-        C.pill(cx, mid + 150 + off(b), "BEGINNER LESSON" if en else "درس للمبتدئين", 46, anim.WHITE, b)
-    elif kind == "savehook":
-        a, b = st(0, 3), st(1, 3)
-        C.pill(cx, mid - 280 + off(a), "SAVE THIS", 50, anim.ACC, a)
-        C.t((cx, mid - 110 + off(a)), "THE P/E RATIO", C.fit("THE P/E RATIO", 116, wd), anim.WHITE, a)
-        C.t((cx, mid + 30 + off(b)), "in 3 steps", 80, anim.ACC, b)
-        for i in range(3):
-            c = st(2 + i * 0.3, 3)
-            C.d.ellipse([cx - 150 + i * 110, mid + 160, cx - 90 + i * 110, mid + 220], fill=A(anim.ACC, c))
-            C.t((cx - 120 + i * 110, mid + 191), str(i + 1), 36, (12, 12, 24), c)
-    elif kind == "index":
-        a, b = st(0, 3), st(1, 3)
-        C.card([C.l + 20, mid - 380 + off(a), C.r - 20, mid + 330 + off(a)], a, col)
-        lab = (("EGX30 · CLOSE" if en else "EGX30 · القفلة") if F["phase"] != "open" else
-               (f"EGX30 · {F['time']} CAIRO" if en else f"EGX30 · الساعة {F['time']}"))
-        C.t((cx, mid - 310 + off(a)), lab, 40, anim.MUTED, a, w="b")
-        v = F["prev"] + (F["close"] - F["prev"]) * ease(min(1, p * 1.6))
-        C.t((cx, mid - 185 + off(a)), fmt(v), 150, anim.WHITE, a)
-        C.pill(cx, mid - 40 + off(b), f"{F['chg']:+.2f}%   {F['pts']:+,.0f} pts" if en else f"{F['chg']:+.2f}%   {F['pts']:+,.0f} نقطة",
-               48, col, b)
-        spark(C, [C.l + 80, mid + 60, C.r - 80, mid + 280], F["hist"], p, b, col)
-        C.t((cx, mid + 380 + off(b)), "last 30 sessions" if en else "آخر 30 جلسة", 30, anim.MUTED, b, w="b")
-    elif kind == "breadth":
-        a, b = st(0, 2), st(1, 2)
-        tot = F["up"] + F["down"]
-        x0, x1 = C.l + 40, C.r - 40
-        xm = x0 + (x1 - x0) * F["up"] / tot * min(1, p * 1.5)
-        y = mid - 40
-        more_up = F["up"] >= F["down"]
-        head = ("MORE STOCKS ROSE" if more_up else "MORE STOCKS FELL") if en else ("الأسهم الطالعة أكتر" if more_up else "الأسهم النازلة أكتر")
-        C.t((cx, mid - 300 + off(a)), head, C.fit(head, 84, wd), anim.WHITE, a)
-        C.d.rounded_rectangle([x0, y, x1, y + 120], 40, fill=A(anim.DOWN, a * 0.9))
-        C.d.rounded_rectangle([x0, y, max(x0 + 80, xm), y + 120], 40, fill=A(anim.UP, a))
-        C.t((x0 + 20, y + 200), f"{F['up']} UP" if en else f"{F['up']} طالع", 64, anim.UP, b, anchor="lm" if en else "lm")
-        C.t((x1 - 20, y + 200), f"{F['down']} DOWN" if en else f"{F['down']} نازل", 64, anim.DOWN, b, anchor="rm")
-        agree = more_up == up
-        if F["phase"] == "open":
-            sub = (f"{'and' if agree else 'even as'} the EGX30 is {'up' if up else 'down'}" if en else
-                   f"{'و' if agree else 'مع إن '}EGX30 {'طالع' if up else 'نازل'}")
-        else:
-            sub = (f"{'and' if agree else 'even as'} the EGX30 {'rose' if up else 'fell'}" if en else
-                   f"{'و' if agree else 'مع إن '}EGX30 {'طلع' if up else 'نزل'}")
-        C.t((cx, y + 330 + off(b)), sub, 44, anim.MUTED, b, w="b")
-    elif kind in ("movers", "movers2", "movers3"):
-        rows = (F["g"][:1] + F["l"][:1]) if kind == "movers" else F["g"][:2] if kind == "movers2" else F["g"][:3]
-        n = len(rows)
-        hgt = 250 if n < 3 else 210
-        y0 = mid - (n * hgt + (n - 1) * 30) / 2 - 40
-        for i, (tk, ne, na, chg, close) in enumerate(rows):
-            a = st(i, n + 1)
-            y = y0 + i * (hgt + 30) + off(a)
-            c = anim.UP if chg > 0 else anim.DOWN
-            C.card([C.l + 20, y, C.r - 20, y + hgt], a, c)
-            lab = ("TOP GAINER" if chg > 0 else "TOP LOSER") if en else ("الأكثر ارتفاعا" if chg > 0 else "الأكثر تراجعا")
-            if F["phase"] == "open":
-                lab = ("EARLY LEADER" if chg > 0 else "EARLY DROP") if en else ("الأعلى لحد دلوقتي" if chg > 0 else "الأقل لحد دلوقتي")
-            nm = ne if en else na
-            k3 = hgt / 250
-            C.t((cx, y + 48 * k3), lab, 32, c, a, w="b")
-            C.t((cx, y + 112 * k3), nm, C.fit(nm, 60 if n < 3 else 52, wd - 60), anim.WHITE, a)
-            C.t((cx, y + 182 * k3), f"{chg:+.2f}%  ·  EGP {close:,.2f}" if en else f"{chg:+.2f}%  ·  {close:,.2f} جنيه", 44, c, a)
-    elif kind == "money":
-        a, b = st(0, 2), st(1, 2)
-        tk, ne, na, chg, val = F["m"]
-        C.t((cx, mid - 330 + off(a)), "WHERE WAS THE MONEY?" if en else "الفلوس راحت فين؟", C.fit("WHERE WAS THE MONEY?", 66, wd), anim.WHITE, a)
-        C.card([C.l + 20, mid - 220 + off(a), C.r - 20, mid + 200 + off(a)], a, anim.ACC)
-        C.t((cx, mid - 130 + off(a)), "MOST TRADED" if en else "الأكثر تداولا", 34, anim.ACC, a, w="b")
-        C.t((cx, mid - 40 + off(a)), ne if en else na, C.fit(ne if en else na, 60, wd - 60), anim.WHITE, a)
-        C.t((cx, mid + 70 + off(b)), f"EGP {val / 1e6:,.0f}M traded" if en else f"{val / 1e6:,.0f} مليون جنيه", 54, anim.WHITE, b)
-        C.t((cx, mid + 140 + off(b)), f"{chg:+.2f}%", 46, anim.UP if chg > 0 else anim.DOWN, b)
-    elif kind in ("formula", "step1", "step2", "step3"):
-        step = {"formula": 3, "step1": 1, "step2": 2, "step3": 3}[kind]
-        items = ([("PRICE", "what one share costs"), ("EPS", "yearly profit per share"), ("P/E", "price ÷ EPS")] if en else
-                 [("السعر", "سعر السهم الواحد"), ("ربح السهم", "ربح السهم في سنة"), ("المكرر", "السعر ÷ ربح السهم")])
-        C.t((cx, mid - 380), "THE P/E RATIO" if en else "مكرر الربحية", 72, anim.WHITE, 1)
-        for i, (h, sub) in enumerate(items):
-            a = st(i, 3) if kind == "formula" else (1.0 if i < step - 1 else st(0, 1) if i == step - 1 else 0.25)
-            y = mid - 270 + i * 230 + off(min(1, a))
-            hl = anim.ACC if (kind != "formula" and i == step - 1) or (kind == "formula" and i == 2) else None
-            C.card([C.l + 20, y, C.r - 20, y + 200], a, hl)
-            C.t((cx, y + 70), h, 62, anim.ACC if hl else anim.WHITE, a)
-            C.t((cx, y + 145), sub, C.fit(sub, 42, wd - 60, "b"), anim.MUTED, a, w="b")
-    elif kind == "years":
-        a, b = st(0, 2), st(1, 2)
-        C.t((cx, mid - 380 + off(a)), "P/E 10 ≈" if en else "مكرر 10 ≈", 96, anim.ACC, a)
-        C.t((cx, mid - 260 + off(a)), "10 YEARS OF TODAY'S PROFIT" if en else "10 سنين من ربح النهارده",
-            C.fit("10 YEARS OF TODAY'S PROFIT", 54, wd), anim.WHITE, a)
-        bw = (C.w - 120) / 5
-        for i in range(10):
-            c = ease(p * 12 - i * 0.8)
-            x = C.l + 60 + (i % 5) * bw
-            y = mid - 120 + (i // 5) * 200
-            C.d.rounded_rectangle([x + 10, y, x + bw - 10, y + 170], 24, fill=A(anim.ACC, 0.18 * c + 0.02),
-                                  outline=A(anim.ACC, c), width=3)
-            C.t((x + bw / 2, y + 85), str(i + 1), 64, anim.ACC, c)
-        C.t((cx, mid + 340 + off(b)), "teaching example, not a real stock" if en else "مثال للشرح، مش سهم حقيقي", 32, anim.MUTED, b, w="b")
-    elif kind == "compare":
-        a, b = st(0, 2), st(1, 2)
-        s1 = "COMPARE COMPANIES" if en else "قارن الشركات"
-        C.t((cx, mid - 300 + off(a)), s1, C.fit(s1, 84, wd), anim.WHITE, a)
-        C.t((cx, mid - 190 + off(a)), "of any size" if en else "مهما كان حجمها", 54, anim.ACC, a)
-        for i, (sz, lab) in enumerate([(110, "S"), (170, "M"), (240, "L")]):
-            x = cx - 270 + i * 270
-            C.d.rounded_rectangle([x - sz / 2, mid + 160 - sz, x + sz / 2, mid + 160], 26, outline=A(anim.WHITE, a), width=4)
-        C.pill(cx, mid + 300 + off(b), "a starting point, not a verdict" if en else "نقطة بداية، مش حكم نهائي", 40, anim.ACC, b)
-    elif kind == "lead":
-        a, b = st(0, 2), st(1, 2)
-        C.t((cx, mid - 400 + off(a)), "FULL REVIEW + TODAY'S LESSON" if en else "المراجعة الكاملة + درس النهارده",
-            C.fit("FULL REVIEW + TODAY'S LESSON", 52, wd), anim.ACC, a)
-        tw = int(C.w - 60)
-        th = int(tw * 9 / 16)
-        im = Image.open(thumb).convert("RGB").resize((tw, th))
-        y = int(mid - 320 + off(a))
-        C.ov.alpha_composite(Image.new("RGBA", (tw + 12, th + 12), A(anim.ACC, a)), (int(C.l + 24), y - 6))
-        tim = im.convert("RGBA")
-        tim.putalpha(int(255 * a))
-        C.ov.alpha_composite(tim, (int(C.l + 30), y))
-        where = {"tiktok": "on YouTube · @EGXStocksToday", "instagram": "on YouTube · link in bio",
-                 "facebook": "على يوتيوب · @EGXStocksToday",
-                 "youtube": "tap the linked video" if en else "دوس على الفيديو المرتبط"}[app]
-        C.pill(cx, y + th + 90, where, 40, anim.WHITE, b)
-        C.t((cx, y + th + 200), f"EGX30 {fmt(F['close'])}  {F['chg']:+.2f}%", 50, col, b)
-    elif kind.startswith("thook:"):
-        a, b = st(0, 2), st(1, 2)
-        L = F["teach"][kind.split(":")[1]]
-        money_ = not kind.endswith("lesson")
-        tag = {"money": ("60-SECOND MONEY LESSON", "درس فلوس في 60 ثانية"), "lesson": ("BEGINNER LESSON", "درس للمبتدئين"),
-               "explainer": ("2-MINUTE MONEY EXPLAINER", "شرح فلوس في دقيقتين")}[kind.split(":")[1]][0 if en else 1]
-        C.pill(cx, mid - 300 + off(a), tag, 44, anim.ACC if money_ else anim.WHITE, a)
-        ttl = L["title_en" if en else "title_ar"]
-        C.t((cx, mid - 110 + off(a)), ttl, C.fit(ttl, 120, wd), anim.WHITE, a)
-        sub = L["sub_en" if en else "sub_ar"]
-        C.t((cx, mid + 40 + off(b)), sub, C.fit(sub, 54, wd, "b"), anim.ACC, b, w="b")
-        C.t((cx, mid + 200 + off(b)), ("teaching examples, not advice" if en else "أمثلة للشرح، مش توصية"), 32, anim.MUTED, b, w="b")
-    elif kind.startswith("tp:"):
-        _, which, i = kind.split(":")
-        L = F["teach"][which]
-        part = L["parts"][int(i)]
-        pts = (part[3] if en else part[4])[:3]
-        head = {"what": ("WHAT IT IS", "يعني إيه"), "why": ("WHY IT MATTERS", "ليه مهم"),
-                "care": ("KEEP IN MIND", "خلي بالك"), "how": ("HOW IT WORKS", "بيشتغل إزاي"),
-                "example": ("AN EXAMPLE", "مثال للشرح"), "recap": ("IN SHORT", "الخلاصة")}[part[0]][0 if en else 1]
-        ttl = L["title_en" if en else "title_ar"]
-        C.t((cx, mid - 400), ttl, C.fit(ttl, 48, wd), anim.MUTED, 1, w="b")
-        C.t((cx, mid - 325), head, C.fit(head, 76, wd), anim.ACC, 1)
-        n = len(pts)
-        hgt = 230 if n < 3 else 200
-        y0 = mid - 240
-        for j, (big, small) in enumerate(pts):
-            a = st(j, n + 0.5)
-            y = y0 + j * (hgt + 26) + off(a)
-            C.card([C.l + 20, y, C.r - 20, y + hgt], a, anim.ACC if j == n - 1 else None)
-            C.t((cx, y + hgt * 0.36), big, C.fit(big, 64, wd - 60), anim.WHITE, a)
-            C.t((cx, y + hgt * 0.72), small, C.fit(small, 42, wd - 60, "b"), anim.MUTED, a, w="b")
-    elif kind == "later":
-        a, b = st(0, 2), st(1, 2)
-        C.t((cx, mid - 330 + off(a)), "NOT FINAL YET" if en else "لسه مش القفلة", C.fit("NOT FINAL YET", 96, wd), anim.WHITE, a)
-        r = 150
-        C.d.ellipse([cx - r, mid - 200, cx + r, mid + 100], outline=A(anim.ACC, a), width=10)
-        C.d.line([(cx, mid - 50), (cx, mid - 160)], fill=A(anim.ACC, a), width=12)
-        C.d.line([(cx, mid - 50), (cx - 75, mid - 20)], fill=A(anim.ACC, a), width=12)
-        C.t((cx, mid + 210 + off(b)), "CLOSE 2:30 PM CAIRO" if en else "القفلة 2:30 الضهر", 58, anim.ACC, b)
-        C.t((cx, mid + 300 + off(b)), "closing numbers this afternoon" if en else "أرقام القفلة بعد الضهر", 38, anim.MUTED, b, w="b")
-    elif kind.startswith("cta"):
-        a, b = st(0, 2), st(1, 2)
-        txt = {"tiktok": ("FOLLOW", "for every EGX close"), "instagram": ("SAVE + FOLLOW", f"for {F['next_en']}'s close"),
-               "facebook": ("قولنا في الكومنتات", "عايز درس بكره عن إيه؟"),
-               "youtube": ("SUBSCRIBE", "for every EGX close") if en else ("اشترك", "عشان ملخص كل جلسة")}[app]
-        if kind == "cta_open":
-            txt = {"tiktok": ("FOLLOW", "for the open and the close"), "instagram": ("FOLLOW", "for today's close"),
-                   "facebook": ("قولنا في الكومنتات", "متوقع تقفل إزاي؟"),
-                   "youtube": ("SUBSCRIBE", "for the open and the close") if en else ("اشترك", "الافتتاح والقفلة كل يوم")}[app]
-        elif kind in ("cta_lesson", "cta_money", "cta_explainer"):
-            w_ = {"cta_money": "money lesson", "cta_lesson": "beginner lesson", "cta_explainer": "explainer"}[kind]
-            when = "every Friday" if kind == "cta_explainer" else "every trading day"
-            act = {"instagram": "SAVE + FOLLOW", "youtube": "SUBSCRIBE", "tiktok": "FOLLOW + COMMENT"}.get(app, "FOLLOW")
-            txt = (act, f"a new {w_} {when}") if en else \
-                  (("اشترك" if app == "youtube" else "قولنا في الكومنتات" if app == "facebook" else "تابعنا"),
-                   "شرح جديد كل جمعة" if kind == "cta_explainer" else "درس جديد كل يوم تداول")
-        if app == "instagram":   # bookmark shape: the Save button
-            bx = cx
-            C.d.polygon([(bx - 60, mid - 380), (bx + 60, mid - 380), (bx + 60, mid - 220), (bx, mid - 270), (bx - 60, mid - 220)],
-                        fill=A(anim.ACC, a))
-        elif app == "facebook":  # speech bubble: comment
-            C.d.rounded_rectangle([cx - 110, mid - 390, cx + 110, mid - 250], 40, fill=A(anim.ACC, a))
-            C.d.polygon([(cx - 40, mid - 255), (cx + 10, mid - 255), (cx - 50, mid - 205)], fill=A(anim.ACC, a))
-        else:
-            C.d.ellipse([cx - 80, mid - 390, cx + 80, mid - 230], fill=A(anim.ACC, a))
-            C.d.line([(cx, mid - 350), (cx, mid - 270)], fill=A((12, 12, 24), a), width=18)
-            C.d.line([(cx - 40, mid - 310), (cx + 40, mid - 310)], fill=A((12, 12, 24), a), width=18)
-        C.t((cx, mid - 110 + off(a)), txt[0], C.fit(txt[0], 110, wd), anim.WHITE, a)
-        C.t((cx, mid + 20 + off(a)), txt[1], C.fit(txt[1], 56, wd, "b"), anim.ACC, a, w="b")
-        C.t((cx, mid + 170 + off(b)), "@EGXStocksToday", 64, anim.WHITE, b)
-        C.t((cx, mid + 250 + off(b)), "New after every EGX trading session" if en else "جديد بعد كل جلسة تداول",
-            32, anim.MUTED, b, w="b")
-    return C.img()
-
-
+# ---------------------------------------------------------------- making the videos (new look, 21 Dec 2026)
+# The open and close Shorts rotate through 5 styles by weekday (styles.py); the lesson, money and explainer Shorts
+# keep their words in the same new look (teach.py). styles.render draws every frame on the moving background.
 def platform_captions(ass, app, lang):
     l, t, r, b = SAFE[app]
     txt = ass.read_text(encoding="utf-8").splitlines()
@@ -541,11 +282,14 @@ def platform_captions(ass, app, lang):
 
 
 def build(app, name, lang, scenes, D, F, thumb, out, silent):
-    work = out / f"_s_{app}_{name}"
-    if work.exists():
-        shutil.rmtree(work)
-    work.mkdir(parents=True)
-    texts = [make.clean(t) for _, t in scenes]
+    kind = name.split("_")[0]          # close, open, lesson, money, explainer
+    if kind in ("close", "open"):
+        sp = styles.spec_for(D, lang, app, kind)
+    else:
+        if kind == "money" and app != "youtube":   # the money lesson stays on topic: no review plug outside YouTube
+            scenes = [s for s in scenes if s[0] != "lead"]
+        sp = teach.spec(app, name, lang, scenes, D, F, thumb)
+    texts = [make.clean(s[0]) for s in sp["scenes"]]
     bad = script.banned_hits(texts)
     if bad:
         raise RuntimeError(f"{app}/{name}: banned words {bad}")
@@ -554,47 +298,8 @@ def build(app, name, lang, scenes, D, F, thumb, out, silent):
         say = speak.ar_check(texts)
         if say:
             print(f"WARNING {app}/{name}: Arabic left after the word fix: {say}", flush=True)
-    durs = make.tts_many([(t, lang, work / f"l{i}.mp3") for i, t in enumerate(texts)], silent)
-    fdt = 1 / FPS
-    vl, al, pieces, T = [], [], [], 0.0
-    for k, (d, (kind, _)) in enumerate(zip(durs, scenes)):
-        slot = d + (0.25 if k < len(durs) - 1 else 1.2)
-        sd = work / f"s{k}"
-        sd.mkdir()
-        if k == 0:   # first frame fully drawn: the app's cover picker and the first look are a real picture
-            draw(kind, app, lang, D, F, 1.0, thumb).save(sd / "f.jpg", quality=93)
-            vl += [f"file '{sd / 'f.jpg'}'", f"duration {slot:.4f}"]
-        else:
-            n = min(IN * 2 if kind in ("index", "years", "breadth") else IN, int(slot * FPS) - 1)
-            for f in range(n):
-                draw(kind, app, lang, D, F, (f + 1) / n, thumb).save(sd / f"i{f:02d}.jpg", quality=92)
-                vl += [f"file '{sd / f'i{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
-            vl += [f"file '{sd / f'i{n - 1:02d}.jpg'}'", f"duration {max(0.04, slot - n * fdt):.4f}"]
-        wav = work / f"l{k}.wav"
-        make.run([make.ff(), "-y", "-loglevel", "error", "-i", str(work / f"l{k}.mp3"), "-af",
-                  make.VOICE_FX_BY_LANG[lang] + ",apad", "-t", f"{slot:.4f}", "-ar", "48000", "-ac", "2", str(wav)])
-        al.append(f"file '{wav}'")
-        pieces.append((T, work / f"l{k}.json", texts[k]))
-        T += slot
-    vl.append(vl[-2])
-    (work / "v.txt").write_text("\n".join(vl))
-    (work / "a.txt").write_text("\n".join(al))
-    ass = work / "c.ass"
-    make.captions_ass(pieces, lang, ass)
-    platform_captions(ass, app, lang)
-    video = out / f"{app}_{name}.mp4"
-    flt = (f"[0:v]fps={FPS},ass=filename='{ass}':fontsdir='{make.FONTS_DIR}',format=yuv420p[v];"
-           f"[1:a]afade=t=out:st={max(0, T - 0.5):.2f}:d=0.5[a]")
-    make.run([make.ff(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(work / "v.txt"),
-              "-f", "concat", "-safe", "0", "-i", str(work / "a.txt"), "-filter_complex", flt,
-              "-map", "[v]", "-map", "[a]", "-t", f"{T:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-              "-tune", "animation", "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(video)])
-    cover = Image.open(work / "s0" / "f.jpg")
-    cover.save(out / f"{app}_{name}_cover.jpg", quality=93)
-    if app == "instagram":   # what the profile grid shows: the middle 3:4 of the cover
-        cover.crop((0, 240, 1080, 1680)).save(out / f"{app}_{name}_grid_preview.jpg", quality=90)
-    shutil.rmtree(work, ignore_errors=True)
-    return video, round(T, 1), texts
+    video, secs, _ = styles.render(sp, D, out, silent, fname=f"{app}_{name}")
+    return video, round(secs, 1), texts, sp.get("style", kind)
 
 
 POST = {
@@ -651,7 +356,7 @@ def main():
         if not thumb.exists() and any(k == "lead" for k, _ in scenes):   # this machine may not have built the review: draw the same thumbnail here
             make.set_mode(D)
             make.thumbnail(D, script.build(D)[1], thumb, lang)
-        v, secs, texts = build(app, name, lang, scenes, D, F, thumb, out, silent)
+        v, secs, texts, style = build(app, name, lang, scenes, D, F, thumb, out, silent)
         rep[f"{app}_{name}"] = secs
         kind = name.split("_")[0]          # close, open, lesson, money
         hook = money.first_sentences(texts[0], 1) if kind in ("lesson", "money", "explainer") else texts[0]
@@ -660,7 +365,7 @@ def main():
                           topic="")
         posts.append(f"== {app}_{name}.mp4 ({APP_NAME[app]}, {lang.upper()}, {secs}s) ==\n" + cap + "\n")
         m = {"app": app, "name": name, "lang": lang, "secs": secs, "file": f"{app}_{name}.mp4",
-             "cover": f"{app}_{name}_cover.jpg", "caption": cap}
+             "cover": f"{app}_{name}_cover.jpg", "caption": cap, "style": style, **rules.for_post(app, kind, lang)}
         if app == "youtube":
             m["title"] = (hook.rstrip(".") + " #Shorts")[:100]
             m["caption"] = cap.split("\n\n", 1)[1] if cap.startswith("TITLE:") else cap

@@ -658,8 +658,12 @@ def s_lesson(C, v, p, beat, bp):
 
 def s_outro(C, v, p, beat, bp):
     """end slide, fully drawn into the video (Mr Samra, 17 Dec 2026): no empty boxes waiting for YouTube Studio
-    elements. Left = today's recap; right = what to watch next, with the links in the description."""
+    elements. Left = today's recap; right = the video to watch next (its link is the first line of the description).
+    21 Dec 2026: the Arabic review gets this slide in Arabic, and the voice names the same video the slide shows."""
     ch = v["raw_change"]
+    nx = v.get("next") or {}
+    if VIS_LANG == "ar":
+        return s_outro_ar(C, v, p, ch, nx)
     e = stag(p, 0, 4)
     C.t((80, 230), "THANKS FOR", 60, "x", MUTED, e)
     C.t((80, 300), "WATCHING", 110, "x", WHITE, e)
@@ -674,14 +678,43 @@ def s_outro(C, v, p, beat, bp):
     x0, y0, x1, y1 = 1040 + 60 * (1 - e4), 200, 1860 + 60 * (1 - e4), 880
     C.card([x0, y0, x1, y1], e4, hl=0.9 * e4)
     C.pill(x0 + 40, y0 + 60, "WATCH NEXT", 30, ACC, e4, anchor="l")
-    nx = v.get("next") or {}
-    C.t((x0 + 40, y0 + 130), nx.get("kicker", "TODAY'S BEGINNER LESSON"), 30, "b", MUTED, e4)
-    for j, ln in enumerate(C.wrap(nx.get("title", "Finance explained in one minute"), 64, "x", x1 - x0 - 80, 3)):
+    C.t((x0 + 40, y0 + 130), nx.get("kicker", "MORE ON THE CHANNEL"), 30, "b", MUTED, e4)
+    for j, ln in enumerate(C.wrap(nx.get("title", "Every EGX review in one playlist"), 64, "x", x1 - x0 - 80, 3)):
         C.t((x0 + 40, y0 + 190 + j * 78), ln, 64, "x", WHITE, e4)
     if nx.get("sub"):
         for j, ln in enumerate(C.wrap(nx["sub"], 32, "b", x1 - x0 - 80, 2)):
             C.t((x0 + 40, y0 + 450 + j * 44), ln, 32, "b", MUTED, e4)
     C.t((x0 + 40, y1 - 70), "▶  Link in the description", 36, "x", ACC, e4)
+
+
+def s_outro_ar(C, v, p, ch, nx):
+    """the same end slide in Arabic, right to left: recap on the right, the next video on the left"""
+    def ta(xy, s, size, w, c, a):
+        if a > 0.01:
+            C.d.text(xy, s, font=F_ar(size, w), fill=A(c, a), anchor="ra", direction="rtl")
+    e = stag(p, 0, 4)
+    ta((1840, 210), "شكرا", 64, "x", MUTED, e)
+    ta((1840, 290), "إنك اتفرجت", 104, "x", WHITE, e)
+    e2 = stag(p, 1, 4)
+    C.t((1840, 480), f"EGX30 {v['close']}", 54, "b", WHITE, e2, anchor="ra")
+    C.pill(1840 - C.tl(pct_label(v["change"], ch), 44) - 60, 590, pct_label(v["change"], ch), 44, col(ch), e2, anchor="l")
+    e3 = stag(p, 2, 4)
+    ta((1840, 680), "مراجعة جديدة بعد كل جلسة تداول", 36, "b", MUTED, e3)
+    C.t((1840, 750), "YouTube · TikTok · Instagram · Facebook", 32, "b", ACC, e3, anchor="ra")
+    ta((1840, 880), "بيانات بس · مش توصية استثمارية · الصوت بالذكاء الاصطناعي", 28, "b", MUTED, e3)
+    e4 = stag(p, 3, 4)
+    x0, y0, x1, y1 = 60 - 60 * (1 - e4), 200, 880 - 60 * (1 - e4), 880
+    C.card([x0, y0, x1, y1], e4, hl=0.9 * e4)
+    ta((x1 - 40, y0 + 40), "شوف كمان", 40, "x", ACC, e4)
+    ta((x1 - 40, y0 + 120), nx.get("kicker_ar", "أكتر على القناة"), 34, "b", MUTED, e4)
+    title = nx.get("title_ar", "كل المراجعات في قائمة واحدة")
+    size = 58
+    while size > 30 and C.d.textlength(title, font=F_ar(size, "x"), direction="rtl") > x1 - x0 - 80:
+        size -= 2
+    ta((x1 - 40, y0 + 190), title, size, "x", WHITE, e4)
+    if nx.get("sub_ar"):
+        ta((x1 - 40, y0 + 300), nx["sub_ar"], 34, "b", MUTED, e4)
+    ta((x1 - 40, y1 - 90), "اللينك في الوصف", 40, "x", ACC, e4)
 
 
 SECTION = {"hook": "", "egx30": "Market overview", "market": "Market overview", "drivers": "What moved the market",

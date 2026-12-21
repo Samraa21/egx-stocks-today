@@ -1,21 +1,17 @@
-name: Draft videos and today's videos (temporary)
-# Temporary (21 Dec 2026): renders the 5 example Shorts (v2/drafts.py) with the real voices, and copies today's
-# built videos next to them on the branch share-drafts-dec21, so they can be watched. Runs only on a push to this
-# branch whose commit message contains [drafts]. Remove after Mr Samra picks a style.
+name: Test the new Shorts (temporary)
+# Temporary (21 Dec 2026): renders every Short silently with the new engine (close day, open, Friday explainer) and
+# pushes them to branch share-drafts-dec21 to be checked. Runs only on a push to this branch with [test] in the
+# commit message. Removed before merging.
 on:
   push:
     branches: [claude/project-thread-yubwc4]
 jobs:
-  drafts:
-    if: contains(github.event.head_commit.message, '[drafts]')
+  test:
+    if: contains(github.event.head_commit.message, '[test]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
-      actions: read
-    env:
-      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
-      REQUIRE_ELEVENLABS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,30 +21,46 @@ jobs:
       - name: Install ffmpeg and packages
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          pip install -q -r requirements.txt numpy
-      - uses: actions/download-artifact@v4
-        if: contains(github.event.head_commit.message, '[today]')
-        with:
-          name: EGX_2026-12-21
-          path: pack
-          run-id: 50821073362
-          github-token: ${{ github.token }}
-      - name: Make the drafts
-        if: "!contains(github.event.head_commit.message, '[nodrafts]')"
+          pip install -q -r requirements.txt
+      - name: Render every Short (silent)
         run: |
-          ONLY=$(echo "${{ github.event.head_commit.message }}" | grep -o 'only:[0-9_ ]*' | sed 's/only://' || true)
-          python -u v2/drafts.py state/last_data.json share/drafts $ONLY
+          python - <<'PY'
+          import json
+          D = json.load(open("state/last_data.json"))
+          json.dump(dict(D, phase="open", open_time="10:40"), open("/tmp/open.json", "w"))
+          import sys; sys.path.insert(0, "v2"); import money
+          json.dump(dict(D, phase="explainer", explainer=list(money.EX_BY_KEY)[0]), open("/tmp/ex.json", "w"))
+          PY
+          mkdir -p rev
+          (time python -u v2/shorts2.py state/last_data.json rev share/close --lang en --silent) > en.log 2>&1 &
+          (time python -u v2/shorts2.py state/last_data.json rev share/close --lang ar --silent) > ar.log 2>&1 &
+          wait
+          python -u v2/shorts2.py /tmp/open.json rev share/open --silent tiktok_open facebook_open youtube_open_ar
+          python -u v2/shorts2.py /tmp/ex.json rev share/explainer --silent instagram_explainer facebook_explainer
+          cat en.log ar.log
+          for f in share/*/*.mp4; do echo "$f $(ffprobe -v error -show_entries format=duration -of csv=p=0 $f)"; done | tee share/lengths.txt
+      - name: Long review end slides
+        run: |
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0, "v2")
+          import make, anim
+          D = json.load(open("state/last_data.json"))
+          b, label = make.set_mode(D)
+          sc, R = b(D)
+          o = [s for s in sc if s["kind"] == "outro"][0]
+          open("share/outro.txt", "w").write(o["en"] + "\n\n" + o["ar"] + "\n")
+          for lang in ("en", "ar"):
+              anim.VIS_LANG = lang
+              anim.draw(o, label, 1.0).convert("RGB").save(f"share/outro_{lang}.jpg", quality=88)
+          PY
       - name: Share
+        if: always()
         run: |
-          mkdir -p share/today
-          if [ -d pack ]; then
-            find pack -type f \( -name '*.mp4' -o -name '*.png' -o -name '*.jpg' -o -name '*.txt' -o -name '*.json' -o -name '*.srt' \) -size -95M | while read f; do
-              d="share/today/$(dirname "${f#pack/}")"; mkdir -p "$d"; cp "$f" "$d/"; done
-          fi
           find share -type f | sort > share/files.txt
           cd share
           git init -q && git checkout -q -b share-drafts-dec21
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "drafts $(date -u +%H:%M)"
+          git add -A && git commit -qm "test $(date -u +%H:%M)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" share-drafts-dec21
           git rev-parse HEAD

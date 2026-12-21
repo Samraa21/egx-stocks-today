@@ -431,14 +431,16 @@ def send_shorts(items, manual=("tiktok", "instagram", "facebook")):
         return
     metas = shorts2_posts(PACK[0]) if PACK[0] else []
     if metas:
+        import rules   # the standing rules (location, AI label, first comment, language) travel with every video
         for plat in manual:
-            tg("sendMessage", chat_id=me, text=f"{platforms.NAME[plat]}: save each video, copy its caption, post. "
-               + ("Set the location to Cairo, Egypt." if plat != "tiktok" else "Turn on 'AI-generated content'."))
+            tg("sendMessage", chat_id=me, text=rules.checklist(plat))
             for m in sorted([m for m in metas if m["app"] == plat], key=lambda m: m["name"]):
                 f = PACK[0] / "shorts2" / m["file"]
                 if f.exists() and f.stat().st_size < 49_000_000:
                     with open(f, "rb") as fh:
                         tg("sendVideo", chat_id=me, caption=m["caption"][:1000], _files={"video": fh})
+                    if m.get("first_comment"):
+                        tg("sendMessage", chat_id=me, text="First comment:\n" + m["first_comment"])
         return
     by_name = {i["name"]: i for i in items if i["kind"] in ("short", "short_now")}
     for plat in manual:
