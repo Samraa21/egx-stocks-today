@@ -1116,6 +1116,9 @@ def collect_data(args, cfg):
         if D is not None and not D.get("lesson"):
             import lesson
             D["lesson"] = lesson.pick(ROOT / "state")
+        if D is not None and not D.get("money"):
+            import money   # the 60-second money lesson Short (21 Dec 2026), picked once for every build machine
+            D["money"] = money.pick(ROOT / "state")
         return D
     except collect.NoNewSession as e:
         print("No video today:", e)

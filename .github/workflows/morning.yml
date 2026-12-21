@@ -1,0 +1,95 @@
+name: EGX morning video
+
+# 21 Dec 2026 (Mr Samra): two new videos in the morning, each with its own Telegram "Post it" tap.
+#   Sunday-Thursday: the market-open Short (v2/opening.py), around 10:40 Cairo, 40 minutes after the EGX opens.
+#   Friday: the 2-minute money explainer (v2/money.py EXPLAINERS), around 11:45 Cairo.
+# Both make YouTube (EN + AR), TikTok (EN), Instagram (EN) and Facebook (AR) versions in shorts2/, the same layout
+# as the afternoon Shorts, so the one-tap publisher (publish.yml) posts them the same way.
+# Backup times: GitHub often starts scheduled jobs late; a backup skips itself if today's video already exists.
+on:
+  schedule:
+    - cron: "35 8 * * 0-4"
+    - cron: "55 8 * * 0-4"
+    - cron: "25 9 * * 0-4"
+    - cron: "40 9 * * 5"
+    - cron: "5 10 * * 5"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "open = market-open Short; explainer = Friday 2-minute explainer"
+        type: choice
+        options: [open, explainer]
+        default: open
+      force:
+        description: "Make it even outside its day or time window"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: egx-morning
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+      REQUIRE_ELEVENLABS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q -r requirements.txt
+      - name: Check the voice key
+        run: |
+          python - <<'PY'
+          import sys; sys.path.insert(0, "v2")
+          import keys
+          r = keys.eleven()
+          print("ElevenLabs:", r)
+          sys.exit(0 if r.startswith("OK") else 1)
+          PY
+      - name: Make the video
+        id: make
+        run: |
+          KIND="${{ github.event.inputs.kind }}"
+          if [ -z "$KIND" ]; then
+            if [ "$(TZ=Africa/Cairo date +%u)" = "5" ]; then KIND=explainer; else KIND=open; fi
+          fi
+          FLAGS=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="--force"; fi
+          if [ "$KIND" = "explainer" ]; then FLAGS="$FLAGS --explainer"; fi
+          python -u v2/opening.py out $FLAGS
+          if [ -f out/data.json ]; then
+            echo "name=EGX_$(echo $KIND | tr a-z A-Z)_$(TZ=Africa/Cairo date +%F)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.make.outputs.name != ''
+        with:
+          name: ${{ steps.make.outputs.name }}
+          path: |
+            out
+            !out/_*
+          retention-days: 14
+      - name: Save state (stops duplicate videos)
+        if: steps.make.outputs.name != ''
+        run: |
+          git config user.name "egx-bot"
+          git config user.email "egx-bot@users.noreply.github.com"
+          git add state/
+          git diff --cached --quiet || git commit -m "state: ${{ steps.make.outputs.name }}"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs -q || { git rebase --abort 2>/dev/null; git fetch -q origin main; git reset --soft origin/main; git commit -qm "state: ${{ steps.make.outputs.name }}" || true; }
+            git push && break
+            sleep 5
+          done

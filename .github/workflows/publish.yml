@@ -5,7 +5,7 @@ name: EGX auto-post
 # The 10-minute timer also posts the queued TikTok / Instagram / Facebook Shorts at their Cairo times.
 on:
   workflow_run:
-    workflows: ["EGX daily video"]
+    workflows: ["EGX daily video", "EGX morning video"]   # morning = open Short / Friday explainer (21 Dec 2026)
     types: [completed]
     branches: [main]          # test runs on other branches never ask to post
   schedule:
