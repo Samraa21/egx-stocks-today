@@ -137,11 +137,11 @@ def teach_scenes(F, which, lang, lead, cta, app):
 def _cta_line(F, which, lang, app):
     """each app's own ending: TikTok follow + comment, Instagram save + follow, Facebook comment, YouTube subscribe"""
     w = {"lesson": "beginner lesson", "money": "money lesson", "explainer": "money explainer"}[which]
+    when = "every Friday" if which == "explainer" else "every trading day"
     if lang == "en":
-        return {"tiktok": f"Follow for a new {w} every trading day, and comment what we should explain next.",
-                "instagram": f"Save this for later, and follow for a new {w} every trading day.",
-                "youtube": f"Subscribe for a new {w} every trading day." if which != "explainer" else
-                           "Subscribe for a new money explainer every Friday."}[app]
+        return {"tiktok": f"Follow for a new {w} {when}, and comment what we should explain next.",
+                "instagram": f"Save this for later, and follow for a new {w} {when}.",
+                "youtube": f"Subscribe for a new {w} {when}."}[app]
     return {"facebook": "اكتب في الكومنتات: عايز الدرس الجاي عن إيه؟ وتابع الصفحة عشان درس جديد كل يوم تداول."
                         if which != "explainer" else "اكتب في الكومنتات: عايز نشرح إيه الجمعة الجاية؟ وتابع الصفحة.",
             "youtube": "اشترك عشان يوصلك درس جديد كل يوم تداول." if which != "explainer" else
