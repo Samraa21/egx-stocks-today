@@ -24,37 +24,37 @@ CX = 496                     # centre of the safe zone (the apps' buttons sit on
 IN = 18                      # entrance frames per scene (0.6 s)
 FONTS = anim.FONTS
 
-LINES = {
-    "en": ["Egypt's stock market in sixty seconds a day. Here's how it works.",
-           "Every trading day, Sunday to Thursday, right after the EGX closes.",
+LINES = {   # 21 Dec 2026: the open and the close every trading day, plus two lessons (market + money)
+    "en": ["Egypt's stock market, twice a day, in under a minute. Here's how it works.",
+           "Every trading day, Sunday to Thursday: the opening numbers in the morning, and the close right after 2:30.",
            "You get the real numbers: the EGX30, the biggest gainers and losers, and what moved them.",
-           "Plus one quick beginner lesson, so the numbers actually make sense.",
+           "Plus two quick lessons every day: one about the market, and one about your own money.",
            "Real data only. Never investment advice.",
            "Short videos here, and the full daily review on YouTube."],
-    "ar": ["عايز تفهم البورصة المصرية في دقيقة كل يوم؟ ده المكان الصح.",
-           "كل يوم تداول، من الأحد للخميس، بعد قفلة البورصة على طول.",
+    "ar": ["البورصة المصرية مرتين في اليوم، في أقل من دقيقة. تعالى أقولك إزاي.",
+           "كل يوم تداول، من الأحد للخميس: أرقام الافتتاح الصبح، والقفلة بعد الساعة 2:30 على طول.",
            "هتعرف الأرقام الحقيقية: EGX30، وأكتر الأسهم ارتفاعاً وتراجعاً، وإيه اللي حركها.",
-           "وكمان درس سريع للمبتدئين، عشان الأرقام دي يبقى ليها معنى.",
+           "وكمان درسين سريعين كل يوم: واحد عن البورصة، وواحد عن فلوسك إنت.",
            "أرقام حقيقية بس، ومن غير أي توصيات.",
            "فيديوهات قصيرة هنا، والمراجعة الكاملة كل يوم على يوتيوب."],
 }
 APPS = {   # app: (language, app name on screen, closing line)
-    "tiktok": ("en", "TikTok", "Follow for the EGX close, every trading day."),
-    "instagram": ("en", "Instagram", "Save this, and follow for tomorrow's close."),
-    "facebook": ("ar", "فيسبوك", "تابع الصفحة عشان يوصلك ملخص البورصة كل يوم."),
+    "tiktok": ("en", "TikTok", "Follow for the open and the close, every trading day."),
+    "instagram": ("en", "Instagram", "Save this, and follow for today's numbers."),
+    "facebook": ("ar", "فيسبوك", "تابع الصفحة عشان يوصلك الافتتاح والقفلة كل يوم."),
 }
-CTA_CARD = {"tiktok": "FOLLOW FOR THE EGX CLOSE", "instagram": "FOLLOW FOR TOMORROW'S CLOSE",
+CTA_CARD = {"tiktok": "FOLLOW FOR THE OPEN + CLOSE", "instagram": "FOLLOW FOR TODAY'S NUMBERS",
             "facebook": "تابع الصفحة"}
 CAPTION = {
-    "tiktok": ("Egypt's stock market in 60 seconds, every trading day. The EGX30, the top movers and one beginner "
-               "lesson, right after the close. Full daily review on YouTube: @EGXStocksToday\n\n"
-               "Data only, not investment advice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket #LearnOnTikTok"),
-    "instagram": ("New here? Every trading day, Sunday to Thursday, right after the EGX closes: the EGX30, the top "
-                  "movers and one beginner lesson. Full daily review on YouTube: @EGXStocksToday\n\n"
-                  "Data only, not investment advice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #EgyptEconomy"),
-    "facebook": ("البورصة المصرية في دقيقة، كل يوم تداول من الأحد للخميس بعد القفلة: إيجي إكس 30، أكتر الأسهم حركة، "
-                 "ودرس سريع للمبتدئين. المراجعة الكاملة كل يوم على يوتيوب: https://www.youtube.com/@EGXStocksToday\n\n"
-                 "بيانات فقط وليست توصية."),
+    "tiktok": ("Egypt's stock market twice a day, in under a minute: the open in the morning, the close after 2:30, "
+               "plus a market lesson and a money lesson every trading day. Full daily review on YouTube: @EGXStocksToday\n\n"
+               "Data only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket #LearnOnTikTok"),
+    "instagram": ("New here? Every trading day, Sunday to Thursday: the EGX open in the morning, the close after 2:30, "
+                  "a beginner market lesson and a 60-second money lesson. Full daily review on YouTube: @EGXStocksToday\n\n"
+                  "Data only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #PersonalFinance"),
+    "facebook": ("البورصة المصرية مرتين في اليوم: الافتتاح الصبح والقفلة بعد 2:30، ودرس عن البورصة ودرس عن فلوسك كل يوم تداول "
+                 "من الأحد للخميس. المراجعة الكاملة كل يوم على يوتيوب: https://www.youtube.com/@EGXStocksToday\n\n"
+                 "بيانات فقط وليست توصية. صوت بالذكاء الاصطناعي."),
 }
 
 
@@ -119,15 +119,20 @@ def draw(k, app, lang, p):
         a, b = st(0, 2), st(1, 2)
         for i, s in enumerate(["EGYPT'S", "STOCK MARKET"] if en else ["البورصة", "المصرية"]):
             P.t((CX, 700 + i * 140 + off(a)), s, P.fit(s, 130, 860), anim.WHITE, a)
-        s = "IN 60 SECONDS" if en else "في دقيقة كل يوم"
+        s = "TWICE A DAY" if en else "مرتين في اليوم"
         P.t((CX, 1000 + off(b)), s, P.fit(s, 120, 860), anim.ACC, b)
         P.pill(CX, 1180 + off(b), "EVERY TRADING DAY" if en else "كل يوم تداول", 40, anim.WHITE, b)
     elif k == 1:
         a, b = st(0, 2), st(1, 2)
-        P.card([CX - 400, 560 + off(a), CX + 400, 960 + off(a)], a, anim.ACC)
-        P.t((CX, 690 + off(a)), "SUN – THU" if en else "الأحد – الخميس", 110, anim.ACC, a)
-        P.t((CX, 830 + off(a)), "every trading day" if en else "كل يوم تداول", 46, anim.WHITE, a, w="b")
-        P.t((CX, 1100 + off(b)), "right after the EGX close" if en else "بعد قفلة البورصة على طول", 52, anim.WHITE, b)
+        P.t((CX, 560 + off(a)), "SUN – THU" if en else "الأحد – الخميس", 100, anim.ACC, a)
+        rows = ([("THE OPEN", "every morning"), ("THE CLOSE", "right after 2:30 PM")] if en else
+                [("الافتتاح", "كل يوم الصبح"), ("القفلة", "بعد 2:30 على طول")])
+        for i, (h, sub) in enumerate(rows):
+            c = st(0.5 + i * 0.6, 2)
+            y = 700 + i * 300 + off(c)
+            P.card([CX - 400, y, CX + 400, y + 250], c, anim.ACC if i else None)
+            P.t((CX, y + 95), h, 78, anim.ACC if i else anim.WHITE, c)
+            P.t((CX, y + 180), sub, 46, anim.WHITE, c, w="b")
     elif k == 2:
         rows = ([("EGX30", "the market in one number", anim.ACC, 0), ("TOP GAINERS", "the day's biggest risers", anim.UP, 1),
                  ("TOP LOSERS", "the day's biggest fallers", anim.DOWN, -1)] if en else
@@ -150,9 +155,9 @@ def draw(k, app, lang, p):
         P.t((CX, 1270 + off(a)), "+ what moved them" if en else "+ وإيه اللي حركها", 50, anim.WHITE, a)
     elif k == 3:
         a = st(0, 4)
-        P.pill(CX, 600 + off(a), "+ BEGINNER LESSON" if en else "+ درس للمبتدئين", 56, anim.ACC, a)
-        for i, s in enumerate(["What is a P/E ratio?", "What is market cap?", "How do dividends work?"] if en else
-                              ["يعني إيه مكرر الربحية؟", "يعني إيه القيمة السوقية؟", "التوزيعات بتشتغل إزاي؟"]):
+        P.pill(CX, 600 + off(a), "+ 2 LESSONS A DAY" if en else "+ درسين كل يوم", 56, anim.ACC, a)
+        for i, s in enumerate(["Market: what is a P/E ratio?", "Money: what is inflation?", "Money: the 50/30/20 budget"] if en else
+                              ["البورصة: يعني إيه مكرر الربحية؟", "فلوسك: يعني إيه التضخم؟", "فلوسك: ميزانية 50/30/20"]):
             b = st(i + 1, 4)
             y = 760 + i * 170 + off(b)
             P.card([CX - 400, y, CX + 400, y + 130], b)
