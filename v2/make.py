@@ -1235,7 +1235,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         for lang in ("en", "ar"):
             sc[lang] = script.cut(sc[lang])
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
-    if "shorts" in parts or "voice" in parts:
+    if "shorts" in parts:   # only the weekly review's own Shorts still use this ending (daily Shorts: shorts2.py)
         jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
     res = tts_many(jobs, silent)
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
