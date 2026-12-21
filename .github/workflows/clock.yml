@@ -1,0 +1,35 @@
+name: EGX clock
+
+# 21 Dec 2026: GitHub's scheduled runs are often hours late or never start (none started on 21 Dec), so the
+# pipeline keeps its own clock. This job runs about 5.5 hours, starting each video workflow at its Cairo time
+# (v2/clock.py), then starts the next clock run itself, so it never stops. The hourly cron below only restarts
+# the clock if the chain was ever broken; a second clock waits in line instead of running twice.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7 * * * *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/clock.yml", "v2/clock.py"]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: egx-clock
+  cancel-in-progress: false
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - run: python -u v2/clock.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
