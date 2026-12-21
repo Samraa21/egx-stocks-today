@@ -4,3 +4,4 @@ edge-tts>=7.0
 arabic-reshaper
 python-bidi
 imageio-ffmpeg
+numpy

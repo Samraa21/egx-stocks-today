@@ -368,20 +368,14 @@ def build(D):
         add("watch", "For the coming days, the company calendar shows no scheduled earnings or dividend dates for listed stocks in the next week.",
             "وللأيام الجاية، جدول الشركات مافيهوش مواعيد نتايج أعمال أو توزيعات مسجلة الأسبوع الجاي.", "watch", items=[])
 
-    # 14 Outro
+    # 14 Outro (21 Dec 2026): short, and it names the video on the end slide ({NEXT} is filled in by make.daily_build)
     add("outro",
         rnd.choice(["That's the Egyptian market for today. ", "And that wraps up today's session. ", "That's all for today's EGX review. "]) +
-        "All the numbers in this video come from TradingView, the Central Bank of Egypt and Egyptian gold price sites, "
-        "and the headlines from Google News. This video shows data only and is not investment advice, and the voice is AI generated. "
-        + rnd.choice(["Subscribe to EGX Stocks Today so you get the review after every trading session.",
-                      "Subscribe so you don't miss tomorrow's review, and check out the next video on screen.",
-                      "If this helped, subscribe, and watch the next review on screen now."]),
+        "Data from TradingView, the Central Bank of Egypt, Egyptian gold price sites and Google News. Not investment advice, and the voice is AI generated. "
+        "Subscribe for a new review after every trading session, and watch {NEXT}, on screen now. The link is in the description.",
         rnd.choice(["ده كان ملخص البورصة المصرية النهاردة. ", "وكده خلصنا جلسة النهاردة. ", "ده كل اللي حصل في البورصة النهاردة. "]) +
-        "كل الأرقام في الفيديو ده من تريدنج فيو والبنك المركزي المصري ومواقع أسعار الدهب في مصر، والأخبار من جوجل نيوز. "
-        "الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
-        + rnd.choice(["اشترك في قناة البورصة المصرية اليوم عشان توصلك المراجعة بعد كل جلسة.",
-                      "اشترك عشان ماتفوتكش مراجعة بكرة، وشوف الفيديو اللي على الشاشة.",
-                      "لو الفيديو فادك اشترك، وشوف المراجعة اللي جاية على الشاشة."]),
+        "البيانات من تريدنج فيو والبنك المركزي المصري ومواقع أسعار الدهب وجوجل نيوز. ده مش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
+        "اشترك عشان توصلك مراجعة جديدة بعد كل جلسة، وشوف {NEXT}، على الشاشة دلوقتي. اللينك في الوصف.",
         "outro", close=R.n(e["close"]), change=R.p(c), raw_change=c)
     return sc, R
 
