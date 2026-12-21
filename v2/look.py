@@ -19,10 +19,12 @@ def fmt(x, d=0):
 
 
 class Canvas:
-    def __init__(self, lang, app):
+    def __init__(self, lang, app, base=None):
+        """base: the finished frame to draw straight onto (RGB, so every shape blends properly over what is
+        under it); without one, a clear layer (fine for shapes that don't overlap)"""
         self.lang, self.app = lang, app
-        self.ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.ov)
+        self.ov = base if base is not None else Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.ov, "RGBA")
         self.l, self.r = motion.SAFE_L, motion.SAFE_R
         self.top, self.b = TOP_CONTENT, BOTTOM_CONTENT
         self.cx, self.w = (self.l + self.r) / 2, self.r - self.l
@@ -160,8 +162,8 @@ def spark(C, box, vals, cp, a, color, t=0.0, labels=False):
     if k == n:
         C.ring(x, y, 14, color, a, motion.pulse(t, 1.4), 4)
     if labels and cp >= 1:
-        C.t((x0, y1 + 46), fmt(vals[0]), 26, anim.MUTED, a, w="b", anchor="lm", shadow=False)
-        C.t((x1, y1 + 46), fmt(vals[-1]), 26, color, a, w="b", anchor="rm", shadow=False)
+        C.t((x0, y1 + 46), fmt(vals[0]), 32, anim.MUTED, a, w="b", anchor="lm", shadow=False)
+        C.t((x1, y1 + 46), fmt(vals[-1]), 32, color, a, w="b", anchor="rm", shadow=False)
 
 
 def clamp(x, a=0.0, b=1.0):

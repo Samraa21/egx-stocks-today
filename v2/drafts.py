@@ -345,24 +345,24 @@ def draft_top5(F):
 
     def board(C, t, shown, flash_i=None, start=None):
         cx = C.cx
-        C.t((cx, 545), "TODAY'S BIGGEST JUMPS", 54, WHITE, 1)
+        C.t((cx, 548), "TODAY'S BIGGEST JUMPS", 60, WHITE, 1)
         for rank in range(1, 6):
             s = g[rank - 1]
-            y = 640 + (rank - 1) * 135
+            y = 650 + (rank - 1) * 145
             on = rank in shown
             a = 1.0
-            C.card([C.l, y - 56, C.r, y + 56], a, GOLD if rank == 1 and on else (UP if on else None), r=28)
-            C.t((C.l + 50, y), f"#{rank}", 46, GOLD if rank == 1 else WHITE, a, anchor="mm")
+            C.card([C.l, y - 62, C.r, y + 62], a, GOLD if rank == 1 and on else (UP if on else None), r=28)
+            C.t((C.l + 62, y), f"#{rank}", 44, GOLD if rank == 1 else WHITE, a, anchor="mm")
             if not on:
                 C.t((cx + 40, y), "?", 60, MUTED, a)
                 continue
             at = shown[rank]
             k = ease((t - at) / 0.9)
             logo(C, C.l + 140, y, s["name"], UP, ease((t - at) * 3), r=38)
-            C.t((C.l + 200, y - 18), nm(s, "en", 2), C.fit(nm(s, "en", 2), 34, 400, "b"), WHITE, ease((t - at) * 3), w="b",
+            C.t((C.l + 200, y - 20), nm(s, "en", 2), C.fit(nm(s, "en", 2), 40, 330, "b"), WHITE, ease((t - at) * 3), w="b",
                 anchor="lm", shadow=False)
-            hbar(C, C.l + 200, y + 24, 400, s["change"] / mx * k, UP, ease((t - at) * 3), h=20)
-            C.t((C.r - 24, y), f"+{s['change'] * k:.1f}%", 44, UP, ease((t - at) * 3), anchor="rm", shadow=False)
+            hbar(C, C.l + 200, y + 28, 420, s["change"] / mx * k, UP, ease((t - at) * 3), h=22)
+            C.t((C.r - 24, y), f"+{s['change'] * k:.1f}%", 50, UP, ease((t - at) * 3), anchor="rm", shadow=False)
 
     def s0(C, t, d):
         cx = C.cx
@@ -443,7 +443,12 @@ def draft_chart(F):
             C.d.ellipse([x - 26, y - 26, x + 26, y + 26], fill=A(cc, a))
             C.t((x, y + 90), lab, 36, cc, a, w="b", anchor="lm" if side == "l" else "rm", shadow=False)
             C.t((x, y + 150), fmt(v_), 62, WHITE, a, anchor="lm" if side == "l" else "rm")
-            C.t((x, y - 80), "", 10, WHITE, a)
+        a = ease((t - d * 0.7) * 3)
+        if a > 0:
+            xt = x0 + (x1 - x0) * pos * ease((t - d * 0.7) / 0.8)
+            C.ring(xt, y, 22, GOLD, a, motion.pulse(t, 1.2))
+            C.d.ellipse([xt - 22, y - 22, xt + 22, y + 22], fill=A(GOLD, a))
+            C.t((xt, y - 75), f"TODAY {fmt(F['close'])}", 40, GOLD, a)
 
     def s3(C, t, d):
         cx, cy, r = C.cx, 980, 330
@@ -487,7 +492,7 @@ def draft_chart(F):
     return dict(name="3_chart_story", lang="en", mood=F["chg"], tag=("CHART STORY", GOLD), scenes=[
         ("Is the EGX30 close to its record? Let's look at the chart.", s0, [(0, "hit"), (0.6, "whoosh")]),
         (f"Over the last 30 sessions it went from {fmt(h[0])} to {fmt(h[-1])}, {'up' if ch30 >= 0 else 'down'} {p2(ch30)}.", s1, [(0.2, "riser")]),
-        (f"Its lowest close in a year was {fmt(lo52)}. Its highest, {fmt(hi52)}.", s2, [(0.5, "pop"), (None, "pop")]),
+        (f"In the last year, its lowest was {fmt(lo52)}, and its highest {fmt(hi52)}.", s2, [(0.5, "pop"), (None, "pop")]),
         (f"Today it sits about {pos * 100:.0f}% of the way up that range.", s3, [(0.2, "riser"), (1.8, "ding")]),
         (f"And this year so far, the EGX30 is {'up' if e['Perf.YTD'] >= 0 else 'down'} {p2(e['Perf.YTD'])}.", s4, [(0.3, "pop")]),
         ("Follow for the EGX in charts, every trading day.", s5, [(0, "pop")]),
@@ -502,10 +507,10 @@ def draft_money(F):
 
     def stack(C, x, ybase, n, a, c=(34, 197, 94)):
         for i in range(n):
-            y = ybase - i * 26
-            C.d.rounded_rectangle([x - 150, y - 34, x + 150, y + 4], 8, fill=A(tuple(int(v * (0.75 + 0.25 * (i % 2))) for v in c), a),
+            y = ybase - i * 34
+            C.d.rounded_rectangle([x - 230, y - 44, x + 230, y + 4], 10, fill=A(tuple(int(v * (0.75 + 0.25 * (i % 2))) for v in c), a),
                                   outline=A((10, 60, 30), a), width=3)
-            C.d.ellipse([x - 22, y - 28, x + 22, y - 2], outline=A((220, 255, 230), a * 0.8), width=3)
+            C.d.ellipse([x - 30, y - 38, x + 30, y - 4], outline=A((220, 255, 230), a * 0.8), width=3)
 
     def s0(C, t, d):
         cx = C.cx
@@ -587,7 +592,7 @@ def draft_quiz(F):
             C.d.ellipse([C.r - 100, y - 40, C.r - 20, y + 40], fill=A(GOLD if hl is None else UP, a))
             C.t((C.r - 60, y + 2), "ABC"[i], 44, INK, a, shadow=False)
             name = nm(s, "ar", 3)
-            C.t((C.r - 130, y), name, C.fit(name, 50, 560), WHITE, a, anchor="rm")
+            C.t((C.r - 130, y), name, C.fit(name, 56, 560), WHITE, a, anchor="rm")
             if hl:
                 C.t((C.l + 40, y), f"+{s['change']:.1f}%", 56, UP, 1, anchor="lm")
 
@@ -704,11 +709,16 @@ def render(spec, D, out, silent):
         k = max(i for i in range(len(starts)) if starts[i] <= gt + 1e-9)
         t = gt - starts[k]
         d = slots[k]
-        C = look.Canvas(lang, "")
+        base = bg.frame(gt)
+        base.paste(hdr, (0, 0), hdr)
+        C = look.Canvas(lang, "", base.copy())
         spec["scenes"][k][1](C, t if f else d * 0.9, d)      # frame 0 = the cover: the hook fully drawn
+        img = C.ov
         leave = clamp((t - (d - 0.2)) / 0.2) if k < len(slots) - 1 else 0
-        img = motion.compose(bg.frame(gt), C.ov, hdr, 1, leave, segs, k, t / d, prog_a=clamp(gt - 0.8) if gt > 0 else 0,
-                             flash=clamp(t / 0.35) if k else 0)
+        if leave > 0:
+            img = Image.blend(img, base, motion.ease_io(leave))
+        motion.progress(img, segs, k, t / d, clamp(gt - 0.8) if gt > 0 else 0)
+        motion.sweep(img, clamp(t / 0.35) if k else 0)
         if f == 0:
             cover = img.copy()
         p.stdin.write(img.tobytes())
