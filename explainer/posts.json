@@ -1,0 +1,28 @@
+[
+ {
+  "app": "instagram",
+  "name": "explainer",
+  "lang": "en",
+  "secs": 55.0,
+  "file": "instagram_explainer.mp4",
+  "cover": "instagram_explainer_cover.jpg",
+  "caption": "Money explained in 2 minutes: why your salary runs out before the month does.\n\nSave this. A 2-minute money explainer every Friday, plus the EGX every trading day.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #FinancialLiteracy #Egypt #MoneyTips",
+  "style": "explainer",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "What should next Friday's money explainer be about? Tell us below."
+ },
+ {
+  "app": "facebook",
+  "name": "explainer",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "facebook_explainer.mp4",
+  "cover": "facebook_explainer_cover.jpg",
+  "caption": "شرح فلوس في دقيقتين: ليه المرتب بيخلص قبل الشهر.\n\nشرح فلوس في دقيقتين كل جمعة. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز نشرح إيه الجمعة الجاية؟",
+  "style": "explainer",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "عايز نشرح إيه الجمعة الجاية؟ اكتبه هنا."
+ }
+]

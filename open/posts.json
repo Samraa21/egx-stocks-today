@@ -1,0 +1,42 @@
+[
+ {
+  "app": "tiktok",
+  "name": "open",
+  "lang": "en",
+  "secs": 58.0,
+  "file": "tiktok_open.mp4",
+  "cover": "tiktok_open_cover.jpg",
+  "caption": "What happened to 10,000 pounds in the EGX30 this year?\n\nEGX30 50,414 (+0.22%) at 10:40 Cairo, not the close. The closing numbers come this afternoon.\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket",
+  "style": "money",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "Where do you think the EGX30 closes today? Guess below, and follow for the close."
+ },
+ {
+  "app": "facebook",
+  "name": "open",
+  "lang": "ar",
+  "secs": 55.9,
+  "file": "facebook_open.mp4",
+  "cover": "facebook_open_cover.jpg",
+  "caption": "عشرة آلاف جنيه في EGX30 من أول السنة، حصلهم إيه؟\n\nEGX30 50,414 (+0.22%) الساعة 10:40، ولسه مش القفلة. أرقام القفلة بعد الضهر.\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.",
+  "style": "money",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "متوقع EGX30 يقفل فين النهارده؟ اكتب توقعك هنا، وتابع الصفحة عشان القفلة."
+ },
+ {
+  "app": "youtube",
+  "name": "open_ar",
+  "lang": "ar",
+  "secs": 58.8,
+  "file": "youtube_open_ar.mp4",
+  "cover": "youtube_open_ar_cover.jpg",
+  "caption": "EGX30 50,414 (+0.22%) at 10:40 Cairo, before the 2:30 close.\nData only, not investment advice. The voice is AI generated (altered or synthetic content: yes).\n\n#EGX #EGX30 #Shorts",
+  "style": "money",
+  "location": "",
+  "ai_label": true,
+  "first_comment": "",
+  "title": "عشرة آلاف جنيه في EGX30 من أول السنة، حصلهم إيه؟ #Shorts"
+ }
+]
