@@ -219,3 +219,17 @@ if __name__ == "__main__":
               "Egypt Education Platform Completes Offering Of 750 Mln Shares At EGP 12.80 / Share - EGX.",
               "Misr Life raises EGP 9.6 bln in IPO. Market cap surpasses EGP 4.1TN. Heibco for Commercial & Trade."]:
         print(english(s))
+
+
+AR_RISK = re.compile(r"[A-Za-z0-9/%\u066a\u0660-\u0669]|\S:\S")
+
+
+def ar_check(texts):
+    """Mawardy must say every word right (Mr Samra, 21 Dec 2026): after for_voice, an Arabic line may not keep digits,
+    Latin letters, slashes, percent signs or a time like 2:30, which the voice reads wrongly. Returns the problems."""
+    out = []
+    for t in texts:
+        v = for_voice(t, "ar")
+        for m in AR_RISK.finditer(v):
+            out.append(f"{m.group(0)!r} in: {v[max(0, m.start() - 30): m.end() + 20]}")
+    return out

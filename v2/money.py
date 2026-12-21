@@ -372,7 +372,7 @@ EXPLAINERS = [
         "السهم هو جزء صغير من شركة. لما تملك سهم يبقى إنت مالك حتة صغيرة من نشاطها وربحها ومخاطرها.",
         [("A SHARE", "a piece of a company"), ("YOU OWN", "part of its profit and risk")], [("السهم", "جزء من شركة"), ("إنت مالك", "جزء من الربح والمخاطرة")]),
        ("how", "The Egyptian Exchange is where shares change hands between people, through licensed brokers, Sunday to Thursday from 10 to 2:30.",
-        "البورصة المصرية هي المكان اللي الأسهم بتتنقل فيه بين الناس، عن طريق شركات سمسرة مرخصة، من الأحد للخميس من 10 لـ2:30.",
+        "البورصة المصرية هي المكان اللي الأسهم بتتنقل فيه بين الناس، عن طريق شركات سمسرة مرخصة، من الأحد للخميس، من الساعة عشرة الصبح لحد اتنين ونص.",
         [("EGX", "where shares change hands"), ("BROKERS", "licensed by the FRA"), ("SUN–THU", "10:00 to 2:30")],
         [("البورصة", "الأسهم بتتنقل فيها"), ("السمسرة", "مرخصة من الرقابة المالية"), ("الأحد–الخميس", "من 10 لـ2:30")]),
        ("example", "Prices move because people disagree about what a company is worth. More people wanting a share than offering it pushes the price up, and the other way round pushes it down.",
