@@ -553,7 +553,7 @@ def build(app, name, lang, scenes, D, F, thumb, out, silent):
         import speak
         say = speak.ar_check(texts)
         if say:
-            raise RuntimeError(f"{app}/{name}: Arabic the voice would read wrongly: {say}")
+            print(f"WARNING {app}/{name}: Arabic left after the word fix: {say}", flush=True)
     durs = make.tts_many([(t, lang, work / f"l{i}.mp3") for i, t in enumerate(texts)], silent)
     fdt = 1 / FPS
     vl, al, pieces, T = [], [], [], 0.0

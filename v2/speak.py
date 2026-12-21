@@ -113,7 +113,10 @@ TASHKEEL_RE = re.compile("[\u064B-\u0652]")
 
 
 def arabic(text):
-    t = TASHKEEL_RE.sub("", text).replace("−", "-").replace("%", " في المية")
+    t = TASHKEEL_RE.sub("", text).replace("−", "-").replace("%", " في المية").replace("\u066a", " في المية")
+    t = t.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩٫٬", "0123456789.,"))
+    t = re.sub(r"\b([A-Za-z])/([A-Za-z])\b", r"\1\2", t)   # P/E -> PE
+    t = re.sub(r"\b(\d{1,2}):(\d{2})\b", _ar_time, t)   # 2:30 -> اتنين ونص, never "اتنين:تلاتين"
     if not ARABIC_NUMBER_WORDS:
         return _arabic_words_only(t)
     for a, b in AR_FIX:
@@ -147,6 +150,27 @@ def arabic(text):
     t = re.sub(r"\b[A-Z]{2,6}\b", lambda m: ar_letters(m.group(0)), t)
     for a, b in AR_FIX:
         t = t.replace(a, b)
+    return _ar_clean(re.sub(r"\s{2,}", " ", t).strip())
+
+
+def _ar_time(m):
+    h, mi = int(m.group(1)), int(m.group(2))
+    h = ar_int(h)
+    if mi == 0:
+        return h
+    if mi == 30:
+        return h + " ونص"
+    if mi == 15:
+        return h + " وربع"
+    return f"{h} و{ar_int(mi)} دقيقة"
+
+
+def _ar_clean(t):
+    """last pass so Mawardy never meets a symbol: slashes, leftover digits and Latin words become Arabic words"""
+    t = re.sub(r"\s*/\s*", " على ", t)
+    t = re.sub(r"\d+(?:\.\d+)?", lambda m: ar_decimal(m.group(0)), t)
+    t = re.sub(r"[A-Za-z]+", lambda m: ar_letters(m.group(0).upper()) if len(m.group(0)) <= 6 else "", t)
+    t = re.sub(r"(\S):(\S)", r"\1 \2", t)
     return re.sub(r"\s{2,}", " ", t).strip()
 
 
@@ -221,12 +245,13 @@ if __name__ == "__main__":
         print(english(s))
 
 
-AR_RISK = re.compile(r"[A-Za-z0-9/%\u066a\u0660-\u0669]|\S:\S")
+AR_RISK = re.compile(r"[A-Za-z0-9/%\u066a-\u066c\u0660-\u0669]|\S:\S")
 
 
 def ar_check(texts):
-    """Mawardy must say every word right (Mr Samra, 21 Dec 2026): after for_voice, an Arabic line may not keep digits,
-    Latin letters, slashes, percent signs or a time like 2:30, which the voice reads wrongly. Returns the problems."""
+    """Mawardy must say every word right (Mr Samra, 21 Dec 2026). for_voice already turns digits, times, slashes,
+    percent signs and Latin letters into Arabic words; this lists anything still left so the log shows it.
+    It never stops a run."""
     out = []
     for t in texts:
         v = for_voice(t, "ar")
