@@ -1,0 +1,54 @@
+name: Draft videos and today's videos (temporary)
+# Temporary (21 Dec 2026): renders the 5 example Shorts (v2/drafts.py) with the real voices, and copies today's
+# built videos next to them on the branch share-drafts-dec21, so they can be watched. Runs only on a push to this
+# branch whose commit message contains [drafts]. Remove after Mr Samra picks a style.
+on:
+  push:
+    branches: [claude/project-thread-yubwc4]
+jobs:
+  drafts:
+    if: contains(github.event.head_commit.message, '[drafts]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+      REQUIRE_ELEVENLABS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install -q -r requirements.txt numpy
+      - uses: actions/download-artifact@v4
+        if: contains(github.event.head_commit.message, '[today]')
+        with:
+          name: EGX_2026-12-21
+          path: pack
+          run-id: 50821073362
+          github-token: ${{ github.token }}
+      - name: Make the drafts
+        if: "!contains(github.event.head_commit.message, '[nodrafts]')"
+        run: |
+          ONLY=$(echo "${{ github.event.head_commit.message }}" | grep -o 'only:[0-9_ ]*' | sed 's/only://' || true)
+          python -u v2/drafts.py state/last_data.json share/drafts $ONLY
+      - name: Share
+        run: |
+          mkdir -p share/today
+          if [ -d pack ]; then
+            find pack -type f \( -name '*.mp4' -o -name '*.png' -o -name '*.jpg' -o -name '*.txt' -o -name '*.json' -o -name '*.srt' \) -size -95M | while read f; do
+              d="share/today/$(dirname "${f#pack/}")"; mkdir -p "$d"; cp "$f" "$d/"; done
+          fi
+          find share -type f | sort > share/files.txt
+          cd share
+          git init -q && git checkout -q -b share-drafts-dec21
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "drafts $(date -u +%H:%M)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" share-drafts-dec21
+          git rev-parse HEAD
