@@ -1092,7 +1092,7 @@ def render(spec, D, out, silent, fname=None):
     ass = work / "c.ass"
     caption_file([(starts[k], paths[k].with_suffix(".json"), make.clean(texts[k])) for k in range(len(durs))], lang, ass)
     bg = motion.LiveBG(spec["mood"], facts(D)["hist"], seed=len(spec["name"]))
-    hdr = look.header_layer(lang, D, *spec["tag"])
+    hdr = spec.get("header") or look.header_layer(lang, D, *spec["tag"])   # the intros bring their own (no date)
     fname = fname or spec['name']
     video = out / f"{fname}.mp4"
     cmd = [make.ff(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
