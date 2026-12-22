@@ -9,6 +9,8 @@ lists them next to each video that still goes up by hand.
   Language         YouTube: English + Arabic. TikTok + Instagram: English only. Facebook: Arabic only
   Location         Cairo, Egypt on every TikTok, Instagram and Facebook post
   AI label         on, everywhere (the voice is AI generated)
+  Cover            the designed title picture (<app>_<name>_cover.jpg), which is also the video's very first frame, on
+                   every app, every day; long reviews use thumbnail_EN/AR.png. Never a random frame from the middle
   First comment    posted under every TikTok, Instagram and Facebook Short (text below); pinning is done in the app
   Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min;
                    Saturday: the weekly review's three Shorts, 1 hour apart)
@@ -22,6 +24,10 @@ lists them next to each video that still goes up by hand.
 LANGS = {"youtube": ("en", "ar"), "tiktok": ("en",), "instagram": ("en",), "facebook": ("ar",)}
 LOCATION = "Cairo, Egypt"
 AI_LABEL = True
+COVER = {"tiktok": "Edit cover, then the very first frame (or upload the cover picture)",
+         "instagram": "Edit cover, then add the cover picture sent under the video BEFORE sharing (Instagram picks a random frame otherwise)",
+         "facebook": "choose the very first frame, or upload the cover picture",
+         "youtube": "upload the cover picture as the thumbnail"}
 MAX_SECS, TARGET_SECS = 60.0, 58.0
 
 FIRST_COMMENT = {
@@ -53,5 +59,5 @@ def checklist(app):
     """the one-line reminder sent on Telegram before each app's videos"""
     lang = " + ".join(x.upper() for x in LANGS[app])
     name = {"tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook", "youtube": "YouTube"}[app]
-    return (f"{name} ({lang} only): post in this order. For each one: location {LOCATION}, "
-            "AI-generated label ON, paste the caption, then post the first comment under it (sent after each video).")
+    return (f"{name} ({lang} only): post in this order. For each one: location {LOCATION}; "
+            f"cover: {COVER[app]}; AI-generated label ON; paste the caption, then post the first comment under it (sent after each video).")

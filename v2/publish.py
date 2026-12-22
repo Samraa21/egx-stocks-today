@@ -211,8 +211,10 @@ def yt_upload(tok, it):
     if not thumb.exists():
         thumb = it["file"].parent / "thumbnail.png"
     if it["kind"] == "long" and thumb.exists():
-        requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
-                      headers={**h, "Content-Type": "image/png"}, data=thumb.read_bytes(), timeout=120)
+        try:
+            platforms.yt_thumbnail(tok, vid, thumb)
+        except Exception as e:   # the video is up: never lose its id over the cover
+            it["cover_error"] = str(e)
     return vid
 
 
@@ -252,7 +254,7 @@ def post_all(run_id, pack):
     if s.get(str(run_id), {}).get("done"):
         tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="Already posted, nothing sent twice.")
         return
-    items, lines = plan(pack), []
+    items, lines, yt_covers = plan(pack), [], []
     if env("YT_REFRESH_TOKEN"):
         tok = yt_token()
         long_ids = {}
@@ -302,6 +304,10 @@ def post_all(run_id, pack):
                 if NOW[0] and it["kind"] == "short":
                     it["kind"] = "short_now"  # public right away, no schedule
                 vid = yt_upload(tok, it)
+                if it.get("cover_error"):
+                    lines.append(f"⚠️ YouTube cover: {it['title'][:60]}\n{it['cover_error']}")
+                if it["kind"] != "long" and it.get("cover") and it["cover"].exists():
+                    yt_covers.append((vid, it["cover"], it["title"]))
                 if NOW[0]:
                     time.sleep(60)  # 1 min apart so they show in order
                 if it["kind"] == "long":
@@ -339,6 +345,9 @@ def post_all(run_id, pack):
         lines.append(", ".join(platforms.NAME[m] for m in manual) + ": not connected yet, their Shorts follow below to post by hand.")
     s[str(run_id)] = {"done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
     save_state(s)
+    if yt_covers:   # after the state is saved, so a slow wait can never cause a second upload
+        bad = platforms.yt_short_covers(tok, yt_covers)
+        lines += bad or [f"✅ YouTube covers set on {len(yt_covers)} Shorts"]
     print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
     if manual:
@@ -366,6 +375,7 @@ def queue_social(s, run_id, items):
                     due = now + dt.timedelta(minutes=60 * late)
                     late += 1
                 e = {"run": str(run_id), "platform": plat, "name": f"{plat}_{m['name']}", "file": f"shorts2/{m['file']}",
+                     "cover": f"shorts2/{m['cover']}",
                      "caption": m["caption"], "due": due.isoformat(timespec="minutes"), "slot": due.strftime("%H:%M"),
                      "title": m["caption"].split("\n")[0][:80], "desc": "", "tries": 0}
                 q.append(e)
@@ -410,7 +420,8 @@ def run_queue(pack_for):
         try:
             if not f or not f.exists():
                 raise RuntimeError("video file not found (older than 14 days?)")
-            res = platforms.POSTERS[e["platform"]](f, e.get("caption") or platforms.caption(e["platform"], e))
+            res = platforms.POSTERS[e["platform"]](f, e.get("caption") or platforms.caption(e["platform"], e),
+                                                   cover=pack / e["cover"] if e.get("cover") else None)
             e["done"], e["result"] = True, res
             msgs.append(f"✅ {platforms.NAME[e['platform']]} {e['name']}: {res}")
         except Exception as ex:
@@ -439,6 +450,10 @@ def send_shorts(items, manual=("tiktok", "instagram", "facebook")):
                 if f.exists() and f.stat().st_size < 49_000_000:
                     with open(f, "rb") as fh:
                         tg("sendVideo", chat_id=me, caption=m["caption"][:1000], _files={"video": fh})
+                    cov = PACK[0] / "shorts2" / m["cover"]
+                    if cov.exists():
+                        with open(cov, "rb") as fh:   # as a file: Telegram shrinks photos
+                            tg("sendDocument", chat_id=me, caption="Cover for the video above", _files={"document": fh})
                     if m.get("first_comment"):
                         tg("sendMessage", chat_id=me, text="First comment:\n" + m["first_comment"])
         return
