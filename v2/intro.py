@@ -77,13 +77,13 @@ HOOK = {     # spoken line, big words, small words
 }
 CTA = {      # spoken line, big word, small line
     "tiktok": ("Follow, and the next close comes to you in sixty seconds.", "FOLLOW", "the EGX in 60 seconds, every trading day"),
-    "instagram": ("Follow for the next close, and save this so you know what comes when.", "SAVE + FOLLOW", "the EGX in 60 seconds, every trading day"),
+    "instagram": ("Follow for the next close, and save this for later.", "SAVE + FOLLOW", "the EGX in 60 seconds, every trading day"),
     "facebook": ("تابع الصفحة عشان القفلة الجاية توصلك في ستين ثانية.", "تابع الصفحة", "البورصة في ستين ثانية كل يوم تداول"),
 }
 CAPTION = {
-    "tiktok": "What we post, and when. Sunday to Thursday, after the market closes: the EGX in 60 seconds, a beginner market lesson and a money lesson. Friday: one money topic explained. The full 5-minute review is on YouTube: @EGXStocksToday\n\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket #Investing",
-    "instagram": "Start here: what we post, and when.\n\nSunday to Thursday, after the market closes: the EGX in 60 seconds, a beginner market lesson and a money lesson.\nFriday: one money topic explained.\nThe full 5-minute review is on YouTube: @EGXStocksToday\n\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #PersonalFinance",
-    "facebook": "بننزل إيه، وإمتى؟\n\nمن الأحد للخميس بعد قفلة السوق: البورصة في 60 ثانية، ودرس للمبتدئين عن البورصة، ودرس عن فلوسك.\nيوم الجمعة: موضوع واحد عن الفلوس بنشرحه.\nالمراجعة الكاملة في 5 دقايق على يوتيوب: https://www.youtube.com/@EGXStocksToday\n\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.\n\n#البورصة_المصرية #EGX30 #البورصة_اليوم",
+    "tiktok": "What we post, and when. Sunday to Thursday, after the market closes: the EGX in 60 seconds, a beginner market lesson and a money lesson. Friday: one money topic explained. Saturday: the weekly review. The full 5-minute review is on YouTube: @EGXStocksToday\n\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket #Investing",
+    "instagram": "Start here: what we post, and when.\n\nSunday to Thursday, after the market closes: the EGX in 60 seconds, a beginner market lesson and a money lesson.\nFriday: one money topic explained.\nSaturday: the weekly review.\nThe full 5-minute review is on YouTube: @EGXStocksToday\n\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #PersonalFinance",
+    "facebook": "بننزل إيه، وإمتى؟\n\nمن الأحد للخميس بعد قفلة السوق: البورصة في 60 ثانية، ودرس للمبتدئين عن البورصة، ودرس عن فلوسك.\nيوم الجمعة: موضوع واحد عن الفلوس بنشرحه.\nيوم السبت: المراجعة الأسبوعية.\nالمراجعة الكاملة في 5 دقايق على يوتيوب: https://www.youtube.com/@EGXStocksToday\n\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.\n\n#البورصة_المصرية #EGX30 #البورصة_اليوم",
 }
 
 
@@ -186,6 +186,25 @@ def scenes(app):
                 y = base - j * 44 - 60 * (1 - a)
                 C.d.rounded_rectangle([x - 36, y - 38, x + 36, y], 12, fill=A(GOLD if j % 2 else (234, 179, 8), a), outline=A((120, 80, 0), a), width=3)
 
+    def saturday(C, t, d):
+        cx = C.cx
+        slam(C, (cx, 570), S("EVERY SATURDAY", "كل سبت"), 92, UP, t, 0.0, maxw=820)
+        C.t((cx, 665), S("the weekly review", "المراجعة الأسبوعية"), 48, WHITE, ez((t - 0.3) * 3), w="b", shadow=False)
+        a = ez((t - 0.2) * 3)
+        C.card([C.l, 740, C.r, 1290], a, UP, r=30)
+        days = S(["SUN", "MON", "TUE", "WED", "THU"], ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"])
+        for i, s in enumerate(days):        # the week's five trading days get ticked off, then become one video
+            x = side(C, 98 + i * 156)
+            b = ez((t - 0.4 - i * d * 0.08) * 3)
+            C.d.rounded_rectangle([x - 66, 790, x + 66, 960], 22, fill=(255, 255, 255, int(38 * b)), outline=A(UP, b), width=3)
+            C.t((x, 832), s, 30, WHITE, b, w="b", shadow=False)
+            C.d.line([(x - 26, 902), (x - 6, 922), (x + 30, 880)], fill=A(UP, b), width=10, joint="curve")
+        p = ez((t - 0.6 - d * 0.42) * 3)
+        C.d.rounded_rectangle([C.l + 40, 1020, C.r - 40, 1240], 30, fill=A(UP, p))
+        x = side(C, 150)
+        C.d.polygon([(x - 34, 1130 - 46), (x - 34, 1130 + 46), (x + 48, 1130)], fill=A(INK, p))
+        C.t((side(C, 240), 1130), S("THE WHOLE WEEK", "الأسبوع كله"), S(46, 60), INK, p, anchor=lead, shadow=False)
+
     def youtube(C, t, d):
         cx = C.cx
         slam(C, (cx, 570), S("WANT THE FULL STORY?", "عايز التفاصيل؟"), 76, WHITE, t, 0.0, maxw=820)
@@ -233,9 +252,9 @@ def scenes(app):
                  ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"])
         for i, s in enumerate(days):
             a = ez((t - 0.3 - i * d * 0.07) * 3)
-            y, n = 670 + i * 96, 3 if i < 5 else 6 - i
-            C.card([C.l, y - 42, C.r, y + 42], a, GOLD if i == 5 else None, r=22)
-            C.t((side(C, 44), y), s, 42, WHITE if n else MUTED, a, anchor=lead, shadow=False)
+            y = 670 + i * 96
+            C.card([C.l, y - 42, C.r, y + 42], a, {5: GOLD, 6: UP}.get(i), r=22)
+            C.t((side(C, 44), y), s, 42, WHITE, a, anchor=lead, shadow=False)
             if a <= 0.01:
                 continue
             if i < 5:       # three videos: the close, the market lesson, the money lesson
@@ -245,30 +264,33 @@ def scenes(app):
                     C.d.rounded_rectangle([x - 36, y - 24, x + 36, y + 24], 14, fill=A(c, b))
                     C.d.polygon([(x - 9, y - 13), (x - 9, y + 13), (x + 14, y)], fill=A(INK, b))
             else:
-                C.t((far(C, 40), y), S(["1 money topic", "no videos"], ["موضوع عن الفلوس", "مفيش فيديوهات"])[i - 5], 38,
-                    GOLD if n else MUTED, a, w="b", anchor=tail, shadow=False)
+                C.t((far(C, 40), y), S(["1 money topic", "weekly review"], ["موضوع عن الفلوس", "المراجعة الأسبوعية"])[i - 5], 38,
+                    GOLD if i == 5 else UP, a, w="b", anchor=tail, shadow=False)
 
     _, cbig, csmall = CTA[app]
     end = (CTA[app][0], lambda C, t, d: styles.cta(C, t, cbig, csmall, app), [(0, "pop")])
     body = [
         (line, ring60, [(0, "hit"), (0.3, "riser")]),
-        (S("The market trades Sunday to Thursday, from ten to two thirty. After it closes, you get three short videos here.",
+        (S("The market trades Sunday to Thursday, ten to two thirty. After it closes, you get three short videos.",
            "السوق بيشتغل من الأحد للخميس، من الساعة عشرة الصبح لحد اتنين ونص الضهر. وبعد ما يقفل، بننزل هنا تلات فيديوهات قصيرين."),
          hours, [(0.3, "tick"), (None, "pop")]),
-        (S("First, the close: where the EGX30 ended, what rose, what fell, and where the money went.",
+        (S("First, the close: where the EGX30 ended, what rose, what fell, where the money went.",
            "الأول القفلة: EGX30 قفل فين، ومين طلع، ومين نزل، والفلوس راحت فين."),
          the_close, [(0.4, "pop"), (None, "pop")]),
-        (S("Then two quick lessons, later the same day: one on the market, for beginners, and one on your own money.",
+        (S("Then two quick lessons the same day: one on the market, one on your own money.",
            "وبعدها، في نفس اليوم، درسين سريعين: واحد عن البورصة للمبتدئين، وواحد عن فلوسك إنت."),
          lessons, [(0.4, "pop"), (None, "pop")]),
-        (S("On Friday the market is closed, so we explain one money topic.",
-           "يوم الجمعة السوق إجازة، فبناخد موضوع واحد عن الفلوس ونشرحه بالراحة."),
+        (S("On Friday, we explain one money topic.",
+           "يوم الجمعة، بنشرح موضوع واحد عن الفلوس."),
          friday, [(0.3, "riser")]),
-        (S("The full five-minute review goes up on YouTube, after every close.",
-           "عايز تفاصيل أكتر؟ المراجعة الكاملة في خمس دقايق بتنزل على قناتنا على يوتيوب، بعد كل قفلة."),
+        (S("On Saturday, the weekly review: the whole week on the market.",
+           "ويوم السبت، المراجعة الأسبوعية: أسبوع البورصة كله."),
+         saturday, [(0.3, "pop"), (None, "pop")]),
+        (S("The full five-minute review is on YouTube, after every close.",
+           "عايز تفاصيل أكتر؟ المراجعة الكاملة في خمس دقايق على يوتيوب، بعد كل قفلة."),
          youtube, [(0.2, "pop")]),
-        (S("So that's your week: three videos a day, Sunday to Thursday, one on Friday, and Saturday off.",
-           "يعني أسبوعك معانا: تلات فيديوهات كل يوم من الأحد للخميس، وفيديو يوم الجمعة، والسبت راحة."),
+        (S("That's your week: three videos a day, one on Friday, and the review on Saturday.",
+           "يعني أسبوعك معانا: تلات فيديوهات كل يوم من الأحد للخميس، وفيديو يوم الجمعة، والمراجعة الأسبوعية يوم السبت."),
          week, [(0.3, "tick"), (None, "tick")]),
     ]
     return body, end

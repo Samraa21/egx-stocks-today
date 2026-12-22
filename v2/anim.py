@@ -106,7 +106,7 @@ CHAPTERS = [("OVERVIEW", ("hook", "egx30", "days", "market")), ("NEWS", ("driver
             ("MONEY & SECTORS", ("most", "sectors", "heatmap")), ("EGP", ("fx",)), ("GOLD", ("gold",)), ("AHEAD", ("watch",)), ("LESSON", ("lesson",))]
 
 
-# Friday weekly review: same graphics, "this week" wording. make.py fills this; empty on trading days.
+# Saturday weekly review: same graphics, "this week" wording. make.py fills this; empty on trading days.
 RELABEL = {}
 TITLE_OVERRIDE = {}
 

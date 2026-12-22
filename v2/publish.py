@@ -535,7 +535,8 @@ def ask(run_id, pack, wait_min):
         how = "auto" if platforms.connected(plat) else "sent to you to post by hand"
         social.append(f"• {platforms.NAME[plat]}: {', '.join(names)} at {', '.join(platforms.SOCIAL_SLOTS_CAIRO)} ({how})")
     try:
-        phase = json.loads((pack / "data.json").read_text()).get("phase") or "close"
+        dj = json.loads((pack / "data.json").read_text())
+        phase = dj.get("phase") or ("weekly" if dj.get("mode") == "weekly" else "close")
     except Exception:
         phase = "close"
     if phase in ("open", "explainer"):
@@ -545,7 +546,8 @@ def ask(run_id, pack, wait_min):
         stop = now.replace(hour=12, minute=40, second=0, microsecond=0)
         wait_min = max(5, min(wait_min, int((stop - now).total_seconds() // 60)))
     head = {"open": "🌅 This morning's EGX open Short is ready.",
-            "explainer": "🎓 Friday's 2-minute money explainer is ready."}.get(phase, "📈 Today's EGX videos are ready.")
+            "explainer": "🎓 Friday's 2-minute money explainer is ready.",
+            "weekly": "🗓 Saturday's weekly review is ready."}.get(phase, "📈 Today's EGX videos are ready.")
     text = (head + "\n\nCheck the numbers, then tap Post it. One tap posts everything.\n\n"
             + "\n".join(f"▶️ {i['title']}" for i in longs)
             + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)

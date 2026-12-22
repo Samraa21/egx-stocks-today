@@ -11,6 +11,7 @@ lists them next to each video that still goes up by hand.
   Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min)
   Voices           English: Mark. Arabic: Mawardy (ElevenLabs). Never anyone's own or cloned voice
   Posting          always waits for the Telegram tap
+  Week             Sunday to Thursday the daily videos, Friday the money explainer, Saturday the weekly review
   Intro            ONE per app (TikTok, Instagram, Facebook), pinned: what we post and when, never how it is made or
                    the daily styles (intro.py). YouTube has none. A new intro replaces the old one
 """
