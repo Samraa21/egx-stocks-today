@@ -11,6 +11,8 @@ lists them next to each video that still goes up by hand.
   Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min)
   Voices           English: Mark. Arabic: Mawardy (ElevenLabs). Never anyone's own or cloned voice
   Posting          always waits for the Telegram tap
+  Intro            ONE per app (TikTok, Instagram, Facebook), pinned: what we post and when, never how it is made or
+                   the daily styles (intro.py). YouTube has none. A new intro replaces the old one
 """
 
 LANGS = {"youtube": ("en", "ar"), "tiktok": ("en",), "instagram": ("en",), "facebook": ("ar",)}
@@ -29,6 +31,8 @@ FIRST_COMMENT = {
               "ar": "عايز نشرح إيه في الفلوس المرة الجاية؟ اكتبه هنا."},
     "explainer": {"en": "What should next Friday's money explainer be about? Tell us below.",
                   "ar": "عايز نشرح إيه الجمعة الجاية؟ اكتبه هنا."},
+    "intro": {"en": "Which market or money word should we explain first? Write it here.",
+              "ar": "عايزنا نشرح أنهي كلمة من البورصة أو الفلوس الأول؟ اكتبها هنا."},
 }
 
 
