@@ -23,5 +23,27 @@
   "done": true,
   "at": "2026-12-15T16:07+02:00"
  },
- "queue": []
+ "queue": [],
+ "51056337707": {
+  "done": true,
+  "at": "2026-12-22T18:02+02:00"
+ },
+ "last_long": {
+  "ar": {
+   "id": "W7JoSirnUr0",
+   "date": "2026-12-22",
+   "close": 50609.3,
+   "chg": 0.38739239100250505
+  },
+  "en": {
+   "id": "wxw4EUHfUvs",
+   "date": "2026-12-22",
+   "close": 50609.3,
+   "chg": 0.38739239100250505
+  }
+ },
+ "yt_playlists": {
+  "en": "PLNbQjZ0tdNVM",
+  "ar": "PLP5RNyP7AS8E"
+ }
 }
