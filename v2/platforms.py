@@ -29,7 +29,7 @@ TARGETS = {"tiktok": ["EN_1", "EN_2", "EN_3"],
            "facebook": ["AR_1", "AR_2", "AR_3"]}
 # Cairo times for the 1st, 2nd and 3rd Short on TikTok / Instagram / Facebook
 SOCIAL_SLOTS_CAIRO = ["16:30", "18:30", "20:30"]
-COVER_MS = 600          # the first scene starts fully drawn (3 Dec 2026), so this frame is a clean cover
+COVER_MS = 0            # the very first frame IS the designed cover, fully drawn; by 600 ms the close chart is redrawing
 
 HASHTAGS = {"tiktok": "#EGX #EGX30 #EgyptStocks #StockMarket #Investing",
             "instagram": "#EGX #EGX30 #EgyptStocks #StockMarket #Investing",   # Instagram allows 5
@@ -80,7 +80,26 @@ def _rupload(url, path, token):
         raise RuntimeError(f"upload refused ({r.status_code}): {r.text[:300]}")
 
 
-def facebook_reel(path, text):
+def facebook_cover(vid, cover, tok, tries=4, wait=20):
+    """the designed cover as the Reel's preferred thumbnail. Meta documents this for Page videos, not for Reels by
+    name, so it never fails the post: without it Facebook picks a frame itself. Returns a note for the report."""
+    err = ""
+    for k in range(tries):   # a Reel that is still processing can refuse it at first
+        try:
+            with open(cover, "rb") as f:
+                r = requests.post(graph(f"{vid}/thumbnails"), data={"is_preferred": "true", "access_token": tok},
+                                  files={"source": ("cover.jpg", f, "image/jpeg")}, timeout=120).json()
+            if r.get("success"):
+                return ""
+            err = str((r.get("error") or {}).get("message", r))[:120]
+        except Exception as e:
+            err = type(e).__name__   # never the message: it can hold the address with the token
+        if k < tries - 1:
+            time.sleep(wait)
+    return f" (check its cover: Facebook didn't take ours: {err})"
+
+
+def facebook_reel(path, text, cover=None):
     tok, page = env("META_PAGE_TOKEN"), env("META_PAGE_ID")
     r = requests.post(graph(f"{page}/video_reels"), data={"upload_phase": "start", "access_token": tok}, timeout=60).json()
     if "video_id" not in r:
@@ -92,10 +111,11 @@ def facebook_reel(path, text):
                                                          "description": text, "access_token": tok}, timeout=120).json()
     if not r.get("success"):
         raise RuntimeError(f"Facebook didn't publish the Reel: {str(r)[:300]}")
-    return f"https://www.facebook.com/reel/{vid}"
+    note = facebook_cover(vid, cover, tok) if cover and Path(cover).exists() else ""
+    return f"https://www.facebook.com/reel/{vid}{note}"
 
 
-def instagram_reel(path, text):
+def instagram_reel(path, text, cover=None):   # its cover is the first frame (COVER_MS), so no file needed
     tok, ig = env("META_PAGE_TOKEN"), env("IG_USER_ID")
     data = {"media_type": "REELS", "upload_type": "resumable", "caption": text, "share_to_feed": "true",
             "thumb_offset": str(COVER_MS), "access_token": tok}
@@ -133,7 +153,7 @@ def tiktok_token():
     return r["access_token"]
 
 
-def tiktok_post(path, text):
+def tiktok_post(path, text, cover=None):   # its cover is the first frame (COVER_MS), so no file needed
     tok = tiktok_token()
     h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"}
     info = requests.post(f"{TT}/post/publish/creator_info/query/", headers=h, timeout=60).json().get("data") or {}
@@ -176,6 +196,50 @@ POSTERS = {"tiktok": tiktok_post, "instagram": instagram_reel, "facebook": faceb
 
 # ---------------------------------------------------------------- YouTube extras
 YT = "https://www.googleapis.com/youtube/v3"
+
+
+def yt_thumbnail(tok, vid, img):
+    """a video's own cover (long reviews and Shorts). YouTube takes JPG or PNG"""
+    kind = "image/png" if Path(img).suffix.lower() == ".png" else "image/jpeg"
+    r = requests.post(f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}",
+                      headers={"Authorization": f"Bearer {tok}", "Content-Type": kind}, data=Path(img).read_bytes(), timeout=120)
+    if r.status_code != 200:
+        raise RuntimeError(f"cover not set ({r.status_code}): {r.text[:200]}")
+
+
+def yt_wait_processed(tok, vid, limit=600, blind=180):
+    """a Short's cover only sticks once YouTube has processed the video. If the key may not read that, wait a bit"""
+    end = time.time() + limit
+    while time.time() < end:
+        r = requests.get(f"{YT}/videos?part=processingDetails&id={vid}", headers={"Authorization": f"Bearer {tok}"}, timeout=60)
+        items = r.json().get("items") if r.status_code == 200 else None
+        if not items:
+            time.sleep(blind)
+            return
+        if items[0].get("processingDetails", {}).get("processingStatus") != "processing":
+            return
+        time.sleep(15)
+
+
+def yt_short_covers(tok, shorts):
+    """after all uploads: give every Short its designed cover. shorts = [(video id, cover file, title)]; returns warnings"""
+    out = []
+    if shorts:   # the last one uploaded is the last one processed
+        try:
+            yt_wait_processed(tok, shorts[-1][0])
+        except Exception as e:
+            out.append(f"⚠️ YouTube processing check: {e}")
+    for vid, cover, title in shorts:
+        for k in range(3):
+            try:
+                yt_thumbnail(tok, vid, cover)
+                break
+            except Exception as e:
+                if k == 2:
+                    out.append(f"⚠️ YouTube cover: {title[:60]}\n{e}")
+                else:
+                    time.sleep(20)
+    return out
 
 
 def yt_captions(tok, vid, srt, lang):
