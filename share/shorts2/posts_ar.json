@@ -1,0 +1,83 @@
+[
+ {
+  "app": "facebook",
+  "name": "close",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "facebook_close.mp4",
+  "cover": "facebook_close_cover.jpg",
+  "caption": "هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت.\n\nEGX30 50,609 (+0.39%). المراجعة الكاملة كل يوم على يوتيوب: https://www.youtube.com/@EGXStocksToday\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.",
+  "style": "chart",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "عايزنا نتكلم عن أنهي سهم بكره؟ اكتبه هنا. وتابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول."
+ },
+ {
+  "app": "youtube",
+  "name": "close_ar",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "youtube_close_ar.mp4",
+  "cover": "youtube_close_ar_cover.jpg",
+  "caption": "EGX30 50,609 (+0.39%). Full review: the linked video.\nData only, not investment advice. The voice is AI generated (altered or synthetic content: yes).\n\n#EGX #EGX30 #Shorts",
+  "style": "chart",
+  "location": "",
+  "ai_label": true,
+  "first_comment": "",
+  "title": "هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت #Shorts"
+ },
+ {
+  "app": "facebook",
+  "name": "lesson",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "facebook_lesson.mp4",
+  "cover": "facebook_lesson_cover.jpg",
+  "caption": "درس البورصة النهارده: عائد التوزيعات.\n\nدرس جديد للمبتدئين كل يوم تداول. المراجعة الكاملة على يوتيوب: https://www.youtube.com/@EGXStocksToday\nللتعليم فقط وليست توصية. صوت بالذكاء الاصطناعي.",
+  "style": "lesson",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "عايز درس بكره عن إيه؟ اكتبه هنا."
+ },
+ {
+  "app": "youtube",
+  "name": "lesson_ar",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "youtube_lesson_ar.mp4",
+  "cover": "youtube_lesson_ar_cover.jpg",
+  "caption": "One beginner market lesson every trading day. Full review: the linked video.\nEducation only, not investment advice. The voice is AI generated (altered or synthetic content: yes).\n\n#EGX #Investing #Shorts",
+  "style": "lesson",
+  "location": "",
+  "ai_label": true,
+  "first_comment": "",
+  "title": "درس البورصة النهارده: عائد التوزيعات #Shorts"
+ },
+ {
+  "app": "facebook",
+  "name": "money",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "facebook_money.mp4",
+  "cover": "facebook_money_cover.jpg",
+  "caption": "الفلوس في دقيقة: الفايدة المركبة.\n\nدرس فلوس جديد كل يوم تداول. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز الدرس الجاي عن إيه؟",
+  "style": "money",
+  "location": "Cairo, Egypt",
+  "ai_label": true,
+  "first_comment": "عايز نشرح إيه في الفلوس المرة الجاية؟ اكتبه هنا."
+ },
+ {
+  "app": "youtube",
+  "name": "money_ar",
+  "lang": "ar",
+  "secs": 58.0,
+  "file": "youtube_money_ar.mp4",
+  "cover": "youtube_money_ar_cover.jpg",
+  "caption": "A new 60-second money lesson every trading day. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
+  "style": "money",
+  "location": "",
+  "ai_label": true,
+  "first_comment": "",
+  "title": "الفلوس في دقيقة: الفايدة المركبة #Shorts"
+ }
+]
