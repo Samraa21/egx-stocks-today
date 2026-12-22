@@ -5,6 +5,7 @@ cover that reads in the 3:4 profile grid. Every Short is 1080x1920 with a moving
 numbers, music and sound effects, and popping captions (styles.render).
 
   open + close Shorts   rotate through 5 styles by weekday (styles.py: twist, top5, chart, money, quiz)
+  Saturday weekly review Shorts   three of the same styles, about the week (styles.WEEK_STYLES: week1, week2, week3)
   lesson, money, Friday explainer Shorts   same words as before, in the new look (teach.py)
 
   TikTok    English  ends on Follow + comment
@@ -45,6 +46,10 @@ def fmt(x, d=0):
 
 def facts(D):
     import datetime as dt
+    if D.get("mode") == "weekly":       # styles.py writes the words; this is what the captions need
+        w = styles.facts(D)
+        return dict(close=w["close"], chg=w["chg"], phase="week", time="", D=D,
+                    ordinal=dt.date.fromisoformat(D["session_date"]).toordinal())
     e = D["indices"]["EGX30"]
     g, l, m = D["gainers"], D["losers"], D["most_traded"][0]
     nm = lambda s, lang: script.sname(s, lang, 3)
@@ -152,6 +157,12 @@ def _cta_line(F, which, lang, app):
 
 def scripts(F):
     """(visual, written line) per scene, for every Short. Written lines keep digits; speak.py makes them sayable."""
+    if F["phase"] == "week":
+        S = {}
+        for w in styles.WEEK_STYLES:
+            S.update({("tiktok", w): ("en", []), ("instagram", w): ("en", []), ("facebook", w): ("ar", []),
+                      ("youtube", f"{w}_ar"): ("ar", []), ("youtube", f"{w}_en"): ("en", [])})
+        return S
     c, pt = fmt(F["close"]), fmt(F["pts"])
     g0, g1, g2, l0, mm = F["g"][0], F["g"][1], F["g"][2], F["l"][0], F["m"]
     p = lambda x: f"{abs(x):.2f}%"
@@ -285,6 +296,8 @@ def build(app, name, lang, scenes, D, F, thumb, out, silent):
     kind = name.split("_")[0]          # close, open, lesson, money, explainer
     if kind in ("close", "open"):
         sp = styles.spec_for(D, lang, app, kind)
+    elif kind in styles.WEEK_STYLES:
+        sp = styles.spec_for(D, lang, app, "week", styles.WEEK_STYLES[kind])
     else:
         if kind == "money" and app != "youtube":   # the money lesson stays on topic: no review plug outside YouTube
             scenes = [s for s in scenes if s[0] != "lead"]
@@ -323,6 +336,10 @@ POST_KIND = {
     ("tiktok", "money"): "{hook}\n\nA new money lesson every trading day, for life in Egypt. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#MoneyTips #PersonalFinance #Egypt #LearnOnTikTok",
     ("instagram", "money"): "{hook}\n\nSave this for later. A new money lesson every trading day. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #FinancialLiteracy",
     ("facebook", "money"): "{hook}\n\nدرس فلوس جديد كل يوم تداول. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز الدرس الجاي عن إيه؟",
+    ("tiktok", "week"): "{hook}\n\nWeekly review: the EGX30 closed the week at {close} ({chg} on the week). Full weekly review on YouTube: @EGXStocksToday\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarket #LearnOnTikTok",
+    ("instagram", "week"): "{hook}\n\nWeekly review: the EGX30 closed the week at {close} ({chg} on the week). Full weekly review on YouTube, link in bio.\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #EgyptEconomy",
+    ("facebook", "week"): "{hook}\n\nالمراجعة الأسبوعية: EGX30 قفل الأسبوع عند {close} ({chg} في الأسبوع). المراجعة الكاملة على يوتيوب: https://www.youtube.com/@EGXStocksToday\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.",
+    ("youtube", "week"): "TITLE: {hook}\n\nWeekly review: the EGX30 closed the week at {close} ({chg} on the week). Full weekly review: the linked video.\nData only, not investment advice. The voice is AI generated (altered or synthetic content: yes).\n\n#EGX #EGX30 #Shorts",
     ("tiktok", "explainer"): "{hook}\n\nA 2-minute money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #LearnOnTikTok",
     ("instagram", "explainer"): "{hook}\n\nSave this. A 2-minute money explainer every Friday, plus the EGX every trading day.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #FinancialLiteracy #Egypt #MoneyTips",
     ("facebook", "explainer"): "{hook}\n\nشرح فلوس في دقيقتين كل جمعة. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز نشرح إيه الجمعة الجاية؟",
@@ -358,7 +375,8 @@ def main():
             make.thumbnail(D, script.build(D)[1], thumb, lang)
         v, secs, texts, style = build(app, name, lang, scenes, D, F, thumb, out, silent)
         rep[f"{app}_{name}"] = secs
-        kind = name.split("_")[0]          # close, open, lesson, money
+        kind = name.split("_")[0]          # close, open, lesson, money, week1-3
+        kind = "week" if kind in styles.WEEK_STYLES else kind
         hook = money.first_sentences(texts[0], 1) if kind in ("lesson", "money", "explainer") else texts[0]
         tmpl = POST_KIND.get((app, kind), POST[app])
         cap = tmpl.format(hook=hook, close=fmt(F["close"]), chg=f"{F['chg']:+.2f}%", time=F["time"],

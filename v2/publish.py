@@ -100,7 +100,7 @@ def parse_shorts(txt):
 
 # YouTube Shorts from shorts2.py, Arabic and English alternating through the evening
 YT_SHORTS2 = ["open_ar", "open_en", "close_ar", "close_en", "lesson_ar", "lesson_en", "money_ar", "money_en",
-              "explainer_ar", "explainer_en"]   # 21 Dec 2026: + the open Short, the money lesson, Friday's explainer
+              "explainer_ar", "explainer_en", "week1_ar", "week1_en", "week2_ar", "week2_en", "week3_ar", "week3_en"]   # 21 Dec 2026: + the open Short, the money lesson, Friday's explainer
 
 
 def shorts2_posts(pack):

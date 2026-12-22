@@ -138,6 +138,8 @@ def video_tag(kind, F, lang):
         return ("MONEY EXPLAINER" if en else "شرح فلوس"), motion.GOLD
     if F["phase"] == "open":
         return (f"OPEN · {F['time']} CAIRO" if en else f"الافتتاح · {F['time']}"), motion.GOLD
+    if F["phase"] == "week":
+        return ("WEEKLY REVIEW" if en else "المراجعة الأسبوعية"), (anim.UP if F["chg"] >= 0 else anim.DOWN)
     return ("TODAY'S CLOSE" if en else "قفلة النهارده"), (anim.UP if F["chg"] >= 0 else anim.DOWN)
 
 

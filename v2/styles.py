@@ -6,6 +6,9 @@
   money   "what happened to EGP 10,000": counters, a cash stack, bars
   quiz    guess the top stock: A, B or C, a 3-2-1 countdown, the reveal
 
+The Saturday weekly review's own Shorts (phase "week") are three of the same styles, told about the week: twist,
+top5 and chart (WEEK_STYLES).
+
 Close Short by weekday: Sunday twist, Monday top5, Tuesday chart, Wednesday money, Thursday quiz. The open Short
 is two styles on (Sunday chart, Monday money, Tuesday quiz, Wednesday twist, Thursday top5). A style that lacks
 the data it needs (e.g. fewer than 3 gainers early in the session) hands over to the next one.
@@ -230,9 +233,25 @@ def logo(C, x, y, tk, c, a, r=46):
 def facts(D):
     e = D["indices"]["EGX30"]
     hist = [h["close"] for h in D.get("egx30_history") or []][-30:]
+    if D.get("mode") == "weekly":      # the week's move, not Thursday's
+        e = dict(e, change=e["Perf.W"], change_abs=e["close"] - e["close"] / (1 + e["Perf.W"] / 100))
+        wk = [h for h in D.get("egx30_history") or [] if D["week_start"] <= h["date"] <= D["session_date"]]
+        start = e["close"] - e["change_abs"]
+        vals = [start] + [h["close"] for h in wk] + [e["close"]]
+        e.update(open=start, low=min(vals), high=max(vals))      # the range bar shows the week's closes
+        return dict(e=e, close=e["close"], prev=start, chg=e["change"], pts=e["change_abs"], br=D["breadth"],
+                    g=D.get("gainers") or [], l=D.get("losers") or [], mt=D.get("most_traded") or [], hist=hist, D=D,
+                    phase="week", time="", days=week_days(D))
     return dict(e=e, close=e["close"], prev=e["close"] - e["change_abs"], chg=e["change"], pts=e["change_abs"],
                 br=D["breadth"], g=D.get("gainers") or [], l=D.get("losers") or [], mt=D.get("most_traded") or [],
                 hist=hist, D=D, phase=D.get("phase") or "close", time=D.get("open_time") or "")
+
+
+def week_days(D):
+    """[(date, change %)] for each session of the week, from the stored daily closes"""
+    h = [r for r in D.get("egx30_history") or [] if r.get("close")]
+    return [(b["date"], (b["close"] / a["close"] - 1) * 100) for a, b in zip(h, h[1:])
+            if D["week_start"] <= b["date"] <= D["session_date"]]
 
 
 def nm(s, lang="en", w=3):
@@ -253,7 +272,7 @@ class Say:
     """the few words that change between the open and the close, and between English and Arabic"""
 
     def __init__(self, lang, phase, F):
-        self.en, self.open = lang == "en", phase == "open"
+        self.en, self.open, self.week = lang == "en", phase == "open", phase == "week"
         self.lang = lang
         self.F = F
 
@@ -262,6 +281,8 @@ class Say:
 
     @property
     def today(self):
+        if self.week:
+            return self("this week", "الأسبوع ده")
         return self("so far today", "لحد دلوقتي") if self.open else self("today", "النهارده")
 
     def went(self, up):   # the EGX30 went up / is up
@@ -270,6 +291,8 @@ class Say:
         return ("طالع" if up else "نازل") if self.open else ("طلع" if up else "نزل")
 
     def closed(self):
+        if self.week:
+            return self("closed the week at", "قفل الأسبوع عند")
         return self("is at", "واقف عند") if self.open else self("closed at", "قفل عند")
 
 
@@ -298,8 +321,15 @@ def cta_scene(app, lang, phase, kind, F, S):
             q = "جاوبت صح؟ اكتب في الكومنتات، وتابع الصفحة عشان سؤال جديد والبورصة في ستين ثانية كل يوم تداول."
             return q, "جاوبت صح؟", "اكتب إجابتك في الكومنتات وتابع الصفحة", "facebook"
         q = ("تابع الصفحة عشان القفلة النهارده في ستين ثانية، وقولنا في الكومنتات: متوقع تقفل إزاي؟" if op else
+             "تابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول، وقولنا في الكومنتات: متوقع الأسبوع الجاي إيه؟"
+             if phase == "week" else
              "تابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول، وقولنا في الكومنتات: متوقع بكره إيه؟")
         return q, "تابع الصفحة", par, "facebook"
+    if phase == "week":
+        return (("The full weekly review is in the linked video. Subscribe for the EGX in 60 seconds, every trading day.",
+                 "SUBSCRIBE", pen, "youtube") if lang == "en" else
+                ("المراجعة الأسبوعية الكاملة في الفيديو المرتبط. اشترك عشان البورصة في ستين ثانية كل يوم تداول.",
+                 "اشترك", par, "youtube"))
     if lang == "en":
         line = ("Subscribe for the open and the close, each in 60 seconds, every trading day." if op else
                 "The full review is in the linked video. Subscribe for the EGX in 60 seconds, every trading day.")
@@ -410,7 +440,7 @@ def style_twist(F, lang, app, phase):
 
     def s1(C, t, d):
         cx = C.cx
-        C.t((cx, 560), S("EGX30 CLOSED AT", "EGX30 قفل عند") if not S.open else S(f"EGX30 AT {F['time']} CAIRO", f"EGX30 الساعة {F['time']}"),
+        C.t((cx, 560), S("EGX30 CLOSED THE WEEK AT", "EGX30 قفل الأسبوع عند") if S.week else S("EGX30 CLOSED AT", "EGX30 قفل عند") if not S.open else S(f"EGX30 AT {F['time']} CAIRO", f"EGX30 الساعة {F['time']}"),
             44, MUTED, ease(t * 3), w="b")
         v = count(F["prev"], F["close"], t, 0.1, 1.6)
         C.t((cx, 700), fmt(v), 190, WHITE, ease(t * 3))
@@ -420,7 +450,7 @@ def style_twist(F, lang, app, phase):
             return
         x0, x1, y = C.l + 40, C.r - 40, 1110
         a = ease((t - 1.0) * 2)
-        C.t((cx, 1010), S("TODAY'S RANGE", "مدى النهارده"), 32, MUTED, a, w="b", shadow=False)
+        C.t((cx, 1010), S("THE WEEK'S CLOSES", "قفلات الأسبوع") if S.week else S("TODAY'S RANGE", "مدى النهارده"), 32, MUTED, a, w="b", shadow=False)
         C.d.rounded_rectangle([x0, y - 14, x1, y + 14], 14, fill=(255, 255, 255, int(40 * a)))
         pos = lambda v_: x0 + (x1 - x0) * clamp((v_ - lo) / (hi - lo))
         k = ease((t - 1.2) / 1.2)
@@ -429,7 +459,7 @@ def style_twist(F, lang, app, phase):
         C.t((x0, y + 60), S(f"LOW {fmt(lo)}", f"أقل {fmt(lo)}"), 28, MUTED, a, w="b", anchor="lm", shadow=False)
         C.t((x1, y + 60), S(f"HIGH {fmt(hi)}", f"أعلى {fmt(hi)}"), 28, MUTED, a, w="b", anchor="rm", shadow=False)
         C.d.ellipse([xo - 16, y - 16, xo + 16, y + 16], fill=A(WHITE, a))
-        C.t((xo, y - 50), S("OPEN", "الفتح"), 26, WHITE, a, w="b", shadow=False)
+        C.t((xo, y - 50), S("LAST WEEK", "الأسبوع اللي فات") if S.week else S("OPEN", "الفتح"), 26, WHITE, a, w="b", shadow=False)
         if k > 0.98:
             C.d.ellipse([xc - 20, y - 20, xc + 20, y + 20], fill=A(c, 1))
             C.ring(xc, y, 20, c, 1, motion.pulse(t, 1.2), 4)
@@ -466,7 +496,7 @@ def style_twist(F, lang, app, phase):
 
     def s3(C, t, d):
         cx = C.cx
-        slam(C, (cx, 570), S("WHO HELD IT UP?", "مين اللي شال المؤشر؟") if up else S("WHO PULLED IT DOWN?", "مين اللي نزّل المؤشر؟"),
+        slam(C, (cx, 570), S("THE MOST TRADED", "الأكثر تداولا") if (big["change"] >= 0) != up else S("WHO HELD IT UP?", "مين اللي شال المؤشر؟") if up else S("WHO PULLED IT DOWN?", "مين اللي نزّل المؤشر؟"),
              84, WHITE, t, 0.0, maxw=820)
         rows = F["mt"][:5]
         mx = max((s.get("Value.Traded") or 0) for s in rows) or 1
@@ -484,7 +514,8 @@ def style_twist(F, lang, app, phase):
             C.t((vx, y), S(f"{(s.get('Value.Traded') or 0) / 1e6:,.0f}M", f"{(s.get('Value.Traded') or 0) / 1e6:,.0f} م"), 38,
                 GOLD if hl else WHITE, a, anchor=va, shadow=False)
         if tv:
-            C.t((cx, 1290), S(f"EGP {tv / 1e9:,.2f} BILLION TRADED", f"{tv / 1e9:,.2f} مليار جنيه اتداولوا"), 34, MUTED,
+            C.t((cx, 1290), S(f"EGP {tv / 1e9:,.2f} BILLION TRADED" + (" ON THURSDAY" if S.week else ""),
+                              f"{tv / 1e9:,.2f} مليار جنيه اتداولوا" + (" يوم الخميس" if S.week else "")), 34, MUTED,
                 ease((t - 1.2) * 2), w="b", shadow=False)
 
     lines = [(hook, s0, [(0, "hit"), (None, "hit")]),
@@ -496,12 +527,45 @@ def style_twist(F, lang, app, phase):
                 f"و{br.get('flat', 0)} ما اتحركوش."), s2, [])]
     if big:
         bup = big["change"] >= 0
-        lines.append((S(f"So who {'held the index up' if up else 'pulled it down'}? Look at the big names. {nm(big)}, the most traded stock, "
-                        f"is {'up' if bup else 'down'} {p2(big['change'])}.",
-                        f"طب مين اللي {'شال' if up else 'نزّل'} المؤشر؟ بص على الأسهم الكبيرة. {nm(big, 'ar')}، أكتر سهم اتداول، "
-                        f"{'طالع' if bup else 'نازل'} {pa(big['change'])}."), s3, [(0, "pop")]))
+        if bup != up:      # the biggest name went the other way: it can't be who moved the index
+            q_en, q_ar = "Now the big names.", "ونبص على الأسهم الكبيرة."
+        else:
+            q_en = f"So who {'held the index up' if up else 'pulled it down'}? Look at the big names."
+            q_ar = f"طب مين اللي {'شال' if up else 'نزّل'} المؤشر؟ بص على الأسهم الكبيرة."
+        lines.append((S(f"{q_en} {nm(big)}, the most traded stock{' on Thursday' if S.week else ''}, "
+                        f"is {'up' if bup else 'down'} {p2(big['change'])}{' this week' if S.week else ''}.",
+                        f"{q_ar} {nm(big, 'ar')}، أكتر سهم اتداول{' يوم الخميس' if S.week else ''}، "
+                        f"{'طالع' if bup else 'نازل'} {pa(big['change'])}{' الأسبوع ده' if S.week else ''}."), s3, [(0, "pop")]))
+    if S.week and len(F["days"]) >= 3:
+        lines.insert(2, days_scene(F, S))
     tag = look.video_tag("open" if S.open else "close", {"phase": phase, "time": F["time"], "chg": F["chg"]}, lang)
     return dict(lines=lines, mood=F["chg"], tag=tag)
+
+
+def days_scene(F, S):
+    """weekly review: one bar per session, the best and the hardest day said aloud"""
+    import datetime as dt
+    en, days = S.en, F["days"]
+    wd = lambda iso: (lambda d: d.strftime("%A") if en else script.AR_DAYS[d.weekday()])(dt.date.fromisoformat(iso))
+    best, worst = max(days, key=lambda x: x[1]), min(days, key=lambda x: x[1])
+    mx = max(abs(v) for _, v in days) or 1
+    mv = lambda v: S(f"{'up' if v >= 0 else 'down'} {p2(v)}", f"{'طالع' if v >= 0 else 'نازل'} {pa(v)}")
+    line = S(f"Day by day: the best was {wd(best[0])}, {mv(best[1])}, and the weakest was {wd(worst[0])}, {mv(worst[1])}.",
+             f"يوم بيوم: أحسن يوم كان {wd(best[0])}، {mv(best[1])}، وأضعف يوم كان {wd(worst[0])}، {mv(worst[1])}.")
+
+    def fn(C, t, d):
+        slam(C, (C.cx, 560), S("DAY BY DAY", "يوم بيوم"), 84, WHITE, t, 0.0, maxw=820)
+        step = min(130, 640 / len(days))
+        for i, (iso, v) in enumerate(days):
+            y = 700 + i * step
+            a = ease((t - 0.3 - i * 0.25) * 3)
+            cc = UP if v >= 0 else DOWN
+            C.card([C.l, y - step / 2 + 7, C.r, y + step / 2 - 7], a, cc if iso in (best[0], worst[0]) else None, r=24)
+            C.t((C.l + 30 if en else C.r - 30, y), wd(iso), C.fit(wd(iso), 38, 215, "b"), WHITE, a, w="b",
+                anchor="lm" if en else "rm", shadow=False)
+            hbar(C, C.l + 265 if en else C.r - 265 - 340, y, 340, abs(v) / mx * ease((t - 0.5 - i * 0.25) / 0.8), cc, a, h=30, rtl=not en)
+            C.t((C.r - 24 if en else C.l + 24, y), f"{v:+.1f}%", 42, cc, a, anchor="rm" if en else "lm", shadow=False)
+    return (line, fn, [(0.3, "pop")])
 
 
 # ---------------------------------------------------------------- 2 top 5: leaderboard countdown
@@ -518,8 +582,8 @@ def style_top5(F, lang, app, phase):
     def board(C, t, shown):
         cx = C.cx
         lx, tx, ta, vx, va = row_x(C, en)
-        C.t((cx, 548), S("TODAY'S BIGGEST JUMPS" if not S.open else "EARLY LEADERS", "أكتر الأسهم طلوعا" if not S.open else "الأعلى لحد دلوقتي"),
-            60, WHITE, 1)
+        C.t((cx, 548), S("THIS WEEK'S BIGGEST JUMPS" if S.week else "TODAY'S BIGGEST JUMPS" if not S.open else "EARLY LEADERS", "أكتر الأسهم طلوعا" if not S.open else "الأعلى لحد دلوقتي"),
+            56 if S.week else 60, WHITE, 1)
         hgt = 145 if n == 5 else 165
         for rank in range(1, n + 1):
             s = g[rank - 1]
@@ -546,7 +610,8 @@ def style_top5(F, lang, app, phase):
         cx = C.cx
         slam(C, (cx, 640), S(f"TOP {n}", f"أعلى {n}"), 230, GOLD, t, 0.05)
         slam(C, (cx, 820), S("EGYPTIAN STOCKS", "أسهم مصرية"), 84, WHITE, t, 0.35, maxw=820)
-        slam(C, (cx, 920), S("THAT JUMPED TODAY" if not S.open else "LEADING THIS MORNING", "طلعت النهارده" if not S.open else "طالعة الصبح"),
+        slam(C, (cx, 920), S("THAT JUMPED THIS WEEK" if S.week else "THAT JUMPED TODAY" if not S.open else "LEADING THIS MORNING",
+                               "طلعت الأسبوع ده" if S.week else "طلعت النهارده" if not S.open else "طالعة الصبح"),
              84, WHITE, t, 0.55, maxw=820)
         if t > d * 0.55:
             C.pill(cx, 1100, S(f"#1 IS UP OVER {int(mx)}%", f"الأول طالع أكتر من {int(mx)}%"), 52, UP, ease((t - d * 0.55) * 4),
@@ -592,7 +657,7 @@ def style_top5(F, lang, app, phase):
             C.t((cx, 1060), f"{lo['change'] * ease((t - 0.4) / 1.0):.1f}%", 150, DOWN, a)
         lines.append((S(f"The biggest drop {S.today}: {nm(lo)}, down {p2(lo['change'])}.",
                         f"وأكتر سهم نزل {S.today}: {nm(lo, 'ar')}، نازل {pa(lo['change'])}."), s_drop, [(0.3, "buzz")]))
-    tag = (S("TOP MOVERS", "الأكثر حركة"), UP)
+    tag = look.video_tag("close", {"phase": "week", "chg": 1}, lang) if S.week else (S("TOP MOVERS", "الأكثر حركة"), UP)
     return dict(lines=lines, mood=1, tag=tag)
 
 
@@ -642,7 +707,7 @@ def style_chart(F, lang, app, phase):
 
     def s3(C, t, d):
         cx, cy, r = C.cx, 980, 330
-        C.t((cx, 560), S("WHERE IT IS TODAY", "هو فين النهارده"), 60, WHITE, 1)
+        C.t((cx, 560), S("WHERE IT ENDED THE WEEK", "قفل الأسبوع فين") if S.week else S("WHERE IT IS TODAY", "هو فين النهارده"), 60, WHITE, 1)
         C.d.arc([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=(255, 255, 255, 40), width=46)
         k = ease((t - 0.2) / 1.6) * pos
         for i in range(40):
@@ -677,18 +742,26 @@ def style_chart(F, lang, app, phase):
             C.t((C.r if en else C.l, y), f"{val:+.1f}%", 38, cc, a, anchor="rm" if en else "lm", shadow=False)
 
     dirn = "up" if ch >= 0 else "down"
-    lines = [(S("Is the EGX30 close to its record? Let's look at the chart.", "هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت."),
+    lines = [(S("After this week, is the EGX30 close to its record? Let's look at the chart.",
+                "بعد الأسبوع ده، هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت.") if S.week else
+              S("Is the EGX30 close to its record? Let's look at the chart.", "هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت."),
               s0, [(0, "hit"), (0.6, "whoosh")]),
              (S(f"Over the last {n_s} sessions it went from {fmt(h[0])} to {fmt(h[-1])}, {dirn} {p2(ch)}.",
                 f"في آخر {n_s} جلسة، راح من {fmt(h[0])} لـ{fmt(h[-1])}، {'طالع' if ch >= 0 else 'نازل'} {pa(ch)}."), s1, [(0.2, "riser")]),
              (S(f"In the last year, its lowest was {fmt(lo52)}, and its highest {fmt(hi52)}.",
                 f"في آخر سنة، أقل مستوى كان {fmt(lo52)}، وأعلى مستوى {fmt(hi52)}."), s2, [(0.5, "pop"), (None, "pop")]),
-             (S(f"{'Right now' if S.open else 'Today'} it sits about {pos * 100:.0f}% of the way up that range.",
+             (S(f"It ended the week about {pos * 100:.0f}% of the way up that range.",
+                f"وقفل الأسبوع في حوالي {pos * 100:.0f} في المية من المسافة دي.") if S.week else
+              S(f"{'Right now' if S.open else 'Today'} it sits about {pos * 100:.0f}% of the way up that range.",
                 f"{'دلوقتي' if S.open else 'النهارده'} هو في حوالي {pos * 100:.0f} في المية من المسافة دي."), s3, [(0.2, "riser"), (1.8, "ding")])]
+    w = e.get("Perf.W")
     if ytd is not None:
-        lines.append((S(f"And this year so far, the EGX30 is {'up' if ytd >= 0 else 'down'} {p2(ytd)}.",
+        lines.append((S(f"This week the EGX30 went {'up' if w >= 0 else 'down'} {p2(w)}, and this year so far, it is {'up' if ytd >= 0 else 'down'} {p2(ytd)}.",
+                        f"الأسبوع ده EGX30 {'طلع' if w >= 0 else 'نزل'} {pa(w)}، ومن أول السنة هو {'طالع' if ytd >= 0 else 'نازل'} {pa(ytd)}.")
+                      if S.week else
+                      S(f"And this year so far, the EGX30 is {'up' if ytd >= 0 else 'down'} {p2(ytd)}.",
                         f"ومن أول السنة، EGX30 {'طالع' if ytd >= 0 else 'نازل'} {pa(ytd)}."), s4, [(0.3, "pop")]))
-    return dict(lines=lines, mood=F["chg"], tag=(S("CHART STORY", "قصة الشارت"), GOLD))
+    return dict(lines=lines, mood=F["chg"], tag=look.video_tag("close", F, lang) if S.week else (S("CHART STORY", "قصة الشارت"), GOLD))
 
 
 # ---------------------------------------------------------------- 4 your money: EGP 10,000
@@ -859,6 +932,9 @@ ORDER = ["twist", "top5", "chart", "money", "quiz"]
 CLOSE_BY_DAY = {6: "twist", 0: "top5", 1: "chart", 2: "money", 3: "quiz"}     # Python weekday: Monday = 0, Sunday = 6
 
 
+WEEK_STYLES = {"week1": "twist", "week2": "top5", "week3": "chart"}      # Saturday: the weekly review's own three Shorts
+
+
 def style_for(D, phase):
     import datetime as dt
     wd = dt.date.fromisoformat(D["session_date"]).weekday()
@@ -944,12 +1020,12 @@ def extras(F, lang, phase, style):
                                                lambda v: f"{v:.1f}%"), [(0.3, "buzz")]))
     if style != "twist" and len(mt) >= 3:
         mv = lambda x: f"{x['Value.Traded'] / 1e6:,.0f}"
-        line = S("Where the money went: " + ", ".join(f"{nm(x)}, {mv(x)} million pounds" for x in mt) + ".",
-                 "الفلوس راحت فين: " + "، و".join(f"{nm(x, 'ar')} {mv(x)} مليون جنيه" for x in mt) + ".")
-        out.append(("traded", line, rows_scene(S, S("MOST TRADED", "الأكثر تداولا"), [(x, x["Value.Traded"] / 1e6) for x in mt], GOLD,
+        line = S("Where the money went" + (" on Thursday" if S.week else "") + ": " + ", ".join(f"{nm(x)}, {mv(x)} million pounds" for x in mt) + ".",
+                 "الفلوس راحت فين" + (" يوم الخميس" if S.week else "") + ": " + "، و".join(f"{nm(x, 'ar')} {mv(x)} مليون جنيه" for x in mt) + ".")
+        out.append(("traded", line, rows_scene(S, S("MOST TRADED THURSDAY", "الأكثر تداولا الخميس") if S.week else S("MOST TRADED", "الأكثر تداولا"), [(x, x["Value.Traded"] / 1e6) for x in mt], GOLD,
                                                lambda v: S(f"{v:,.0f}M", f"{v:,.0f} م")), [(0.3, "tick")]))
     w, m = e.get("Perf.W"), e.get("Perf.1M")
-    if style not in ("chart", "money") and w is not None and m is not None:
+    if style not in ("chart", "money") and not S.week and w is not None and m is not None:
         line = S(f"Zoom out: the EGX30 is {'up' if w >= 0 else 'down'} {p2(w)} this week, and {'up' if m >= 0 else 'down'} {p2(m)} this month.",
                  f"ولو بصينا أبعد: EGX30 {'طالع' if w >= 0 else 'نازل'} {pa(w)} الأسبوع ده، و{'طالع' if m >= 0 else 'نازل'} {pa(m)} الشهر ده.")
 

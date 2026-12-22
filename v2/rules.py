@@ -4,11 +4,14 @@ lists them next to each video that still goes up by hand.
 
   Every Short      1080x1920, about 58 s (never over 60), burned-in subtitles inside the app's safe area,
                    ends with a reason to follow: the EGX in 60 seconds, every trading day
+  Look             every new video, short or long, has the look of the pinned intro (Mr Samra, 22 Dec 2026): moving
+                   background, animated cards and numbers, popping words. The market Shorts rotate through the 5 styles
   Language         YouTube: English + Arabic. TikTok + Instagram: English only. Facebook: Arabic only
   Location         Cairo, Egypt on every TikTok, Instagram and Facebook post
   AI label         on, everywhere (the voice is AI generated)
   First comment    posted under every TikTok, Instagram and Facebook Short (text below); pinning is done in the app
-  Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min)
+  Order            the order the Shorts were made (close, then lesson +60 min, then money +120 min;
+                   Saturday: the weekly review's three Shorts, 1 hour apart)
   Voices           English: Mark. Arabic: Mawardy (ElevenLabs). Never anyone's own or cloned voice
   Posting          always waits for the Telegram tap
   Week             Sunday to Thursday the daily videos, Friday the money explainer, Saturday the weekly review
@@ -30,6 +33,8 @@ FIRST_COMMENT = {
                "ar": "عايز درس بكره عن إيه؟ اكتبه هنا."},
     "money": {"en": "What money topic should we explain next? Tell us below.",
               "ar": "عايز نشرح إيه في الفلوس المرة الجاية؟ اكتبه هنا."},
+    "week": {"en": "Which stock surprised you this week? Tell us below. Follow for the EGX in 60 seconds, every trading day.",
+             "ar": "أنهي سهم فاجئك الأسبوع ده؟ اكتبه هنا. وتابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول."},
     "explainer": {"en": "What should next Friday's money explainer be about? Tell us below.",
                   "ar": "عايز نشرح إيه الجمعة الجاية؟ اكتبه هنا."},
     "intro": {"en": "Which market or money word should we explain first? Write it here.",
