@@ -1,16 +1,12 @@
 name: EGX morning video
 
-# 21 Dec 2026 (Mr Samra): two new videos in the morning, each with its own Telegram "Post it" tap.
-#   Sunday-Thursday: the market-open Short (v2/opening.py), around 10:40 Cairo, 40 minutes after the EGX opens.
-#   Friday: the 2-minute money explainer (v2/money.py EXPLAINERS), around 11:45 Cairo.
-# Both make YouTube (EN + AR), TikTok (EN), Instagram (EN) and Facebook (AR) versions in shorts2/, the same layout
+# Friday morning: the money explainer Short (v2/money.py EXPLAINERS), around 11:45 Cairo, with its own Telegram
+# "Post it" tap. 22 Dec 2026 (Mr Samra): one market review a day, so the Sunday-Thursday market-open Short is no
+# longer made (kind=open still works by hand, with force). It makes YouTube (EN + AR), TikTok (EN), Instagram (EN) and Facebook (AR) versions in shorts2/, the same layout
 # as the afternoon Shorts, so the one-tap publisher (publish.yml) posts them the same way.
 # Backup times: GitHub often starts scheduled jobs late; a backup skips itself if today's video already exists.
 on:
   schedule:
-    - cron: "35 8 * * 0-4"
-    - cron: "55 8 * * 0-4"
-    - cron: "25 9 * * 0-4"
     - cron: "40 9 * * 5"
     - cron: "5 10 * * 5"
   workflow_dispatch:
@@ -18,8 +14,8 @@ on:
       kind:
         description: "open = market-open Short; explainer = Friday 2-minute explainer"
         type: choice
-        options: [open, explainer]
-        default: open
+        options: [explainer, open]
+        default: explainer
       force:
         description: "Make it even outside its day or time window"
         type: boolean
@@ -63,9 +59,7 @@ jobs:
         id: make
         run: |
           KIND="${{ github.event.inputs.kind }}"
-          if [ -z "$KIND" ]; then
-            if [ "$(TZ=Africa/Cairo date +%u)" = "5" ]; then KIND=explainer; else KIND=open; fi
-          fi
+          if [ -z "$KIND" ]; then KIND=explainer; fi
           FLAGS=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="--force"; fi
           if [ "$KIND" = "explainer" ]; then FLAGS="$FLAGS --explainer"; fi

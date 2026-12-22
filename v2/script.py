@@ -93,12 +93,14 @@ def dlabel(iso, lang):
 _REG = None
 
 
-AR_FIX = {"FWRY": "فوري", "CIRA": "القاهرة للاستثمار والتنمية العقارية"}   # Arabic names the data feed lacks
+AR_FIX = {"FWRY": "فوري", "CIRA": "القاهرة للاستثمار والتنمية العقارية", "EFIH": "إي فاينانس"}   # Arabic names the data feed lacks
 # Arabic names that always win over the feed (20 Dec 2026): the feed had a ticker spelled out, an old company
 # name (CRST was Lift Slab Misr) or a short code the voice can't say; these follow the English names
 AR_NAME = {"TWSA": "توسع للتخصيم", "CRST": "كريست مارك", "ADCI": "العربية للأدوية", "RREI": "العربية للاستثمار العقاري",
            "SMFR": "سماد مصر", "NHPS": "الإسكان للنقابات المهنية", "COMI": "البنك التجاري الدولي",
-           "ORAS": "أوراسكوم كونستراكشون", "ETEL": "المصرية للاتصالات", "TMGH": "طلعت مصطفى"}
+           "ORAS": "أوراسكوم كونستراكشون", "ETEL": "المصرية للاتصالات", "TMGH": "طلعت مصطفى",
+           # 22 Dec 2026: the feed still had the old names (RKAZ was Port Said Agricultural, ARAB was Porto Group)
+           "RKAZ": "ركاز القابضة للاستثمارات المالية", "ARAB": "المطورون العرب القابضة", "EFIH": "إي فاينانس"}
 
 
 def sname(s, lang, w=3):
@@ -362,7 +364,7 @@ def build(D):
         en13 = "What to watch in the coming days, from the scheduled company calendar: " + "; ".join(
             f"¦{R.q(u['name']) or u['symbol']} has its {u['kind']} date on {dd(u['date'], 'en')}" for u in U) + "."
         ar13 = "إيه اللي نتابعه الأيام الجاية حسب جدول الشركات: " + "؛ ".join(
-            f"¦{R.q(u['name_ar'] if not re.search('[A-Za-z]', u.get('name_ar') or 'x') else AR_FIX.get(u['symbol']) or u['symbol'])} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
+            f"¦{R.q(AR_NAME.get(u['symbol']) or (u['name_ar'] if not re.search('[A-Za-z]', u.get('name_ar') or 'x') else AR_FIX.get(u['symbol']) or u['symbol']))} عندها {'نتايج أعمال' if u['kind'] == 'earnings' else 'تاريخ استحقاق كوبون'} يوم {dd(u['date'], 'ar')}" for u in U) + "."
         add("watch", en13, ar13, "watch", items=[(u["symbol"], u["kind"], dd(u["date"], "en"), u.get("name")) for u in U])
     else:
         add("watch", "For the coming days, the company calendar shows no scheduled earnings or dividend dates for listed stocks in the next week.",

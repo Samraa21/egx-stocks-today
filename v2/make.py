@@ -49,10 +49,10 @@ SEG_X = {"intro": ("Intro", "المقدمة"), "facts": ("The basics", "الأس
          "dollar": ("In dollar terms", "بالدولار"), "outro": ("Outro", "الختام"),
          **{f"q{i}": (f"Question {i}", f"السؤال {i}") for i in range(1, 6)}}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
-             "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
+             "movers": "Top gainers & losers", "liquidity": "Most traded & sectors",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "lesson": "Beginner lesson", "outro": "Outro"}
 SEG_TITLE_AR = {"hook": "المقدمة", "overview": "نظرة على السوق", "drivers": "إيه اللي حرك السوق",
-                "movers": "الأكثر ارتفاعاً وانخفاضاً", "liquidity": "الأكثر تداولاً والقطاعات وخريطة السوق",
+                "movers": "الأكثر ارتفاعاً وانخفاضاً", "liquidity": "الأكثر تداولاً والقطاعات",
                 "egp": "الجنيه المصري", "gold": "الدهب والفضة", "watch": "نتابع إيه", "lesson": "درس للمبتدئين", "outro": "الختام"}
 
 
@@ -175,6 +175,17 @@ def hq_communicate():
     return mod.Communicate
 
 
+# 22 Dec 2026: the real voices' speed, measured on the 21 Dec reviews (words as the voice reads them, numbers
+# spelled out): Mark 2.20 and Mawardy 2.27 words a second. Silent test builds and every length estimate use these,
+# so a test's length is the real length.
+VOICE_RATE = {"en": 2.20, "ar": 2.27}
+
+
+def voice_secs(text, lang):
+    """about how long the real voice takes to say this text"""
+    return len(speak.for_voice(clean(text), lang).split()) / VOICE_RATE[lang]
+
+
 def tts_many(jobs, silent=False, workers=6):
     """voice many scenes at once (both languages in parallel). jobs = [(text, lang, path)]; returns durations.
     The text is rewritten for the voice first (speak.py: numbers as words, clean names). Word timings are saved
@@ -206,7 +217,7 @@ def tts_many(jobs, silent=False, workers=6):
         out = []
         for text, lang, path in jobs:
             words = speak.for_voice(text, lang).split()
-            secs = max(3.0, len(words) / (2.5 if lang == "en" else 1.9))
+            secs = max(3.0, len(words) / VOICE_RATE[lang])
             run([ff(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}",
                  "-c:a", "libmp3lame", str(path)])
             step = secs / max(1, len(words))
@@ -469,6 +480,18 @@ def voice_qa(path, spoken):
         return ""
 
 
+def ext():
+    """review frames: see-through PNG over the moving background (LIVE look), else JPG"""
+    return "png" if anim.LIVE else "jpg"
+
+
+def save_frame(img, stem):
+    if anim.LIVE:
+        img.save(f"{stem}.png", compress_level=1)
+    else:
+        img.save(f"{stem}.jpg", quality=93)
+
+
 def render_frames(scenes, label, work):
     """unique frames per scene: intro sequence + one transition sequence per beat"""
     t0 = time.time()
@@ -477,10 +500,10 @@ def render_frames(scenes, label, work):
         d = work / f"s{i:02d}"
         d.mkdir(parents=True, exist_ok=True)
         for f in range(INTRO):
-            DRAW(sc, label, (f + 1) / INTRO).save(d / f"i{f:03d}.jpg", quality=93)
+            save_frame(DRAW(sc, label, (f + 1) / INTRO), d / f"i{f:03d}")
         for b in range(nb):
             for f in range(BEAT):
-                DRAW(sc, label, 1.0, b, (f + 1) / BEAT).save(d / f"b{b:02d}_{f:02d}.jpg", quality=93)
+                save_frame(DRAW(sc, label, 1.0, b, (f + 1) / BEAT), d / f"b{b:02d}_{f:02d}")
         sc["_nb"] = nb
     bake_transitions(scenes, work, label)
     print(f"[render] frames done in {time.time() - t0:.0f}s")
@@ -500,9 +523,10 @@ def bake_transitions(scenes, work, label=""):
     for i in range(1, len(scenes)):
         prev = work / f"s{i - 1:02d}"
         nb = scenes[i - 1]["_nb"]
-        last = Image.open(prev / (f"b{nb - 1:02d}_{BEAT - 1:02d}.jpg" if nb else f"i{INTRO - 1:03d}.jpg")).convert("RGB")
+        mode = "RGBA" if anim.LIVE else "RGB"
+        last = Image.open(prev / (f"b{nb - 1:02d}_{BEAT - 1:02d}.{ext()}" if nb else f"i{INTRO - 1:03d}.{ext()}")).convert(mode)
         d = work / f"s{i:02d}"
-        empty = DRAW(scenes[i], label, 0.0).convert("RGB")   # the new scene before anything has appeared
+        empty = DRAW(scenes[i], label, 0.0).convert(mode)   # the new scene before anything has appeared
         bg = empty.crop((x0, y0, x1, y1))
         for f in range(TF):
             a = ease_io((f + 1) / TF)
@@ -511,7 +535,7 @@ def bake_transitions(scenes, work, label=""):
             old.paste(last.crop((x0, y0 + lift, x1, y1)), (0, 0))
             fr = empty.copy()
             fr.paste(Image.blend(old, bg, a), (x0, y0))
-            fr.save(d / f"t{f:02d}.jpg", quality=93)
+            save_frame(fr, d / f"t{f:02d}")
 
 
 def ease_io(x):
@@ -538,12 +562,12 @@ def timeline(scenes, lang, work, audio_durs):
         t = 0.0
         if i > 0:                      # old scene fades out first
             for f in range(TF):
-                lines += [f"file '{d / f't{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+                lines += [f"file '{d / f't{f:02d}.{ext()}'}'", f"duration {fdt:.5f}"]
                 t += fdt
         for f in range(INTRO):
-            lines += [f"file '{d / f'i{f:03d}.jpg'}'", f"duration {fdt:.5f}"]
+            lines += [f"file '{d / f'i{f:03d}.{ext()}'}'", f"duration {fdt:.5f}"]
             t += fdt
-        last = d / f"i{INTRO - 1:03d}.jpg"
+        last = d / f"i{INTRO - 1:03d}.{ext()}"
         bts = beat_times(sc[lang], lang, work / f"{lang}_{i:02d}.mp3", audio_durs[i])[: sc["_nb"]]
         vdelay = TF / FPS if i > 0 else 0.0          # the voice starts after the fade-out (build_audio)
         for bb, bt in enumerate(bts):
@@ -552,9 +576,9 @@ def timeline(scenes, lang, work, audio_durs):
                 lines += [f"file '{last}'", f"duration {at - t:.4f}"]
                 t = at
             for f in range(BEAT):
-                lines += [f"file '{d / f'b{bb:02d}_{f:02d}.jpg'}'", f"duration {fdt:.5f}"]
+                lines += [f"file '{d / f'b{bb:02d}_{f:02d}.{ext()}'}'", f"duration {fdt:.5f}"]
                 t += fdt
-            last = d / f"b{bb:02d}_{BEAT - 1:02d}.jpg"
+            last = d / f"b{bb:02d}_{BEAT - 1:02d}.{ext()}"
         if total > t:
             lines += [f"file '{last}'", f"duration {total - t:.4f}"]
             t = total
@@ -591,6 +615,35 @@ def glow_png(work):
         ImageDraw.Draw(g).ellipse([150, 150, 750, 750], fill=(167, 139, 250, 34))
         g.filter(ImageFilter.GaussianBlur(120)).save(p)
     return p
+
+
+def encode_live(lst, audio, ticker_png, ticker_w, out, total, D):
+    """the LIVE look: the moving background (motion.LiveWide, drawn here frame by frame and piped in), the review's
+    see-through graphics over it, then the scrolling ticker, the progress bar and the voice"""
+    import motion
+    hist = [h["close"] for h in D.get("egx30_history") or []][-30:]
+    mood = (D.get("indices", {}).get("EGX30") or {}).get("change", 0.0)
+    bg = motion.LiveWide(LIVE_STYLE[0], mood, hist, seed=len(D.get("session_date", "")))
+    bar = "0x%02X%02X%02X" % anim.ACC
+    flt = (f"[0:v]scale=1920:1080:flags=bicubic,format=rgba[bg];[1:v]fps={FPS},format=rgba[c];"
+           f"[bg][c]overlay=0:0:format=auto,crop=1920:{anim.TICKER_Y}:0:0,pad=1920:1080:0:0:color=0x080810[base];"
+           f"[2:v]format=rgba[t];[base][t]overlay=x='-mod(t*110\\,{ticker_w})':y={anim.TICKER_Y}:shortest=1,"
+           f"drawbox=x=0:y=0:w='iw*t/{total:.3f}':h=6:color={bar}@0.9:t=fill,format=yuv420p[v]")
+    cmd = [ff(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{bg.w}x{bg.h}",
+           "-r", str(FPS), "-i", "-", "-f", "concat", "-safe", "0", "-i", str(lst),
+           "-loop", "1", "-framerate", str(FPS), "-i", str(ticker_png), "-i", str(audio),
+           "-filter_complex", flt, "-map", "[v]", "-map", "3:a", "-t", f"{total:.3f}",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-tune", "animation", "-r", str(FPS),
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    try:
+        for f in range(int(total * FPS) + FPS):
+            p.stdin.write(bg.frame(f / FPS).tobytes())
+        p.stdin.close()
+    except BrokenPipeError:
+        pass
+    if p.wait():
+        raise RuntimeError("ffmpeg failed (review, live look)")
 
 
 def encode(lst, lens, audio, ticker_png, ticker_w, out, total, seed):
@@ -783,7 +836,7 @@ DAILY_SHORT_GROUPS = list(SHORT_GROUPS)
 WEEKLY_SHORT_GROUPS = [("THE WEEK ON THE EGX", ["hook", "egx30", "days"]),
                        ("THE WEEK'S GAINERS & LOSERS", ["gainers", "losers", "why"]),
                        ("EGP · GOLD · NEXT WEEK", ["fx", "gold", "watch"])]
-SHORT_MIN, SHORT_MAX = 65.0, 88.0   # Facebook Reels stop at 90 s
+SHORT_MIN, SHORT_MAX = 50.0, 59.4   # 22 Dec 2026 (Mr Samra): every Short on every app is under 60 s
 FONTS_DIR = ROOT / "fonts"
 
 
@@ -918,7 +971,7 @@ def full_line(line, d, full):
 
 
 def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
-    """native 9:16 Shorts, 65-90 s: own vertical layout, same voice lines as the long video, captions burned in"""
+    """native 9:16 Shorts, 50-59.4 s: own vertical layout, same voice lines as the long video, captions burned in"""
     made = []
     fdt = 1 / FPS
     cta_slot = cta_dur + 0.4
@@ -926,7 +979,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         idx = scene_idx(scenes, ks)
         sel, tot = [], 0.0
         for j in idx:
-            if tot + durs[j] + PAD + cta_slot <= SHORT_MAX or not sel:
+            if tot + durs[j] + PAD + cta_slot <= SHORT_MAX:   # a scene that would push it past 60 s is left out
                 sel.append(j)
                 tot += durs[j] + PAD
         if not sel:
@@ -1125,6 +1178,20 @@ def collect_data(args, cfg):
         return None
 
 
+LIVE_STYLE = ["twist"]
+
+
+def live_look(D):
+    """22 Dec 2026 (Mr Samra): the long reviews (daily and Friday) get the Shorts' 5-style look, same content: the
+    moving background, glass cards and the colours of that day's close Short style (styles.CLOSE_BY_DAY)."""
+    import motion
+    import styles
+    st = styles.style_for(D, "close") if D.get("mode") != "weekly" else "twist"
+    LIVE_STYLE[0] = st
+    anim.LIVE = True
+    anim.ACC = motion.STYLE_COLOURS[st][2]
+
+
 def set_mode(D):
     """daily vs Friday weekly review: which script, graphics wording, Shorts and length limit"""
     global MAX_SECS, SHORT_GROUPS, DRAW, DRAW_V, VFN, SHORT_MIN
@@ -1134,7 +1201,8 @@ def set_mode(D):
         DRAW, DRAW_V, VFN = anim_x.draw, anim_x.draw_v, anim_x.FN_V
         MAX_SECS, SHORT_MIN = 720, 0.0      # no trimming; Shorts keep their natural length
         return extra.build, script.dlabel(D["review_date"], "en")
-    DRAW, DRAW_V, VFN, SHORT_MIN = anim.draw, anim_v.draw_v, anim_v.FN, 65.0
+    DRAW, DRAW_V, VFN, SHORT_MIN = anim.draw, anim_v.draw_v, anim_v.FN, 50.0
+    live_look(D)
     if D.get("mode") == "weekly":
         import weekly
         anim.RELABEL.clear()
@@ -1144,7 +1212,7 @@ def set_mode(D):
         SHORT_GROUPS = WEEKLY_SHORT_GROUPS
         label = "WEEK ENDING " + script.dlabel(D["session_date"], "en").upper()
         return weekly.build, label
-    MAX_SECS = int(os.environ.get("MAX_REVIEW_SECS", "420"))   # 7:00 with the beginner lesson
+    MAX_SECS = int(os.environ.get("MAX_REVIEW_SECS", "300"))   # 22 Dec 2026 (Mr Samra): the daily review is 5 minutes
     SHORT_GROUPS = DAILY_SHORT_GROUPS
     return daily_build, script.dlabel(D["session_date"], "en")
 
@@ -1188,6 +1256,28 @@ def next_slide(D):
             "say_en": "the playlist with all our reviews", "say_ar": "قائمة كل المراجعات"}
 
 
+# 22 Dec 2026 (Mr Samra): the daily long review is 5 minutes in both languages. The optional lines (levels a-e) are
+# cut after voicing until it fits; if even the shortest wording can't fit, these scenes leave first, before anything
+# is drawn or voiced, in this order.
+DROP_FOR_5MIN = ["heatmap", "why", "egx30"]
+
+
+def est_secs(scenes, lang, level="e"):
+    return sum(voice_secs(script.cut(s[lang], level), lang) + PAD for s in scenes)
+
+
+def fit_five(scenes, langs):
+    for kind in DROP_FOR_5MIN:
+        if max(est_secs(scenes, lang) for lang in langs) <= MAX_SECS + 5:
+            break
+        for i, s in enumerate(scenes):
+            if s["kind"] == kind:
+                print(f"[length] dropping the {kind} scene to keep the review near {MAX_SECS // 60} minutes", flush=True)
+                del scenes[i]
+                break
+    print("[length] estimate at the shortest wording: " + ", ".join(f"{l} {est_secs(scenes, l):.0f}s" for l in langs), flush=True)
+
+
 def build_parts(D, langs, parts, out, silent=False, extras=True):
     """stage 2: make the requested pieces. parts ⊆ {"review", "shorts"}; several machines can each run one piece."""
     builder, label = set_mode(D)
@@ -1216,6 +1306,8 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
     # highlight beats are counted on the full script, before any trimming. 20 Dec 2026: a build of one language
     # counts that language's items (the Arabic news list can be shorter than the English one) and draws its own
     # headlines, so the highlight always sits on the item the voice is reading.
+    if not weekly_mode and not extra_mode:
+        fit_five(scenes, ("en", "ar"))   # both languages drop the same scenes, so EN and AR say the same
     one = langs[0] if len(langs) == 1 else None
     anim.VIS_LANG = one or "en"
     for sc in scenes:
@@ -1234,6 +1326,17 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         sc["_full"] = {lang: sc[lang] for lang in ("en", "ar")}
         for lang in ("en", "ar"):
             sc[lang] = script.cut(sc[lang])
+    # 22 Dec 2026: pick the wording that fits 5 minutes before voicing (real voice speed), so lines aren't paid for twice
+    start = {lang: "" for lang in langs}
+    if not weekly_mode and not extra_mode:
+        for lang in langs:
+            for lv in ["", *"abcde"]:
+                start[lang] = lv
+                if sum(voice_secs(script.cut(sc["_full"][lang], lv), lang) + PAD for sc in scenes) <= MAX_SECS:
+                    break
+            for sc in scenes:
+                sc[lang] = script.cut(sc["_full"][lang], start[lang])
+            print(f"[length] {lang}: starting with cut level '{start[lang] or '-'}' (estimate at real voice speed)", flush=True)
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
     if "shorts" in parts:   # only the weekly review's own Shorts still use this ending (daily Shorts: shorts2.py)
         jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
@@ -1241,7 +1344,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
     cta_durs = dict(zip(langs, res[len(langs) * len(scenes):])) if "shorts" in parts else {}
     for lang in langs:
-        for level in "abcde":
+        for level in [lv for lv in "abcde" if lv > start[lang]]:
             total = sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang]))
             if total <= MAX_SECS:
                 break
@@ -1278,14 +1381,17 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
                 "\n\n".join(f"## {s['kind']}\n{clean(s[lang])}" for s in scenes), encoding="utf-8")
             audio = build_audio(lang, work, lens)
             video = out / f"review_{lang.upper()}.mp4"
-            encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
+            if anim.LIVE:
+                encode_live(lst, audio, tick_p, tw, video, total, D)
+            else:
+                encode(lst, lens, audio, tick_p, tw, video, total, seed=D["session_date"] + lang)
             make_srt(scenes, lang, durs, starts, out / f"review_{lang.upper()}.srt", work)
             chaps = chapters(scenes, starts, lang)
             if extra_mode:
                 (out / f"youtube_{lang}.txt").write_text(extra.yt_text(D, R, scenes, lang, chaps, total), encoding="utf-8")
             else:
                 (out / f"youtube_{lang}.txt").write_text(yt_text(D, R, lang, chaps, total, []), encoding="utf-8")
-            lo, hi = (90, MAX_SECS) if extra_mode else (480, MAX_SECS + 15) if weekly_mode else (300, MAX_SECS + 15)
+            lo, hi = (90, MAX_SECS) if extra_mode else (480, MAX_SECS + 15) if weekly_mode else (240, MAX_SECS + 15)
             rep["review_seconds"] = round(total, 1)
             rep["review_length_ok"] = lo <= total <= hi
         if "shorts" in parts:

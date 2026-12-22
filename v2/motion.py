@@ -47,9 +47,9 @@ def pulse(t, period=1.6):
     return (t % period) / period
 
 
-def _blob(size, color, alpha):
+def _blob(size, color, alpha, inset=0.2):
     im = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(im).ellipse([size * 0.2, size * 0.2, size * 0.8, size * 0.8], fill=int(255 * alpha))
+    ImageDraw.Draw(im).ellipse([size * inset, size * inset, size * (1 - inset), size * (1 - inset)], fill=int(255 * alpha))
     mask = im.filter(ImageFilter.GaussianBlur(size * 0.16))
     return Image.new("RGB", (size, size), color), mask
 
@@ -193,3 +193,77 @@ class Pipe:
         self.p.stdin.close()
         if self.p.wait() != 0:
             raise RuntimeError("ffmpeg could not encode the frames")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 22 Dec 2026 (Mr Samra: the long YouTube reviews get the same 5-style look as the Shorts). The 16:9 version of the
+# living background, one colour set per style; the review uses the style of that day's close Short.
+STYLE_COLOURS = {   # (light 1, light 2, accent) - the accent is never the up green or the down red
+    "twist": ((124, 58, 237), (14, 165, 233), (250, 204, 21)),
+    "top5": ((217, 119, 6), (124, 58, 237), (251, 191, 36)),
+    "chart": ((13, 148, 136), (37, 99, 235), (56, 189, 248)),
+    "money": ((202, 138, 4), (5, 120, 110), (250, 204, 21)),
+    "quiz": ((219, 39, 119), (124, 58, 237), (244, 114, 182)),
+}
+
+
+class LiveWide:
+    """moving 16:9 background, drawn at 960x540 (the video scales it up; it is soft anyway)"""
+    w, h = 960, 540
+
+    def __init__(self, style="twist", mood=0.0, hist=None, seed=7):
+        rnd = random.Random(seed)
+        c1, c2, _ = STYLE_COLOURS.get(style, STYLE_COLOURS["twist"])
+        self.mood = mood
+        w, h = self.w, self.h
+        top, bot = (16, 10, 42), (4, 22, 44)
+        small = Image.new("RGB", (32, 18))
+        px = small.load()
+        for y in range(18):
+            for x in range(32):
+                k = clamp(y / 17 * 0.8 + 0.2 * (1 - x / 31))
+                px[x, y] = tuple(int(top[i] + (bot[i] - top[i]) * k) for i in range(3))
+        self.base = small.resize((w, h), Image.BICUBIC)
+        mc = UP if mood > 0 else DOWN if mood < 0 else (90, 110, 160)
+        self.blobs = [(*_blob(760, c1, 0.6, 0.32), 760, 90, 120, 60, 0.11, 0.0),
+                      (*_blob(800, c2, 0.48, 0.32), 150, 470, 130, 60, 0.09, 1.7),
+                      (*_blob(600, mc, 0.22, 0.32), 480, 280, 220, 90, 0.13, 3.1)]
+        self.ghost = None
+        if hist and len(hist) > 2:
+            gw, gh = 1300, 200
+            g = Image.new("L", (gw, gh), 0)
+            gd = ImageDraw.Draw(g)
+            lo, hi = min(hist), max(hist)
+            pts = [(20 + (gw - 40) * i / (len(hist) - 1), gh - 20 - (gh - 40) * (v - lo) / ((hi - lo) or 1))
+                   for i, v in enumerate(hist)]
+            gd.polygon(pts + [(pts[-1][0], gh), (pts[0][0], gh)], fill=12)
+            gd.line(pts, fill=40, width=3, joint="curve")
+            self.ghost = (Image.new("RGB", (gw, gh), mc if mood else (140, 150, 210)), g)
+        self.parts = [(rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(1.2, 3.2), rnd.uniform(12, 40),
+                       rnd.uniform(0, 6.28)) for _ in range(46)]
+
+    def frame(self, t):
+        img = self.base.copy()
+        for sp, mk, cx, cy, sx, sy, sp_, ph in self.blobs:
+            x = cx + sx * math.sin(t * sp_ * 6.28 / 6 + ph) - sp.width / 2
+            y = cy + sy * math.cos(t * sp_ * 6.28 / 7 + ph) - sp.height / 2
+            img.paste(sp, (int(x), int(y)), mk)
+        if self.ghost:
+            gi, gm = self.ghost
+            img.paste(gi, (int(-170 - 150 * (0.5 + 0.5 * math.sin(t * 0.2))), 300), gm)
+        d = ImageDraw.Draw(img, "RGBA")
+        hz, vp = 380, 480
+        for k in range(7):
+            f = ((k + (t * 0.3) % 1) / 7) ** 2
+            y = hz + (self.h - hz) * f
+            d.line([(0, y), (self.w, y)], fill=(150, 160, 255, int(8 + 26 * f)), width=1)
+        for k in range(-12, 13):
+            d.line([(vp + k * 40, hz), (vp + k * 160, self.h)], fill=(150, 160, 255, 13), width=1)
+        c = UP if self.mood > 0 else DOWN if self.mood < 0 else (180, 190, 255)
+        dirn = -1 if self.mood >= 0 else 1
+        for x, y, r, v, ph in self.parts:
+            yy = (y + dirn * v * t) % (self.h + 20) - 10
+            xx = x + 8 * math.sin(t * 0.9 + ph)
+            a = int(50 + 60 * (0.5 + 0.5 * math.sin(t * 2.2 + ph)))
+            d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=(*c, a))
+        return img

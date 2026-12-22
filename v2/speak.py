@@ -228,7 +228,10 @@ def english(text):
 
 
 def for_voice(text, lang):
-    return arabic(text) if lang == "ar" else english(text)
+    if lang == "ar":   # 22 Dec 2026: a ticker in brackets inside an Arabic headline, e.g. (EGREF), is not read out
+        text = re.sub(r"\s*[(（]\s*[A-Z]{2,6}\s*[)）]", "", text)
+        return arabic(text)
+    return english(text)
 
 
 if __name__ == "__main__":
