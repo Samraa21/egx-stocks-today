@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from local_prices import cbe_rates
+from script import ar_name
 
 H = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/120 Safari/537.36"}
@@ -200,7 +201,7 @@ def build(cfg, state_dir: Path, force=False):
     st = stocks("en")
     ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
     for s in st:
-        s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+        s["name_ar"] = ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
 
     fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
     if sf.exists() and not force:
@@ -306,7 +307,7 @@ def build_weekly(cfg, state_dir: Path, force=False):
     st = stocks("en")
     ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
     for s in st:
-        s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+        s["name_ar"] = ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
         s["day_change"] = s.get("change")
         s["change"] = s.get("Perf.W")          # this week's move
     traded = [s for s in st if s.get("change") is not None and s.get("close")]

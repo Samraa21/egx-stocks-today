@@ -4,6 +4,7 @@ Every number goes through the F registry, so the checker can prove that each num
 exists in data.json. Sections with missing data are dropped, never guessed.
 """
 import datetime as dt
+import json
 import re
 import sys
 from pathlib import Path
@@ -93,7 +94,8 @@ def dlabel(iso, lang):
 _REG = None
 
 
-AR_FIX = {"FWRY": "فوري", "CIRA": "القاهرة للاستثمار والتنمية العقارية", "EFIH": "إي فاينانس"}   # Arabic names the data feed lacks
+# Arabic names for when the data feed has none: every EGX stock by ticker, as listed by Halan Borsa (22 Dec 2026)
+AR_FIX = json.loads((Path(__file__).parent / "names_ar.json").read_text(encoding="utf-8"))
 # Arabic names that always win over the feed (20 Dec 2026): the feed had a ticker spelled out, an old company
 # name (CRST was Lift Slab Misr) or a short code the voice can't say; these follow the English names
 AR_NAME = {"TWSA": "توسع للتخصيم", "CRST": "كريست مارك", "ADCI": "العربية للأدوية", "RREI": "العربية للاستثمار العقاري",
@@ -103,11 +105,23 @@ AR_NAME = {"TWSA": "توسع للتخصيم", "CRST": "كريست مارك", "AD
            "RKAZ": "ركاز القابضة للاستثمارات المالية", "ARAB": "المطورون العرب القابضة", "EFIH": "إي فاينانس"}
 
 
+def ar_name(ticker, feed):
+    """the Arabic company name: our own fix, else the feed's, else the list (the feed gives the English name when it
+    has no Arabic one, as it did for TANM on 22 Dec 2026)"""
+    if AR_NAME.get(ticker):
+        return AR_NAME[ticker]
+    if feed and re.search(r"[\u0621-\u064a]", feed) and not re.search(r"[A-Za-z]", feed):
+        return feed
+    if ticker not in AR_FIX:
+        print(f"[names] WARNING: no Arabic name for {ticker}; add it to v2/names_ar.json", flush=True)
+    return AR_FIX.get(ticker) or feed
+
+
 def sname(s, lang, w=3):
     n = AR_NAME.get(s.get("name")) if lang == "ar" else None
     n = n or short_name(s, lang, w)
     if lang == "ar" and re.search(r"[A-Za-z]", n):
-        n = AR_FIX.get(s["name"]) or s["name"]   # no Arabic name: the voice spells the ticker in Arabic letters
+        n = short_name({"name": s["name"], "name_ar": AR_FIX.get(s["name"])}, "ar", w)   # no Arabic name: the voice spells the ticker in Arabic letters
     if _REG is not None:
         _REG.q(n)
     return n
@@ -308,7 +322,7 @@ def build(D):
         en10 = ("Here is the whole market at a glance: the forty largest companies, sized by market value and coloured by today's move. "
                 + opt("a", " ".join(f"Among the giants, {sname(known[x['name']], 'en') if x['name'] in known else R.q(x['name'])} moved {R.p(x['change'])}." for x in big)))
         ar10 = ("ودي خريطة السوق كله في نظرة واحدة: أكبر أربعين شركة، الحجم حسب القيمة السوقية واللون حسب حركة النهاردة. "
-                + opt("a", " ".join(f"ومن الشركات الكبيرة، {sname(known[x['name']], 'ar') if x['name'] in known else R.q(x['name'])} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big)))
+                + opt("a", " ".join(f"ومن الشركات الكبيرة، {sname(known.get(x['name']) or {'name': x['name'], 'name_ar': ar_name(x['name'], None)}, 'ar')} اتحرك {R.pw(x['change'])} في المية {'طالع' if x['change'] > 0 else 'نازل'}." for x in big)))
         en10 = en10.replace("+", "plus ").replace("−", "minus ").replace("%", " percent")
         add("heatmap", en10, ar10, "liquidity", cells=[(x["name"], x["cap"], R.p(x["change"]), x["change"]) for x in hm])
 

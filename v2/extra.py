@@ -108,7 +108,7 @@ def collect_extra(cfg, state_dir: Path, force=False, series=None):
         st = [s for s in _stocks_full() if s.get("close") and s.get("market_cap_basic")]
         ar = {r["symbol"]: r.get("description") for r in (collect._safe(collect.stocks, "ar") or [])}
         for s in st:
-            s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+            s["name_ar"] = script.ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
         D["stocks"] = st[:40]
     if series == "spotlight":
         used = (json.loads((state_dir / "spotlight_used.json").read_text())
