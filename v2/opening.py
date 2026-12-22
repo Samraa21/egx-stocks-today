@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "v2"))
 import collect  # noqa: E402
+import script  # noqa: E402
 
 STATE = ROOT / "state" / "last_open.json"
 
@@ -40,7 +41,7 @@ def fetch(force=False):
     st = collect.stocks("en")
     ar = {r["symbol"]: r.get("description") for r in (collect._safe(collect.stocks, "ar") or [])}
     for s in st:
-        s["name_ar"] = ar.get(s["symbol"]) or s.get("description")
+        s["name_ar"] = script.ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
     snap = ROOT / "state" / "last_snapshot.json"
     fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
     if snap.exists() and not force and json.loads(snap.read_text()).get("fingerprint") == fp:
