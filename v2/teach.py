@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import anim  # noqa: E402
 import look  # noqa: E402
+import make  # noqa: E402
 import motion  # noqa: E402
 from intro import A, ease  # noqa: E402
 from look import INK, fmt  # noqa: E402
@@ -203,7 +204,7 @@ def recap_points(L, en):
 
 def est(text, lang):
     """about how long the voice takes (only to avoid voicing lines that will be cut)"""
-    return len(text.split()) / (2.7 if lang == "en" else 2.1) + 0.4
+    return make.voice_secs(text, lang) + 0.4
 
 
 def spec(app, name, lang, scenes, D, F, thumb):

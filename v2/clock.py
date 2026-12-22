@@ -23,8 +23,8 @@ H = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "applica
 UTC = dt.timezone.utc
 
 # (name, weekdays Mon=0..Sun=6, UTC hour, UTC minute, workflow file, inputs)
+# 22 Dec 2026 (Mr Samra): one market review a day, at the close. The morning market-open Short is no longer made.
 JOBS = [
-    ("open", {6, 0, 1, 2, 3}, 8, 35, "morning.yml", {"kind": "open"}),
     ("daily", {6, 0, 1, 2, 3}, 12, 22, "daily.yml", {}),
     ("weekly", {4}, 7, 31, "daily.yml", {"weekly": "true"}),
     ("explainer", {4}, 9, 40, "morning.yml", {"kind": "explainer"}),

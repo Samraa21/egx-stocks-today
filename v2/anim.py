@@ -16,6 +16,11 @@ MUTED = (190, 190, 220)
 UP = (52, 211, 153)
 DOWN = (251, 113, 133)
 ACC = (250, 204, 21)
+# 22 Dec 2026 (Mr Samra: the long YouTube reviews get the 5-style look of the Shorts). LIVE = the review's graphics
+# are drawn on a clear layer and laid over a moving background (motion.LiveWide) when the video is put together,
+# with darker glass cards so the words stay easy to read over it. make.set_mode switches it on.
+LIVE = False
+_KEY = [(0, 0, 0)]
 FLAT = (148, 163, 184)
 TICKER_Y = 1000
 
@@ -143,9 +148,15 @@ class Canvas:
             self.t((88 - 30 * (1 - a), 214), sub, 24, "r", MUTED, a)
 
     def __init__(self, date_label, section):
-        self.base = background().copy()
-        self.ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.ov)
+        self.live = LIVE and type(self) is Canvas     # only the 16:9 review; the vertical Canvases keep their own
+        if self.live:   # drawn twice, on black and on white (draw() works out each pixel's see-through amount)
+            self.base = None
+            self.ov = Image.new("RGB", (W, H), _KEY[0])
+            self.d = ImageDraw.Draw(self.ov, "RGBA")
+        else:
+            self.base = background().copy()
+            self.ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            self.d = ImageDraw.Draw(self.ov)
         d = self.d
         d.text((60, 34), "EGX STOCKS TODAY", font=F(44, "x"), fill=WHITE)
         tw = d.textlength("EGX STOCKS TODAY", font=F(44, "x"))
@@ -160,8 +171,13 @@ class Canvas:
         x0, y0, x1, y1 = box
         y0 += dy
         y1 += dy
-        self.d.rounded_rectangle([x0, y0, x1, y1], 24, fill=(255, 255, 255, int(23 * a)),
-                                 outline=(255, 255, 255, int(51 * a)), width=1)
+        if self.live:   # glass card, as in the Shorts
+            self.d.rounded_rectangle([x0, y0, x1, y1], 24, fill=(22, 22, 60, int(190 * a)),
+                                     outline=(255, 255, 255, int(60 * a)), width=2)
+            self.d.line([(x0 + 24, y0 + 1), (x1 - 24, y0 + 1)], fill=(255, 255, 255, int(90 * a)), width=2)
+        else:
+            self.d.rounded_rectangle([x0, y0, x1, y1], 24, fill=(255, 255, 255, int(23 * a)),
+                                     outline=(255, 255, 255, int(51 * a)), width=1)
         if hl > 0:
             self.d.rounded_rectangle([x0, y0, x1, y1], 24, outline=A(ACC, hl * a), width=3)
         return y0
@@ -204,6 +220,8 @@ class Canvas:
         return w
 
     def frame(self):
+        if self.live:
+            return self.ov                      # clear layer: the moving background goes under it later
         return Image.alpha_composite(self.base, self.ov).convert("RGB")
 
 
@@ -732,11 +750,33 @@ def draw(scene, date_label, p, beat=-1, bp=0.0):
     fn = {"hook": s_hook, "egx30": s_egx30, "market": s_market, "drivers": s_drivers, "why": s_why,
           "most": s_most, "sectors": s_sectors, "heatmap": s_heatmap, "fx": s_fx, "gold": s_gold,
           "watch": s_watch, "outro": s_outro, "days": s_sectors, "lesson": s_lesson}.get(k)
+    if LIVE and not _KEY[1:]:
+        _KEY.append(1)
+        try:
+            layers = []
+            for key in ((0, 0, 0), (255, 255, 255)):
+                _KEY[0] = key
+                layers.append(draw(scene, date_label, p, beat, bp))
+        finally:
+            _KEY[:] = [(0, 0, 0)]
+        return unmatte(*layers)
     if k in ("gainers", "losers"):
         s_movers(C, v, p, beat, bp, k)
     else:
         fn(C, v, p, beat, bp)
     return C.frame()
+
+
+def unmatte(on_black, on_white):
+    """the same picture drawn on black and on white -> one see-through layer (RGBA) that looks exactly the same
+    over any background, so the review's graphics can sit on the moving background"""
+    import numpy as np
+    b = np.asarray(on_black, dtype=np.float32)
+    w = np.asarray(on_white, dtype=np.float32)
+    a = np.clip(255.0 - (w - b).mean(axis=2), 0, 255)
+    rgb = np.where(a[..., None] > 0, b * 255.0 / np.maximum(a[..., None], 1), 0)
+    out = np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
 def ticker_strip(items, height=80):

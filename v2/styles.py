@@ -1036,7 +1036,7 @@ def fit_length(spec, lang, work, silent):
     total = lambda: timeline(cd + ed)[2]
     while extra and total() < TARGET - 2.5:
         x = extra.pop(0)
-        if total() + len(x[0].split()) / (2.9 if lang == "en" else 2.3) + 0.35 > LIMIT:
+        if total() + make.voice_secs(x[0], lang) + 0.35 > LIMIT:
             continue                                   # clearly too long to fit: try the next one, don't voice it
         xp, xd = voice([x])
         if timeline(cd + xd + ed)[2] > LIMIT:
@@ -1071,8 +1071,9 @@ def render(spec, D, out, silent, fname=None):
     texts = [sc[0] for sc in scenes]
     starts, slots, T = timeline(durs)
     rate = 1.0
-    if T > LIMIT:   # still long: say it a little faster (never more than 12%), so it stays a Short
-        rate = min(1.12, (sum(durs) + 0.2) / max(1.0, LIMIT - (T - sum(durs))))
+    if T > LIMIT:   # still long: say it a little faster (never more than 20%; tests need at most 1%), so it stays a Short
+        rate = min(1.2, (sum(durs) + 0.2) / max(1.0, LIMIT - (T - sum(durs))))
+        print(f"[styles] {spec['name']}: {T:.1f}s, voice sped up x{rate:.3f} to stay under 60 s", flush=True)
         for pth in paths:
             js = pth.with_suffix(".json")
             js.write_text(json.dumps([[w[0] / rate, w[1] / rate, w[2]] for w in json.loads(js.read_text())], ensure_ascii=False))
