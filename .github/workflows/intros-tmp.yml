@@ -25,9 +25,14 @@ jobs:
           path: voice_cache
           key: intros-${{ github.run_id }}
           restore-keys: intros-
-      - run: python -u v2/intro.py "$PWD/out"
       - run: |
-          mkdir /tmp/s && cp out/* /tmp/s/ && cd /tmp/s && git init -q -b share-intros-dec22
+          python -u v2/intro.py "$PWD/out" tiktok basics
+          cp out/intro_captions.txt /tmp/c1.txt
+          python -u v2/intro.py "$PWD/out" instagram basics
+      - run: |
+          rm out/intro_captions.txt
+          git clone -q --depth 1 -b share-intros-dec22 https://github.com/${{ github.repository }} /tmp/o
+          mkdir /tmp/s && cp /tmp/o/* /tmp/s/ && cp out/*.mp4 out/*.jpg /tmp/s/ && cd /tmp/s && git init -q -b share-intros-dec22
           git config user.name egx-bot && git config user.email egx-bot@users.noreply.github.com
           git add . && git commit -qm "intros ${{ github.run_id }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" share-intros-dec22

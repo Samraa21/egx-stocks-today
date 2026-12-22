@@ -94,7 +94,7 @@ CTA = {   # spoken line, big word, small line
                               "تابع الصفحة", "البورصة في ستين ثانية كل يوم تداول"),
     ("tiktok", "basics"): ("Follow to learn the market one minute at a time. Comment the word you want explained first.",
                            "FOLLOW + COMMENT", "one minute, every trading day"),
-    ("instagram", "basics"): ("Save this for later, and follow to learn the market one minute at a time.", "SAVE + FOLLOW", "one minute, every trading day"),
+    ("instagram", "basics"): ("Save this for later, send it to a friend who's new to it, and follow to learn the market one minute at a time.", "SAVE + FOLLOW", "one minute, every trading day"),
     ("facebook", "basics"): ("تابع الصفحة وافهم البورصة دقيقة بدقيقة، واكتب في الكومنتات أول كلمة عايزنا نشرحها.",
                              "تابع الصفحة", "دقيقة واحدة كل يوم تداول"),
 }
@@ -396,7 +396,7 @@ def scenes(app, kind, F):
             (S(f"Green means up, red means down. On the 21st of December, {DAY['up']} stocks rose and {DAY['down']} fell.",
                f"الأخضر يعني السهم طلع، والأحمر يعني نزل. يوم واحد وعشرين ديسمبر، {DAY['up']} سهم طلعوا، و{DAY['down']} نزلوا."),
              greenred, [(0.1, "riser")]),
-            (S("But the EGX30 still rose that day. A rising index doesn't mean every stock rose.",
+            (S("But the EGX30 still rose that day. Bigger companies count for more in it, so a rising index doesn't mean every stock rose.",
                "ومع كده، EGX30 طلع في نفس اليوم. يعني لما المؤشر يطلع، مش معناه إن كل الأسهم طلعت."), twist, [(0.3, "ding"), (None, "buzz")]),
             (S("We explain days like that in sixty seconds, every trading day.", "وده اللي بنشرحه هنا في ستين ثانية، كل يوم تداول."),
              promise, [(0.3, "hit")]),
