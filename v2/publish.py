@@ -227,6 +227,19 @@ def save_state(s):
     STATE.write_text(json.dumps(s, indent=1, ensure_ascii=False))
 
 
+def refresh_state():
+    """The job that waits for the tap can be hours old. Read the state from main again before acting on the tap, so it
+    never posts something already posted by hand, nor saves its old copy over newer notes (happened 22 Dec 2026)."""
+    repo, tok = env("GITHUB_REPOSITORY"), env("GITHUB_TOKEN")
+    if not (repo and tok):
+        return
+    r = requests.get(f"https://api.github.com/repos/{repo}/contents/state/published.json?ref=main", timeout=60,
+                     headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github.raw+json"})
+    if r.status_code != 200:
+        raise RuntimeError(f"couldn't read the latest state ({r.status_code})")
+    save_state(r.json())
+
+
 # ---------- steps ----------
 def yt_latest_long(tok, lang):
     """the newest long review already on the channel in this language: the end slide's 'yesterday's review'"""
@@ -478,6 +491,23 @@ def handle(upds, pack_for):
         what, _, run_id = q.get("data", "").partition(":")
         tg("answerCallbackQuery", callback_query_id=q["id"], text="Posting…" if what == "ok" else "Skipped")
         tg("editMessageReplyMarkup", chat_id=me, message_id=q["message"]["message_id"], reply_markup={"inline_keyboard": []})
+        for k in range(4):
+            try:
+                refresh_state()
+                break
+            except Exception as e:
+                print(f"state refresh, try {k + 1}: {e}")
+                time.sleep(10)
+        else:
+            # without the latest state it could post twice or overwrite newer notes, so nothing is saved
+            tg("sendMessage", chat_id=me, text="Skipped: nothing was posted." if what == "no" else
+               "Nothing posted: I couldn't check what is already posted. Please run it again.")
+            yield run_id
+            continue
+        if load_state().get(run_id, {}).get("done"):
+            tg("sendMessage", chat_id=me, text="These videos were already handled, so nothing was posted or changed.")
+            yield run_id
+            continue
         if what == "ok":
             pack = pack_for(run_id)
             if pack:
