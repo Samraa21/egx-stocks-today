@@ -147,6 +147,8 @@ class Canvas:
         if sub:
             self.t((88 - 30 * (1 - a), 214), sub, 24, "r", MUTED, a)
 
+    live = False      # the vertical Canvases (Shorts) never use the LIVE look
+
     def __init__(self, date_label, section):
         self.live = LIVE and type(self) is Canvas     # only the 16:9 review; the vertical Canvases keep their own
         if self.live:   # drawn twice, on black and on white (draw() works out each pixel's see-through amount)

@@ -49,10 +49,10 @@ SEG_X = {"intro": ("Intro", "المقدمة"), "facts": ("The basics", "الأس
          "dollar": ("In dollar terms", "بالدولار"), "outro": ("Outro", "الختام"),
          **{f"q{i}": (f"Question {i}", f"السؤال {i}") for i in range(1, 6)}}
 SEG_TITLE = {"hook": "Intro", "overview": "Market overview", "drivers": "What moved the market",
-             "movers": "Top gainers & losers", "liquidity": "Most traded, sectors & heatmap",
+             "movers": "Top gainers & losers", "liquidity": "Most traded & sectors",
              "egp": "The Egyptian pound", "gold": "Gold & silver", "watch": "What to watch", "lesson": "Beginner lesson", "outro": "Outro"}
 SEG_TITLE_AR = {"hook": "المقدمة", "overview": "نظرة على السوق", "drivers": "إيه اللي حرك السوق",
-                "movers": "الأكثر ارتفاعاً وانخفاضاً", "liquidity": "الأكثر تداولاً والقطاعات وخريطة السوق",
+                "movers": "الأكثر ارتفاعاً وانخفاضاً", "liquidity": "الأكثر تداولاً والقطاعات",
                 "egp": "الجنيه المصري", "gold": "الدهب والفضة", "watch": "نتابع إيه", "lesson": "درس للمبتدئين", "outro": "الختام"}
 
 
@@ -836,7 +836,7 @@ DAILY_SHORT_GROUPS = list(SHORT_GROUPS)
 WEEKLY_SHORT_GROUPS = [("THE WEEK ON THE EGX", ["hook", "egx30", "days"]),
                        ("THE WEEK'S GAINERS & LOSERS", ["gainers", "losers", "why"]),
                        ("EGP · GOLD · NEXT WEEK", ["fx", "gold", "watch"])]
-SHORT_MIN, SHORT_MAX = 65.0, 88.0   # Facebook Reels stop at 90 s
+SHORT_MIN, SHORT_MAX = 50.0, 59.4   # 22 Dec 2026 (Mr Samra): every Short on every app is under 60 s
 FONTS_DIR = ROOT / "fonts"
 
 
@@ -971,7 +971,7 @@ def full_line(line, d, full):
 
 
 def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
-    """native 9:16 Shorts, 65-90 s: own vertical layout, same voice lines as the long video, captions burned in"""
+    """native 9:16 Shorts, 50-59.4 s: own vertical layout, same voice lines as the long video, captions burned in"""
     made = []
     fdt = 1 / FPS
     cta_slot = cta_dur + 0.4
@@ -979,7 +979,7 @@ def shorts(scenes, lang, starts, durs, long_video, D, out_dir, work, cta_dur):
         idx = scene_idx(scenes, ks)
         sel, tot = [], 0.0
         for j in idx:
-            if tot + durs[j] + PAD + cta_slot <= SHORT_MAX or not sel:
+            if tot + durs[j] + PAD + cta_slot <= SHORT_MAX:   # a scene that would push it past 60 s is left out
                 sel.append(j)
                 tot += durs[j] + PAD
         if not sel:
@@ -1201,7 +1201,7 @@ def set_mode(D):
         DRAW, DRAW_V, VFN = anim_x.draw, anim_x.draw_v, anim_x.FN_V
         MAX_SECS, SHORT_MIN = 720, 0.0      # no trimming; Shorts keep their natural length
         return extra.build, script.dlabel(D["review_date"], "en")
-    DRAW, DRAW_V, VFN, SHORT_MIN = anim.draw, anim_v.draw_v, anim_v.FN, 65.0
+    DRAW, DRAW_V, VFN, SHORT_MIN = anim.draw, anim_v.draw_v, anim_v.FN, 50.0
     live_look(D)
     if D.get("mode") == "weekly":
         import weekly
