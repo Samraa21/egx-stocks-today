@@ -349,6 +349,11 @@ def build_weekly(cfg, state_dir: Path, force=False):
     thu = now - dt.timedelta(days=(now.weekday() - 3) % 7)              # the Thursday that ended the week
     week_start = (thu - dt.timedelta(days=5)).strftime("%Y-%m-%d")     # Saturday before
     days = [r for r in hist.get("EGX30", []) if r["date"] >= week_start]
+    # the index's week = Thursday's close against the last close of the week before, from the stored daily closes
+    # (TradingView's 1-week figure can start a day off); without both closes, TradingView's figure stays
+    e30, before = idx["EGX30"], [r for r in hist.get("EGX30", []) if r["date"] < week_start and r.get("close")]
+    if before and days and (dt.date.fromisoformat(week_start) - dt.date.fromisoformat(before[-1]["date"])).days <= 7:
+        e30["Perf.W"] = (e30["close"] / before[-1]["close"] - 1) * 100
     data = {
         "mode": "weekly",
         "session_date": thu.strftime("%Y-%m-%d"),
