@@ -114,7 +114,7 @@ def gold_local():
     return out
 
 
-NEWS_WINDOW = "1d"     # the Friday review sets "7d"
+NEWS_WINDOW = "1d"     # the Saturday review sets "7d"
 
 
 def _rss(q, lang):
@@ -289,12 +289,12 @@ def build(cfg, state_dir: Path, force=False):
 
 
 def build_weekly(cfg, state_dir: Path, force=False):
-    """Friday review: the week that ended at Thursday's close. Same sources as the daily video.
+    """Saturday review: the week that ended at Thursday's close. Same sources as the daily video.
     Week moves use TradingView's 1-week performance (Perf.W) at Thursday's close."""
     global NEWS_WINDOW
     now = now_cairo()
-    if now.weekday() != 4 and not force:
-        raise NoNewSession("The weekly review runs on Fridays.")
+    if now.weekday() != 5 and not force:
+        raise NoNewSession("The weekly review runs on Saturdays.")
     wf = state_dir / "last_weekly.json"
     if wf.exists() and not force and json.loads(wf.read_text()).get("date") == now.strftime("%Y-%m-%d"):
         raise NoNewSession("This week's review was already made (backup run).")
@@ -346,9 +346,9 @@ def build_weekly(cfg, state_dir: Path, force=False):
         movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
     hist_file = state_dir / "history.json"
     hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
-    week_start = (now - dt.timedelta(days=6)).strftime("%Y-%m-%d")     # Saturday before
+    thu = now - dt.timedelta(days=(now.weekday() - 3) % 7)              # the Thursday that ended the week
+    week_start = (thu - dt.timedelta(days=5)).strftime("%Y-%m-%d")     # Saturday before
     days = [r for r in hist.get("EGX30", []) if r["date"] >= week_start]
-    thu = now - dt.timedelta(days=1)
     data = {
         "mode": "weekly",
         "session_date": thu.strftime("%Y-%m-%d"),

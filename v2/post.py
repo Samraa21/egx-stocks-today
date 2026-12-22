@@ -141,7 +141,7 @@ class _Fit:
 
 # ---------------------------------------------------------------- 2 posts a day (Mr Samra, 2 Dec 2026)
 def _week_view(D):
-    """Friday: same cards, but every move is the week's move"""
+    """Saturday: same cards, but every move is the week's move"""
     import copy
     D2 = copy.deepcopy(D)
     for v in D2["indices"].values():
@@ -152,7 +152,7 @@ def _week_view(D):
 
 
 def daily_posts(D, R, out_dir):
-    """post 1: the numbers card; post 2: the top movers card. Friday: the week's versions."""
+    """post 1: the numbers card; post 2: the top movers card. Saturday: the week's versions."""
     weekly = D.get("mode") == "weekly"
     D1 = _week_view(D) if weekly else D
     instagram(D1, R, out_dir)

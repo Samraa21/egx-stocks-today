@@ -1,4 +1,4 @@
-"""Friday weekly review (8-12 min): the week that ended at Thursday's close, in English and Arabic.
+"""Saturday weekly review (8-12 min): the week that ended at Thursday's close, in English and Arabic.
 
 Same rules as the daily script: every number goes through the Reg registry so the checker can prove it comes
 from data.json; sections with missing data are dropped; no buy/sell wording. Scene kinds reuse the daily
@@ -323,9 +323,9 @@ def build(D):
     add("outro",
         recap_en + "That's the week on the Egyptian Exchange. All the numbers in this video come from TradingView, the Central Bank of Egypt "
         "and Egyptian gold price sites, and the headlines from Google News. This video shows data only and is not investment advice, "
-        "and the voice is AI generated. Subscribe to EGX Stocks Today for a review after every trading session, and a weekly review every Friday.",
+        "and the voice is AI generated. Subscribe to EGX Stocks Today for a review after every trading session, and a weekly review every Saturday.",
         recap_ar + "ده كان ملخص الأسبوع في البورصة المصرية. كل الأرقام في الفيديو ده من تريدنج فيو والبنك المركزي المصري ومواقع أسعار الدهب في مصر، "
         "والأخبار من جوجل نيوز. الفيديو ده بيعرض بيانات بس ومش توصية استثمارية، والصوت معمول بالذكاء الاصطناعي. "
-        "اشترك في البورصة المصرية اليوم عشان توصلك مراجعة بعد كل جلسة، ومراجعة أسبوعية كل جمعة.",
+        "اشترك في البورصة المصرية اليوم عشان توصلك مراجعة بعد كل جلسة، ومراجعة أسبوعية كل يوم سبت.",
         "outro", close=R.n(e["close"]), change=R.p(w), raw_change=w)
     return sc, R

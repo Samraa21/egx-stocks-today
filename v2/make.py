@@ -1182,7 +1182,7 @@ LIVE_STYLE = ["twist"]
 
 
 def live_look(D):
-    """22 Dec 2026 (Mr Samra): the long reviews (daily and Friday) get the Shorts' 5-style look, same content: the
+    """22 Dec 2026 (Mr Samra): the long reviews (daily and Saturday) get the Shorts' 5-style look, same content: the
     moving background, glass cards and the colours of that day's close Short style (styles.CLOSE_BY_DAY)."""
     import motion
     import styles
@@ -1193,7 +1193,7 @@ def live_look(D):
 
 
 def set_mode(D):
-    """daily vs Friday weekly review: which script, graphics wording, Shorts and length limit"""
+    """daily vs Saturday weekly review: which script, graphics wording, Shorts and length limit"""
     global MAX_SECS, SHORT_GROUPS, DRAW, DRAW_V, VFN, SHORT_MIN
     if D.get("mode") == "extra":
         import anim_x
@@ -1431,7 +1431,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
 def main():
     """
       make.py                         everything on one machine (local tests)
-      make.py --stage data            fetch the numbers -> videos/<date>/data.json  (add --weekly on Fridays)
+      make.py --stage data            fetch the numbers -> videos/<date>/data.json  (add --weekly on Saturdays)
       make.py --stage build --data F --lang en --part review     one piece (GitHub runs 4 of these at once)
     """
     args = sys.argv[1:]

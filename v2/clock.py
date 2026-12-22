@@ -24,9 +24,10 @@ UTC = dt.timezone.utc
 
 # (name, weekdays Mon=0..Sun=6, UTC hour, UTC minute, workflow file, inputs)
 # 22 Dec 2026 (Mr Samra): one market review a day, at the close. The morning market-open Short is no longer made.
+# The weekly review is made on Saturday; Friday has the money explainer only.
 JOBS = [
     ("daily", {6, 0, 1, 2, 3}, 12, 22, "daily.yml", {}),
-    ("weekly", {4}, 7, 31, "daily.yml", {"weekly": "true"}),
+    ("weekly", {5}, 7, 31, "daily.yml", {"weekly": "true"}),
     ("explainer", {4}, 9, 40, "morning.yml", {"kind": "explainer"}),
 ]
 WINDOW = dt.timedelta(hours=3)        # a job may still start up to 3 h after its time

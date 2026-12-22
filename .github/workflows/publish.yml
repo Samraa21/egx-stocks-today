@@ -9,8 +9,8 @@ on:
     types: [completed]
     branches: [main]          # test runs on other branches never ask to post
   schedule:
-    # backup check for a late tap, every 10 min 13:00-22:00 UTC (Sun-Fri)
-    - cron: "*/10 13-22 * * 0-5"
+    # backup check for a late tap, every 10 min 13:00-22:00 UTC (every day; Saturday = the weekly review)
+    - cron: "*/10 13-22 * * *"
   workflow_dispatch:
     inputs:
       cmd:
