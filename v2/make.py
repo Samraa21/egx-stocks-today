@@ -1307,7 +1307,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
     # counts that language's items (the Arabic news list can be shorter than the English one) and draws its own
     # headlines, so the highlight always sits on the item the voice is reading.
     if not weekly_mode and not extra_mode:
-        fit_five(scenes, langs)
+        fit_five(scenes, ("en", "ar"))   # both languages drop the same scenes, so EN and AR say the same
     one = langs[0] if len(langs) == 1 else None
     anim.VIS_LANG = one or "en"
     for sc in scenes:
@@ -1326,6 +1326,17 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
         sc["_full"] = {lang: sc[lang] for lang in ("en", "ar")}
         for lang in ("en", "ar"):
             sc[lang] = script.cut(sc[lang])
+    # 22 Dec 2026: pick the wording that fits 5 minutes before voicing (real voice speed), so lines aren't paid for twice
+    start = {lang: "" for lang in langs}
+    if not weekly_mode and not extra_mode:
+        for lang in langs:
+            for lv in ["", *"abcde"]:
+                start[lang] = lv
+                if sum(voice_secs(script.cut(sc["_full"][lang], lv), lang) + PAD for sc in scenes) <= MAX_SECS:
+                    break
+            for sc in scenes:
+                sc[lang] = script.cut(sc["_full"][lang], start[lang])
+            print(f"[length] {lang}: starting with cut level '{start[lang] or '-'}' (estimate at real voice speed)", flush=True)
     jobs = [(clean(s[lang]), lang, work / f"{lang}_{i:02d}.mp3") for lang in langs for i, s in enumerate(scenes)]
     if "shorts" in parts:   # only the weekly review's own Shorts still use this ending (daily Shorts: shorts2.py)
         jobs += [(script.SHORT_CTA[lang], lang, work / f"{lang}_cta.mp3") for lang in langs]
@@ -1333,7 +1344,7 @@ def build_parts(D, langs, parts, out, silent=False, extras=True):
     durs_all = {lang: res[k * len(scenes):(k + 1) * len(scenes)] for k, lang in enumerate(langs)}
     cta_durs = dict(zip(langs, res[len(langs) * len(scenes):])) if "shorts" in parts else {}
     for lang in langs:
-        for level in "abcde":
+        for level in [lv for lv in "abcde" if lv > start[lang]]:
             total = sum(slot(sc, d) for sc, d in zip(scenes, durs_all[lang]))
             if total <= MAX_SECS:
                 break
