@@ -30,20 +30,28 @@
  },
  "last_long": {
   "ar": {
-   "id": "W7JoSirnUr0",
-   "date": "2026-12-22",
-   "close": 50609.3,
-   "chg": 0.38739239100250505
+   "id": "YmOGCC8TQ6Q",
+   "date": "2026-12-23",
+   "close": 50806.14,
+   "chg": 0.38894
   },
   "en": {
-   "id": "wxw4EUHfUvs",
-   "date": "2026-12-22",
-   "close": 50609.3,
-   "chg": 0.38739239100250505
+   "id": "nwuC6prkTlE",
+   "date": "2026-12-23",
+   "close": 50806.14,
+   "chg": 0.38894
   }
  },
  "yt_playlists": {
   "en": "PLNbQjZ0tdNVM",
   "ar": "PLP5RNyP7AS8E"
+ },
+ "51331110764": {
+  "done": true,
+  "at": "2026-12-23T16:55+02:00"
+ },
+ "51356374985": {
+  "done": true,
+  "at": "2026-12-23T16:55+02:00"
  }
 }
