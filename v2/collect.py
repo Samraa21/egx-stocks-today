@@ -15,6 +15,7 @@ import requests
 
 from local_prices import cbe_rates
 from script import ar_name
+import truth
 
 H = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/120 Safari/537.36"}
@@ -25,7 +26,7 @@ IDX_COLS = ["name", "close", "change", "change_abs", "open", "high", "low",
             "Perf.W", "Perf.1M", "Perf.YTD", "price_52_week_high", "price_52_week_low"]
 STK_COLS = ["name", "description", "close", "change", "change_abs", "volume", "Value.Traded",
             "market_cap_basic", "sector", "Perf.W", "earnings_release_next_date",
-            "dividend_ex_date_upcoming"]
+            "dividend_ex_date_upcoming", "open", "high", "low"]
 
 
 class NoNewSession(Exception):
@@ -134,10 +135,31 @@ def _rss(q, lang):
     return out
 
 
-EG_WORDS = ["egypt", "egx", "cairo", "cbe", "egyptian", "pound", "مصر", "البورصة", "المصري", "المركزي", "الجنيه"]
+EG_WORDS = ["egypt", "egx", "cairo", "egyptian", "مصر", "البورصة", "المصري", "المركزي", "الجنيه"]
 SKIP_WORDS = ["football", "match", "سعر الذهب", "اسعار الذهب", "أسعار الذهب", "horoscope", "boeing", "flightradar",
               "sgx:", "guide", "roadmap", "students develop", "مباراة", "الدوري"]
+# another country's market or central bank ("البورصة الكويتية"): only kept when the headline also names Egypt
+FOREIGN = re.compile(r"السعودي|الكويت|دبي|أبوظبي|ابوظبي|قطر|الأردن|البحرين|مسقط|الإمارات|المغرب|تونس|وول ستريت|الأمريكي|الاميركي|الأميركي|اليابان|"
+                     r"الصين|أوروب|تركيا|لندن|باكستان|saudi|kuwait|dubai|qatar|wall street|nasdaq|nikkei|british|sterling", re.I)
 SKIP_SOURCES = ["Global Advisory Experts", "Simply Wall St", "Flightradar24", "ad-hoc-news.de"]
+
+
+def readable(title, lang):
+    """a headline the voice can say: no foreign words inside an Arabic one (EGX, EGX30 and tickers are fine), no Arabic
+    in an English one"""
+    if lang == "ar":
+        return bool(re.search(r"[\u0621-\u064a]", title)) and not re.search(r"[A-Za-z]*[a-z][A-Za-z]*", title)
+    return not re.search(r"[\u0600-\u06ff]", title)
+
+
+def fresh(h):
+    """really from the last day (or week): Google sometimes returns older pages"""
+    from email.utils import parsedate_to_datetime
+    try:
+        age = dt.datetime.now(dt.timezone.utc) - parsedate_to_datetime(h["pub"])
+    except (TypeError, ValueError, KeyError):
+        return True
+    return age < dt.timedelta(days=8 if NEWS_WINDOW == "7d" else 1.5)
 
 
 def news(lang):
@@ -154,7 +176,9 @@ def news(lang):
             if (not any(w in low for w in EG_WORDS) or any(w in low for w in SKIP_WORDS)
                     or h["source"] in SKIP_SOURCES):
                 continue
-            if lang == "en" and not (h["source"] or "").isascii():
+            if FOREIGN.search(t) and not re.search(r"egypt|egx|cairo|مصر", low):
+                continue
+            if not readable(t, lang) or (lang == "en" and not (h["source"] or "").isascii()) or not fresh(h):
                 continue
             seen.add(key)
             out.append(h)
@@ -173,27 +197,48 @@ def news_for(stock_en, lang):
         return None
     q = f'"{keys[0]}" ' + ("EGX" if lang == "en" else "البورصة")
     for h in _safe(_rss, q, lang) or []:
-        if all(k in h["title"].lower() for k in keys):
+        low = h["title"].lower()
+        if (all(re.search(rf"(?<!\w)(و|ب|ل)?{re.escape(k)}(?!\w)", low) for k in keys) and readable(h["title"], lang) and fresh(h)
+                and (len(keys) > 1 or any(w in low for w in EG_WORDS))):
             return h
     return None
 
 
-def drop_stale(st, state_dir, today):
-    """23 Dec 2026: the feed keeps an untraded stock's last move and volume, so stocks that did not trade were counted as
-    risers and fallers. Same close and same volume as at the last session = it did not trade today: no move, no value."""
+def load_saved(state_dir, today):
+    """(date, {symbol: [close, volume, open, high, low]}) of the last session before today"""
     f = state_dir / "last_prices.json"
     old = json.loads(f.read_text()) if f.exists() else {}
-    base = old.get("prev") if old.get("date") == today else old.get("rows")
-    rows = {s["symbol"]: [s.get("close"), s.get("volume")] for s in st}
+    return (old.get("prev_date") or "", old.get("prev") or {}) if old.get("date") == today else (old.get("date") or "", old.get("rows") or {})
+
+
+def untraded(s, was):
+    """the feed keeps an untraded stock's last move and volume, so stocks that did not trade were counted as risers and
+    fallers (23 Dec 2026). Same volume, or the same open, high and low, as at the last session = it did not trade today."""
+    if not s.get("volume"):
+        return True
+    if not was:
+        return False
+    if s["volume"] == was[1] and (s["volume"] > 100 or s.get("close") == was[0]):
+        return True
+    ohl = [s.get("open"), s.get("high"), s.get("low")]
+    return len(was) >= 5 and None not in ohl and ohl == was[2:5] and len(set(ohl)) > 1
+
+
+def drop_stale(st, state_dir, today):
+    date, base = load_saved(state_dir, today)
+    rows = {s["symbol"]: [s.get(k) for k in ("close", "volume", "open", "high", "low")] for s in st}
     n = 0
     for s in st:
-        if not s.get("volume") or (base and base.get(s["symbol"]) == rows[s["symbol"]]):
+        if untraded(s, base.get(s["symbol"])):
             s.update({"stale": True, "change_abs": 0, "Value.Traded": 0})
             if s.get("change") is not None:
                 s["change"] = 0
             n += 1
-    f.write_text(json.dumps({"date": today, "rows": rows, "prev": base or {}}, separators=(",", ":")))
+    (state_dir / "last_prices.json").write_text(json.dumps({"date": today, "rows": rows, "prev_date": date, "prev": base}, separators=(",", ":")))
     print(f"[collect] {n} of {len(st)} stocks did not trade today" + ("" if base else " (no earlier session saved yet)"), flush=True)
+    if n > 0.85 * len(st):
+        raise NoNewSession("Almost no stock traded: no session today (holiday).")
+    return date, base
 
 
 def correct(D, state_dir):
@@ -218,13 +263,9 @@ def correct(D, state_dir):
 
 
 def refresh(D, state_dir):
-    """a remake of the same day: the numbers stay, the headlines are fetched again (now with the closing ones), and
-    today's prices are saved so the next session can tell which stocks did not trade"""
+    """a remake of the same day: the numbers stay, the headlines are fetched again (now with the closing ones)"""
     if D.get("mode") or D["session_date"] != now_cairo().strftime("%Y-%m-%d"):
         return D
-    st = _safe(stocks, "en")
-    if st:
-        drop_stale(st, state_dir, D["session_date"])
     correct(D, state_dir)
     for lang in ("en", "ar"):
         D[f"news_{lang}"] = _safe(news, lang) or D.get(f"news_{lang}") or []
@@ -251,20 +292,46 @@ def build(cfg, state_dir: Path, force=False):
         now = now_cairo()
     t = now.strftime("%Y-%m-%d %H:%M Cairo")
 
-    idx = indices()
-    if "EGX30" not in idx:
-        raise RuntimeError("EGX30 missing from TradingView. No video with missing data.")
+    # Before the 10:00 Cairo open, the feed still shows the previous session's close.
+    sess = now
+    if now.hour < 10:
+        sess = now - dt.timedelta(days=1)
+        while sess.weekday() in (4, 5):
+            sess -= dt.timedelta(days=1)
+    today = sess.strftime("%Y-%m-%d")
+    hist_file = state_dir / "history.json"
+    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
+    notes = []
+    for k in range(7):          # wait until both sources show the same close (Yahoo can be a few minutes behind)
+        idx, y = indices(), truth.yahoo_index()
+        if "EGX30" not in idx:
+            raise RuntimeError("EGX30 missing from TradingView. No video with missing data.")
+        try:
+            if not force and not truth.had_session(idx["EGX30"], y, today, hist["EGX30"]):
+                raise NoNewSession("The EGX30 has not moved since the last session (holiday).")
+            truth.confirm_index(idx["EGX30"], y, today, hist["EGX30"], notes)
+            break
+        except truth.NotSettled as e:
+            if k == 6:
+                raise
+            print(f"[truth] {e}: looking again in 3 minutes", flush=True)
+            import time
+            time.sleep(180)
     st = stocks("en")
     ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
     for s in st:
         s["name_ar"] = ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
 
-    fp = [idx["EGX30"]["close"]] + [s["close"] for s in st[:15]]
-    if sf.exists() and not force:
-        if json.loads(sf.read_text()).get("fingerprint") == fp:
-            raise NoNewSession("Data unchanged since the last run (holiday / no session).")
-
-    drop_stale(st, state_dir, now.strftime("%Y-%m-%d"))
+    saved_date, saved = drop_stale(st, state_dir, today)
+    closes = _safe(truth.yahoo_closes, [s["name"] for s in st] + list(truth.CALENDAR)) or {}
+    days = truth.sessions(closes)
+    hist["EGX30"] = truth.heal(hist["EGX30"], today, days, y, notes)
+    prev_day = max([r["date"] for r in hist["EGX30"] if r["date"] < today], default="")
+    truth.official_moves(st, closes, saved if saved_date == prev_day else {}, today, prev_day, notes)
+    for k, e in idx.items():
+        h = hist.setdefault(k, [])
+        truth.moves(e, h, today, (hist.get("year_end") or {}).get(k))
+        hist[k] = ([r for r in h if r["date"] != today] + [{"date": today, "close": e["close"], "source": TV}])[-260:]
     traded = [s for s in st if s.get("change") is not None and s.get("close")]
     # EGX price limits make a real one-day move above ~20% very rare; bigger jumps are almost always a feed
     # glitch or a split/bonus-share adjustment. Leave those stocks out rather than show a wrong number.
@@ -272,10 +339,10 @@ def build(cfg, state_dir: Path, force=False):
     for s in odd:
         print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% looks like a data/split error", flush=True)
     traded = [s for s in traded if abs(s["change"]) <= 20]
-    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
+    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"] and truth.rankable(s)]
     gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
     losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
-    most = sorted(traded, key=lambda s: -(s.get("Value.Traded") or 0))[:5]
+    most = sorted([s for s in traded if truth.rankable(s)], key=lambda s: -(s.get("Value.Traded") or 0))[:5]
 
     caps = [s for s in traded if s.get("market_cap_basic")]
     mcap = sum(s["market_cap_basic"] for s in caps)
@@ -308,19 +375,6 @@ def build(cfg, state_dir: Path, force=False):
     for s in gainers[:3] + losers[:3]:
         movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
 
-    hist_file = state_dir / "history.json"
-    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
-    # Before the 10:00 Cairo open, the feed still shows the previous session's close.
-    sess = now
-    if now.hour < 10:
-        sess = now - dt.timedelta(days=1)
-        while sess.weekday() in (4, 5):
-            sess -= dt.timedelta(days=1)
-    today = sess.strftime("%Y-%m-%d")
-    h30 = [r for r in hist.get("EGX30", []) if r["date"] != today]
-    h30.append({"date": today, "close": idx["EGX30"]["close"], "source": TV})
-    hist["EGX30"] = h30[-120:]
-
     data = {
         "session_date": today,
         "fetched_at": t,
@@ -340,15 +394,28 @@ def build(cfg, state_dir: Path, force=False):
         "egx30_history": hist["EGX30"][-30:],
         "min_value_traded": cfg["min_value_traded_egp"],
     }
+    return finish(data, state_dir, hist, notes, sf)
+
+
+def finish(data, state_dir, hist, notes, stamp):
+    """the last look at the numbers, then the state is saved; a day that fails is not marked as made, so it can be tried again"""
+    truth.tidy(data, notes)
+    correct(data, state_dir)
+    data["checks"] = notes
+    for n in notes:
+        print("[truth]", n, flush=True)
+    bad = truth.problems(data)
+    if bad:
+        raise truth.NotSettled("; ".join(bad))
     state_dir.mkdir(parents=True, exist_ok=True)
-    hist_file.write_text(json.dumps(hist, indent=0))
-    sf.write_text(json.dumps({"fingerprint": fp, "date": today}))
-    return correct(data, state_dir)
+    (state_dir / "history.json").write_text(json.dumps(hist, indent=0))
+    stamp.write_text(json.dumps({"date": data.get("review_date") or data["session_date"]}))
+    return data
 
 
 def build_weekly(cfg, state_dir: Path, force=False):
     """Saturday review: the week that ended at Thursday's close. Same sources as the daily video.
-    Week moves use TradingView's 1-week performance (Perf.W) at Thursday's close."""
+    Week moves are counted from the exchange's own closes (truth.py); TradingView's 1-week figure only fills gaps."""
     global NEWS_WINDOW
     now = now_cairo()
     if now.weekday() != 5 and not force:
@@ -358,24 +425,56 @@ def build_weekly(cfg, state_dir: Path, force=False):
         raise NoNewSession("This week's review was already made (backup run).")
     NEWS_WINDOW = "7d"
     t = now.strftime("%Y-%m-%d %H:%M Cairo")
-    idx = indices()
-    if "EGX30" not in idx or idx["EGX30"].get("Perf.W") is None:
-        raise RuntimeError("EGX30 weekly change missing from TradingView. No video with missing data.")
+    notes, idx, y = [], indices(), truth.yahoo_index()
+    if "EGX30" not in idx:
+        raise RuntimeError("EGX30 missing from TradingView. No video with missing data.")
+    hist_file = state_dir / "history.json"
+    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
     st = stocks("en")
+    closes = _safe(truth.yahoo_closes, [s["name"] for s in st] + list(truth.CALENDAR), "1mo") or {}
+    # the week that ended: its Sunday, and its last session (Thursday, or the day before when Thursday was a holiday)
+    sun = now - dt.timedelta(days=(now.weekday() + 1) % 7 or 7)
+    week_start, week_end = sun.strftime("%Y-%m-%d"), (sun + dt.timedelta(days=4)).strftime("%Y-%m-%d")
+    known = sorted({d for d in truth.sessions(closes)} | {r["date"] for r in hist["EGX30"]})
+    inside = [d for d in known if week_start <= d <= week_end]
+    if not inside:
+        raise NoNewSession("The exchange was closed all week.")
+    last_day = inside[-1]
+    have = {r["date"] for r in hist["EGX30"]}
+    if last_day not in have:
+        hist["EGX30"].append({"date": last_day, "close": idx["EGX30"]["close"], "source": TV})
+        notes.append(f"the missing close of {last_day} was filled in")
+    miss = [d for d in inside[:-1] if d not in have]
+    if miss:
+        notes.append(f"no stored close for {', '.join(miss)}: day by day is left out")
+    e30 = idx["EGX30"]
+    truth.confirm_index(e30, y, last_day, hist["EGX30"], notes)
+    for k, e in idx.items():
+        h = hist.setdefault(k, [])
+        if last_day not in {r["date"] for r in h}:
+            h.append({"date": last_day, "close": e["close"], "source": TV})
+        truth.moves(e, h, last_day, (hist.get("year_end") or {}).get(k))
+        before = [r for r in h if r["date"] < week_start]
+        # the week = this week's last close against the last close of the week before
+        if before and (sun.date() - dt.date.fromisoformat(before[-1]["date"])).days <= 7:
+            e["Perf.W"] = (e["close"] / before[-1]["close"] - 1) * 100
+    if e30.get("Perf.W") is None:
+        raise RuntimeError("EGX30 weekly change missing. No video with missing data.")
     ar = {r["symbol"]: r.get("description") for r in (_safe(stocks, "ar") or [])}
     for s in st:
         s["name_ar"] = ar_name(s["name"], ar.get(s["symbol"]) or s.get("description"))
         s["day_change"] = s.get("change")
         s["change"] = s.get("Perf.W")          # this week's move
+    truth.week_moves(st, closes, week_start, last_day, notes)
     traded = [s for s in st if s.get("change") is not None and s.get("close")]
     odd = [s for s in traded if abs(s["change"]) > 45]   # weekly limit-up/down streaks can reach ~40%
     for s in odd:
         print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% this week looks like a data/split error", flush=True)
     traded = [s for s in traded if abs(s["change"]) <= 45]
-    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"]]
+    liquid = [s for s in traded if (s.get("Value.Traded") or 0) >= cfg["min_value_traded_egp"] and truth.rankable(s)]
     gainers = sorted([s for s in liquid if s["change"] > 0], key=lambda s: -s["change"])[:5]
     losers = sorted([s for s in liquid if s["change"] < 0], key=lambda s: s["change"])[:5]
-    most = sorted(traded, key=lambda s: -(s.get("Value.Traded") or 0))[:5]
+    most = sorted([s for s in traded if truth.rankable(s)], key=lambda s: -(s.get("Value.Traded") or 0))[:5]
     caps = [s for s in traded if s.get("market_cap_basic")]
     mcap = sum(s["market_cap_basic"] for s in caps)
     mcap_prev = sum(s["market_cap_basic"] / (1 + s["change"] / 100) for s in caps)
@@ -402,21 +501,12 @@ def build_weekly(cfg, state_dir: Path, force=False):
     movers_news = {}
     for s in gainers[:2] + losers[:2]:
         movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
-    hist_file = state_dir / "history.json"
-    hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
-    thu = now - dt.timedelta(days=(now.weekday() - 3) % 7)              # the Thursday that ended the week
-    week_start = (thu - dt.timedelta(days=5)).strftime("%Y-%m-%d")     # Saturday before
-    days = [r for r in hist.get("EGX30", []) if r["date"] >= week_start]
-    # the index's week = Thursday's close against the last close of the week before, from the stored daily closes
-    # (TradingView's 1-week figure can start a day off); without both closes, TradingView's figure stays
-    e30, before = idx["EGX30"], [r for r in hist.get("EGX30", []) if r["date"] < week_start and r.get("close")]
-    if before and days and (dt.date.fromisoformat(week_start) - dt.date.fromisoformat(before[-1]["date"])).days <= 7:
-        e30["Perf.W"] = (e30["close"] / before[-1]["close"] - 1) * 100
+    days = [] if miss else [r for r in hist["EGX30"] if week_start <= r["date"] <= last_day]
     data = {
         "mode": "weekly",
-        "session_date": thu.strftime("%Y-%m-%d"),
+        "session_date": last_day,
         "review_date": now.strftime("%Y-%m-%d"),
-        "week_start": (thu - dt.timedelta(days=4)).strftime("%Y-%m-%d"),
+        "week_start": inside[0],
         "fetched_at": t,
         "sources": {"market": "TradingView EGX scanner (1-week performance)", "fx": "TradingView (FX_IDC)",
                     "metals_global": "TradingView (TVC)", "news": "Google News (last 7 days)",
@@ -432,12 +522,10 @@ def build_weekly(cfg, state_dir: Path, force=False):
         "fx": _safe(fx), "cbe": _safe(cbe_rates), "metals": _safe(metals_global), "gold_local": _safe(gold_local),
         "news_en": _safe(news, "en") or [], "news_ar": _safe(news, "ar") or [],
         "movers_news": movers_news, "upcoming": upcoming[:6],
-        "egx30_history": hist["EGX30"][-30:],
+        "egx30_history": [r for r in hist["EGX30"] if r["date"] <= last_day][-30:],
         "week_days": days,
         "giants": [{k: s.get(k) for k in ("name", "description", "name_ar", "close", "change", "market_cap_basic")}
                    for s in heat[:8]],
         "min_value_traded": cfg["min_value_traded_egp"],
     }
-    state_dir.mkdir(parents=True, exist_ok=True)
-    wf.write_text(json.dumps({"date": now.strftime("%Y-%m-%d")}))
-    return data
+    return finish(data, state_dir, hist, notes, wf)

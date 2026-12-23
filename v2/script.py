@@ -416,11 +416,11 @@ RECAP = re.compile(r"تراجعات البورصة|مع (هبوط|صعود)|(ا�
                    r"\b(closes?|ends?|gains?|rises?|falls?|drops?|edges?)\b)|(ختام|نهاية|صعود جماعي|هبوط جماعي).*(البورصة|بورصة)", re.I)
 
 
-def pick_news(items, D, n):
+def pick_news(items, D, n, recaps=1):
     """the day's headlines for the review: market news first, then the economy, never two about the same story"""
     ok = [h for h in items or [] if not has_banned(h["title"]) and news_ok(h["title"], D) and not MIDDAY.search(h["title"])]
     rank = lambda h: 1 if RECAP.search(h["title"]) else 0 if MARKET_NEWS.search(h["title"]) else 2 if MONEY_NEWS.search(h["title"]) else 3
-    out, seen, recap = [], [], False
+    out, seen, recap = [], [], recaps == 0
     for h in sorted(ok, key=rank):               # sorted() keeps the feed's order inside each group
         if rank(h) == 3 or (rank(h) == 1 and recap):
             continue
@@ -437,10 +437,12 @@ def pick_news(items, D, n):
 def news_ok(title, D):
     """keep only real headlines that fit today: no page titles ("... latest stock news"), and no index headline
     from another day (a different EGX30 level, or the opposite direction to today's move)"""
-    if JUNK_NEWS.search(title):
+    if JUNK_NEWS.search(title) or MIDDAY.search(title):
         return False
     if INDEX_WORDS.search(title):
         e = D["indices"]["EGX30"]
+        if D.get("mode") == "weekly":       # an index headline belongs to one day of the week, not to the week
+            return False
         for m in re.findall(r"\d{2},?\d{3}(?:\.\d+)?", title):
             v = float(m.replace(",", ""))
             if 10000 <= v <= 200000 and abs(v - e["close"]) / e["close"] > 0.005 \

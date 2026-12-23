@@ -24,8 +24,15 @@ RELABEL = {
     "LOW": "LOWEST CLOSE",
 }
 RELABEL_SUB = [(" on the day", " this week"), (" bn today", " bn this week"), ("today's move", "this week's move"),
-               ("In today's", "In this week's"), (" traded today", " traded on Thursday"),
-               ("Where the money went today", "Value traded on Thursday")]
+               ("In today's", "In this week's"), (" traded today", " traded on {DAY}"),
+               ("Where the money went today", "Value traded on {DAY}")]
+
+
+def relabel(D):
+    """the small labels with the week's real last session (a Thursday can be a public holiday)"""
+    day = dt.date.fromisoformat(D["session_date"]).strftime("%A")
+    return ({k: v.replace("(THU)", f"({day[:3].upper()})") for k, v in RELABEL.items()},
+            [(a, b.replace("{DAY}", day)) for a, b in RELABEL_SUB])
 
 
 def dshort(iso, lang):
@@ -62,12 +69,12 @@ def build(D):
         rnd.choice(["Welcome to the EGX Stocks Today weekly review. ",
                     "This is EGX Stocks Today, and this is your weekly review of the Egyptian Exchange. "])
         + f"We're covering the trading week from {span_en}. It was a {tone} week: the EGX30 {updown(w, True)} "
-          f"{R.pw(w)} percent to close Thursday at {R.n(e['close'])} points, and {R.n(b['up'])} stocks ended the week higher "
+          f"{R.pw(w)} percent to close {we:%A} at {R.n(e['close'])} points, and {R.n(b['up'])} stocks ended the week higher "
           f"while {R.n(b['down'])} ended lower. In this review: the index day by day, the week's biggest news, the top gainers "
           f"and losers, sectors, the biggest companies, the Egyptian pound, gold, and next week's calendar.",
         "أهلاً بيكم، النهارده في البورصة المصرية اليوم، ودي المراجعة الأسبوعية. "
         f"هنتكلم عن أسبوع التداول {span_ar}. الأسبوع كان {'أخضر' if w > 0 else 'أحمر' if w < 0 else 'مستقر'}: "
-        f"إيجي إكس 30 {updown(w, False)} {R.pw(w)} في المية وقفل يوم الخميس عند {R.n(e['close'])} نقطة، "
+        f"إيجي إكس 30 {updown(w, False)} {R.pw(w)} في المية وقفل يوم {AR_DAYS[we.weekday()]} عند {R.n(e['close'])} نقطة، "
         f"و{R.n(b['up'])} سهم خلصوا الأسبوع طالعين قصاد {R.n(b['down'])} سهم نازلين. في المراجعة دي: المؤشر يوم بيوم، أهم أخبار الأسبوع، "
         f"أكتر الأسهم ارتفاعاً وتراجعاً، القطاعات، أكبر الشركات، الجنيه، الدهب، وأجندة الأسبوع الجاي.",
         "hook", close=R.n(e["close"]), change=R.p(w), pts=R.n(abs(e["close"] - e["close"] / (1 + w / 100))), raw_change=w,
@@ -155,8 +162,10 @@ def build(D):
         mcap_chg=(R.bn(abs(D["market_cap_change"])), D["market_cap_change"]) if D.get("market_cap") else None)
 
     # 5 Biggest news of the week
-    ne = [h for h in (D.get("news_en") or []) if not has_banned(h["title"])]
-    na = [h for h in (D.get("news_ar") or []) if not has_banned(h["title"])]
+    # 23 Dec 2026: the same filters as the daily review (web page titles, repeats, mid-session news), and no headline about
+    # how one day of the week closed
+    ne = script.pick_news(D.get("news_en"), D, 5, recaps=0)
+    na = script.pick_news(D.get("news_ar"), D, 4, recaps=0)
     if ne or na:
         top_en, top_ar = ne[:5], na[:4]
         en5 = ("These were the biggest Egypt-related market headlines of the week. "
@@ -166,6 +175,7 @@ def build(D):
                + opt("a", "والعناوين بتوضح اللي اتنشر، مش دليل أكيد على سبب الحركة. ")
                + " ".join((opt("c", f" ¦{R.q(h['title'])}.") if i >= 2 else f"¦{R.q(h['title'])}.") for i, h in enumerate(top_ar)))
         add("drivers", en5, ar5, "drivers", items=[(h["title"], h["source"]) for h in top_en],
+            items_ar=[(h["title"], h["source"]) for h in top_ar],
             title="THE WEEK'S BIGGEST NEWS", sub="Egypt-related headlines from the last 7 days. News is context, not proof of cause.")
 
     # 6/7 Gainers & losers of the week
@@ -175,22 +185,22 @@ def build(D):
         Lst = D.get(key) or []
         if not Lst:
             continue
-        en = (f"Here are the week's {en_t}, among stocks with at least {lim} million pounds traded on Thursday. "
+        en = (f"Here are the week's {en_t}, among stocks with at least {lim} million pounds traded on {we:%A}. "
               + " ".join(f"¦{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent on the week, "
                          f"from about {R.n(s['close'] / (1 + s['change'] / 100), 2)} to {R.n(s['close'], 2)} pounds."
                          for s in Lst))
-        ar = (f"ودي {ar_t} الأسبوع ده، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل يوم الخميس. "
+        ar = (f"ودي {ar_t} الأسبوع ده، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل يوم {AR_DAYS[we.weekday()]}. "
               + " ".join(f"¦{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية على الأسبوع، "
                          f"من حوالي {R.n(s['close'] / (1 + s['change'] / 100), 2)} لـ{R.n(s['close'], 2)} جنيه."
                          for s in Lst))
-        add(key, en, ar, "movers", title=title, sub="Weekly change · stocks with at least EGP 1M traded on Thursday",
+        add(key, en, ar, "movers", title=title, sub=f"Weekly change · stocks with at least EGP {lim}M traded on {we:%A}",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["close"], 2), R.p(s["change"]), s["change"]) for s in Lst])
 
     # 8 Movers in the news this week
     mn = D.get("movers_news") or {}
 
     def _ok(h):
-        return h and not has_banned(h["title"])
+        return h and not has_banned(h["title"]) and script.news_ok(h["title"], D)
     picks = [s for s in (D.get("gainers") or [])[:3] + (D.get("losers") or [])[:3]
              if _ok((mn.get(s["name"]) or {}).get("en")) or _ok((mn.get(s["name"]) or {}).get("ar"))][:4]
     if picks:

@@ -1,0 +1,25 @@
+name: EGX checks
+
+# Every change to the pipeline is tried on every weekday style, language, app, topic and hard day before it can go live.
+# Offline: no voice credits, nothing posted (v2/selftest.py).
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ["v2/**", "config.json", ".github/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: bash .github/scripts/setup.sh
+      - run: python -u v2/selftest.py --draw

@@ -36,6 +36,7 @@ jobs:
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       REQUIRE_ELEVENLABS: "1"
+      VOICE_CACHE: ${{ github.workspace }}/voice_cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,8 +45,7 @@ jobs:
           cache: pip
       - name: Install ffmpeg and packages
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          pip install -q -r requirements.txt
+          bash .github/scripts/setup.sh
       - name: Check the voice key
         run: |
           python - <<'PY'
@@ -55,6 +55,14 @@ jobs:
           print("ElevenLabs:", r)
           sys.exit(0 if r.startswith("OK") else 1)
           PY
+      - id: day
+        run: echo "date=$(TZ=Africa/Cairo date +%F)" >> "$GITHUB_OUTPUT"
+      # lines already voiced today are kept, also when this job breaks half way: they are never paid for twice
+      - uses: actions/cache/restore@v4
+        with:
+          path: voice_cache
+          key: voice-morning-${{ steps.day.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: voice-morning-${{ steps.day.outputs.date }}-
       - name: Make the video
         id: make
         run: |
@@ -65,8 +73,15 @@ jobs:
           if [ "$KIND" = "explainer" ]; then FLAGS="$FLAGS --explainer"; fi
           python -u v2/opening.py out $FLAGS
           if [ -f out/data.json ]; then
+            python -u v2/guard.py pack out
             echo "name=EGX_$(echo $KIND | tr a-z A-Z)_$(TZ=Africa/Cairo date +%F)" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: voice_cache
+          key: voice-morning-${{ steps.day.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: steps.make.outputs.name != ''
         with:
@@ -74,6 +89,7 @@ jobs:
           path: |
             out
             !out/_*
+          overwrite: true
           retention-days: 14
       - name: Save state (stops duplicate videos)
         if: steps.make.outputs.name != ''

@@ -225,7 +225,7 @@ def carousel(D, R, out_dir):
         d.text((180, y + 52), k, font=F(30, "x"), fill=ACC, anchor="lm")
         d.text((430, y + 52), v, font=F(30, "b"), fill=WHITE, anchor="lm")
     d.rounded_rectangle([190, 970, 890, 1070], 50, fill=ACC)
-    d.text((PW / 2, 1020), "Follow for tomorrow's close", font=F(38, "x"), fill=(12, 12, 24), anchor="mm")
+    d.text((PW / 2, 1020), "Follow for the next close", font=F(38, "x"), fill=(12, 12, 24), anchor="mm")
     d.text((PW / 2, 1130), "Full daily review on YouTube @EGXStocksToday", font=F(30, "b"), fill=WHITE, anchor="mm")
     d.text((PW / 2, 1308), "Data only, not investment advice", font=F(20, "r"), fill=MUTED, anchor="mm")
     Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_4_follow.png", quality=95)
@@ -238,7 +238,7 @@ def carousel(D, R, out_dir):
         cap.append("Top gainers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in g))
     if lo:
         cap.append("Top losers: " + ", ".join(f"{s['name']} {R.p(s['change'])}" for s in lo))
-    cap += ["", "Save this and follow for tomorrow's close. Full daily review on YouTube: @EGXStocksToday", "",
+    cap += ["", "Save this and follow for the next close. Full daily review on YouTube: @EGXStocksToday", "",
             "Data only, not investment advice.", "",
             "#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #EgyptEconomy"]
     (out_dir / "instagram_carousel_caption.txt").write_text("\n".join(cap), encoding="utf-8")
@@ -259,6 +259,7 @@ def movers_card(D, R, out_dir, weekly=False):
            font=F(28, "b"), fill=ACC)
     d.text((PW - 60, 76), "THE WEEK'S MOVERS" if weekly else "TODAY'S MOVERS", font=F(28, "b"), fill=MUTED, anchor="ra")
     lim = R.n(D["min_value_traded"] / 1e6)
+    last_day = script.dlabel(D["session_date"], "en").split()[0]
     for j, (key, title, colr) in enumerate((("gainers", "TOP 5 GAINERS", UP), ("losers", "TOP 5 LOSERS", DOWN))):
         y0 = 200 + j * 540
         card([50, y0, 1030, y0 + 510])
@@ -272,7 +273,7 @@ def movers_card(D, R, out_dir, weekly=False):
             L = 360 * abs(s["change"]) / mx
             d.rounded_rectangle([370, y - 14, 370 + max(L, 4), y + 14], 10, fill=A(colr, 0.85))
             d.text((990, y), f"{arrow(s['change'])} {R.pw(s['change'])}%", font=F(34, "d"), fill=colr, anchor="rm")
-    d.text((PW / 2, 1268), f"Stocks with at least EGP {lim}M traded{' on Thursday' if weekly else ''} · Full review on YouTube @EGXStocksToday",
+    d.text((PW / 2, 1268), f"Stocks with at least EGP {lim}M traded{' on ' + last_day if weekly else ''} · Full review on YouTube @EGXStocksToday",
            font=F(22, "b"), fill=WHITE, anchor="mm")
     d.text((PW / 2, 1308), "Data: TradingView  ·  Data only, not investment advice", font=F(20, "r"), fill=MUTED, anchor="mm")
     Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_2_movers.png", quality=95)
