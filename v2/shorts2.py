@@ -249,7 +249,7 @@ def scripts(F):
         ("facebook", "close"): ("ar", [("hook", hook_ar), ("index", idx_ar), ("breadth", br_ar),
                                        ("movers", f"أكتر سهم طلع {g0[2]} {pa(g0[3])}، وأكتر سهم نزل {l0[2]} {pa(l0[3])}."),
                                        ("lead", f"ودرس النهارده للمبتدئين عن {les_ar}، في المراجعة الكاملة على يوتيوب."),
-                                       ("cta", "قولنا في الكومنتات: عايز درس بكره عن إيه؟ وتابع الصفحة عشان ملخص البورصة كل يوم.")]),
+                                       ("cta", "قولنا في الكومنتات: عايز الدرس الجاي عن إيه؟ وتابع الصفحة عشان ملخص البورصة كل يوم.")]),
         ("youtube", "close_en"): ("en", [("hook", f"{hook_en[:-1]}. Here's {F['day_en']} in under a minute."), ("index", idx_en),
                                          ("breadth", br_en),
                                          ("movers3", f"The top gainers were {g0[1]}, up {p(g0[3])}, {g1[1]}, up {p(g1[3])}, and {g2[1]}, up {p(g2[3])}."),
@@ -348,6 +348,14 @@ POST_KIND = {
 }
 
 
+def yt_title(hook):
+    """at most 100 characters, never cut inside a word, always with #Shorts"""
+    t = hook.rstrip(". ")
+    while len(t) > 91:
+        t = t.rsplit(" ", 1)[0].rstrip("،,;:.")
+    return t + " #Shorts"
+
+
 def main():
     """python v2/shorts2.py DATA REVIEW_DIR OUT [--lang en|ar] [--silent] [app_name ...]
     Writes every platform Short + its cover, and posts_<lang>.json: what the one-tap publisher posts, per app
@@ -379,13 +387,18 @@ def main():
         kind = "week" if kind in styles.WEEK_STYLES else kind
         hook = money.first_sentences(texts[0], 1) if kind in ("lesson", "money", "explainer") else texts[0]
         tmpl = POST_KIND.get((app, kind), POST[app])
+        if kind in ("close", "week"):       # the ranking's rule, said plainly (it is spoken in the full review)
+            lim = fmt(D["min_value_traded"] / 1e6)
+            note = (f"Movers: stocks with at least EGP {lim}M traded." if lang == "en" else
+                    f"الأسهم الأكثر حركة: اللي اتداول عليها {lim} مليون جنيه على الأقل.")
+            tmpl = tmpl.replace("Data only", note + "\nData only", 1) if lang == "en" else tmpl.replace("بيانات فقط", note + "\nبيانات فقط", 1)
         cap = tmpl.format(hook=hook, close=fmt(F["close"]), chg=f"{F['chg']:+.2f}%", time=F["time"],
                           topic="")
         posts.append(f"== {app}_{name}.mp4 ({APP_NAME[app]}, {lang.upper()}, {secs}s) ==\n" + cap + "\n")
         m = {"app": app, "name": name, "lang": lang, "secs": secs, "file": f"{app}_{name}.mp4",
              "cover": f"{app}_{name}_cover.jpg", "caption": cap, "style": style, **rules.for_post(app, kind, lang)}
         if app == "youtube":
-            m["title"] = (hook.rstrip(".") + " #Shorts")[:100]
+            m["title"] = yt_title(hook)
             m["caption"] = cap.split("\n\n", 1)[1] if cap.startswith("TITLE:") else cap
         meta.append(m)
         print(f"[shorts2] {app}_{name}: {secs}s", flush=True)
@@ -396,4 +409,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import guard
+    guard.run(main)

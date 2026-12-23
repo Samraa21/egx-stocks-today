@@ -1,4 +1,5 @@
 name: EGX auto-post
+run-name: "EGX auto-post: ${{ github.event_name }} ${{ github.event.workflow_run.id || inputs.run_id }}"
 
 # After the daily video is built: Telegram asks Mr Samra "Post it / Skip".
 # One tap posts everything to YouTube, TikTok, Instagram and Facebook; nothing goes out without that tap.
@@ -27,7 +28,9 @@ permissions:
   actions: read
 
 concurrency:
-  group: egx-publish
+  # 23 Dec 2026: the timer has its own line (it steps aside while a "Post it?" is waiting) and so does a follow-up of a
+  # failed run, because a newer waiting run replaces an older waiting one and a "Post it?" could be lost
+  group: ${{ github.event_name == 'schedule' && 'egx-publish-timer' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success') && format('egx-publish-none-{0}', github.run_id) || 'egx-publish' }}
   cancel-in-progress: false
 
 jobs:

@@ -1,0 +1,421 @@
+"""Offline test of the whole pipeline: no internet, no voice credits, nothing posted (23 Dec 2026).
+
+  python v2/selftest.py [--draw]
+
+Runs every weekday style, every app and language, every lesson, money and explainer topic and the Saturday review on
+the last real day's numbers and on made-up hard days (a fall, no change, few stocks, missing gold, missing news,
+the Sunday after a holiday), through the same guard.py checks as the real run. It also breaks things on purpose and
+makes sure the guard says no. GitHub runs it on every change (checks.yml). --draw also draws every scene.
+"""
+import copy
+import datetime as dt
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guard  # noqa: E402
+import look  # noqa: E402
+import make  # noqa: E402
+import money  # noqa: E402
+import script  # noqa: E402
+import styles  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE = json.loads((ROOT / "state" / "last_data.json").read_text(encoding="utf-8"))
+FAILS = []
+
+
+def fail(where, what):
+    FAILS.append(f"{where}: {what}")
+    print("  ✗", where, what, flush=True)
+
+
+def on(D, date):
+    """the same numbers on another date, with the stored closes moved to end on it"""
+    D = copy.deepcopy(D)
+    shift = dt.date.fromisoformat(date) - dt.date.fromisoformat(D["session_date"])
+    D["session_date"] = date
+    for r in D["egx30_history"]:
+        r["date"] = (dt.date.fromisoformat(r["date"]) + shift).isoformat()
+    return D
+
+
+def moved(D, pct):
+    """a day on which the index moved this much"""
+    D = copy.deepcopy(D)
+    e = D["indices"]["EGX30"]
+    prev = e["close"] - e["change_abs"]
+    e["change"], e["close"] = pct, prev * (1 + pct / 100)
+    e["change_abs"] = e["close"] - prev
+    e["high"], e["low"] = max(prev, e["close"]) * 1.004, min(prev, e["close"]) * 0.996
+    D["egx30_history"][-1]["close"] = e["close"]
+    if pct < 0:
+        D["breadth"]["up"], D["breadth"]["down"] = sorted((D["breadth"]["up"], D["breadth"]["down"]))
+    return D
+
+
+def weekly(D):
+    D = on(D, "2026-12-24")
+    h = D["egx30_history"]
+    D.update({"mode": "weekly", "review_date": "2026-12-26", "week_start": "2026-12-20", "upcoming": D.get("upcoming") or [],
+              "giants": [{**s, "name_ar": script.ar_name(s["name"], None)} for s in D["most_traded"]]})
+    for r, d in zip(h[-5:], ("20", "21", "22", "23", "24")):
+        r["date"] = f"2026-12-{d}"
+    D["egx30_history"] = [r for r in h[:-5] if r["date"] < "2026-12-20"] + h[-5:]
+    D["week_days"] = h[-5:]
+    e = D["indices"]["EGX30"]
+    e["Perf.W"] = (e["close"] / D["egx30_history"][-6]["close"] - 1) * 100
+    D["market_cap_change"] = D["market_cap"] * e["Perf.W"] / 100
+    return D
+
+
+def days():
+    B = copy.deepcopy(BASE)
+    week = {"Sunday": "2026-12-27", "Monday": "2026-12-28", "Tuesday": "2026-12-29", "Wednesday": "2026-12-30", "Thursday": "2026-12-31"}
+    for name, d in week.items():
+        yield name, on(B, d)
+        yield name + ", fell 2.4%", moved(on(B, d), -2.4)
+        yield name + ", unchanged", moved(on(B, d), 0.0)
+        yield name + ", rose 0.04%", moved(on(B, d), 0.04)
+    x = on(B, "2026-12-30")
+    x.update({"gold_local": None, "metals": None, "news_en": [], "news_ar": [], "movers_news": {}, "sectors": []})
+    yield "gold, metals, news and sectors missing", x
+    x = on(B, "2026-12-29")
+    x.update({"fx": None, "cbe": None, "losers": x["losers"][:1], "gainers": x["gainers"][:2]})
+    yield "currency missing, few movers", x
+    x = on(B, "2026-12-28")
+    x["losers"] = []
+    yield "no losers", x
+    x = on(B, "2026-12-31")
+    x["gainers"] = []
+    yield "no gainers", moved(x, -1.1)
+    w = weekly(B)
+    yield "Saturday", w
+    x = copy.deepcopy(w)
+    x["week_days"], x["news_en"], x["news_ar"] = [], [], []
+    yield "Saturday, a day and the news missing", x
+    x = copy.deepcopy(w)
+    x["session_date"], x["week_days"] = "2026-12-23", x["week_days"][:-1]
+    x["egx30_history"] = x["egx30_history"][:-1]
+    x["indices"]["EGX30"]["close"] = x["egx30_history"][-1]["close"]
+    yield "Saturday after a Thursday holiday", x
+
+
+def check(name, D):
+    try:
+        if D.get("phase") == "explainer":
+            bad = guard.words(D)
+        else:
+            builder, _ = make.set_mode(D)
+            scenes, R = builder(D)
+            bad = guard.words(D, scenes)
+            texts = [s[lg] for s in scenes for lg in ("en", "ar")]
+            bad += [f"review number: {b}" for b in script.check_numbers(texts, R)]
+            bad += [f"review words: {b}" for b in script.banned_hits([make.clean(script.cut(t)) for t in texts])]
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        bad = [f"crashed: {type(e).__name__} {e}"]
+    for b in bad:
+        fail(name, b)
+    return not bad
+
+
+def topics():
+    import extra
+    for kind, keys in (("lesson", extra.TOPIC_ORDER), ("money", [x["key"] for x in money.TOPICS])):
+        for k in keys:
+            D = on(BASE, "2026-12-29")
+            D[kind] = k
+            yield f"{kind} {k}", D
+    for x in money.EXPLAINERS:
+        D = copy.deepcopy(BASE)
+        D.update({"phase": "explainer", "explainer": x["key"], "session_date": "2027-01-01"})
+        yield f"explainer {x['key']}", D
+
+
+def broken():
+    """the guard must refuse each of these"""
+    B = on(BASE, "2026-12-29")
+    keep = styles.spec_for
+
+    def spoil(change):
+        def f(D, lang, app, kind, *a):
+            sp = keep(D, lang, app, kind, *a)
+            if kind == "close":
+                change(sp, lang)
+            return sp
+        return f
+
+    def swap(fn):
+        def g(sp, lang):
+            sc = sp["scenes"]
+            sc[0] = (fn(sc[0][0], lang),) + tuple(sc[0][1:])
+        return g
+    cases = {
+        "the close is missing from the opening": lambda sp, lg: sp["scenes"].__delitem__(slice(0, 3)),
+        "a number that is not today's": swap(lambda t, lg: t + (" It was 49,123 before." if lg == "en" else " كان 49,123 قبل كده.")),
+        "an unfinished sentence": swap(lambda t, lg: t + " {name} None"),
+        "a buy recommendation": swap(lambda t, lg: t + (" Buy now." if lg == "en" else " اشتري دلوقتي.")),
+        "Arabic in the English voice": swap(lambda t, lg: t + " البورصة"),
+        "no reason to follow": lambda sp, lg: sp.__setitem__("end", []),
+    }
+    for name, c in cases.items():
+        styles.spec_for = spoil(c)
+        try:
+            found = guard.words(B)
+        except Exception as e:
+            found = [repr(e)]
+        styles.spec_for = keep
+        print("  ✓ refused:" if found else "  ✗ NOT refused:", name, "|", (found or [""])[0][:110], flush=True)
+        if not found:
+            fail("guard", f"did not notice: {name}")
+
+
+def numbers():
+    """collect.py on a made-up market of 120 stocks with a known answer: wrong previous closes, stocks that did not trade, a
+    split, a missed day, a holiday, sources that disagree, Yahoo not answering, a week without a Thursday"""
+    import random
+    import tempfile
+    import collect
+    import truth
+    cfg = json.loads((ROOT / "config.json").read_text())
+    rnd = random.Random(7)
+    A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    names = list(truth.CALENDAR) + [f"{A[i // 26]}{A[i % 26]}ZQ" for i in range(114)] + ["EGR012345678"]
+    prev = {n: rnd.uniform(2, 90) for n in names}
+    true = {n: rnd.choice((-1, 1)) * rnd.uniform(0.1, 6) for n in names}
+    idle, split = set(names[20:50]), names[60]
+    true[names[10]], true[names[11]], true[names[-1]] = 9.0, -9.0, 15.0
+
+    def world(now, y_close=50000.0, tv_close=50000.0, yahoo=True, same=False, gap=False, week=False):
+        tmp = Path(tempfile.mkdtemp())
+        today = now.strftime("%Y-%m-%d")
+        days = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]
+        past = [d for d in days if d < today]
+        h = [{"date": f"2026-{m:02d}-{d:02d}", "close": 47000.0 + d} for m in (11, 12) for d in range(1, 18)]
+        h += [{"date": d, "close": 49500.0 + 10 * i} for i, d in enumerate(past)]
+        last = h[-1]["close"]
+        if gap:
+            h.pop()
+        (tmp / "history.json").write_text(json.dumps({"EGX30": h, "year_end": {"EGX30": {"2025": 41828.97}}}))
+        rows = []
+        for i, n in enumerate(names):
+            still = n in idle
+            c = prev[n] * (1 + (0 if still else true[n]) / 100)
+            wrong = prev[n] * (1.008 if i % 3 == 0 else 1)           # TradingView's last trade instead of the close
+            if n == split:
+                wrong = prev[n] * 1.5
+            rows.append({"symbol": "EGX:" + n, "name": n, "description": f"Company {n}", "close": c, "change": (c / wrong - 1) * 100 if not still else 3.3,
+                         "change_abs": 0, "volume": 5000 + i, "Value.Traded": 4e6 + i * 1e6, "open": c, "high": c * 1.01, "low": c * 0.99,
+                         "market_cap_basic": 1e9 + i * 1e7, "sector": "Finance" if i % 2 else "Utilities", "Perf.W": true[n]})
+        (tmp / "last_prices.json").write_text(json.dumps({"date": past[-1] if past else "", "rows": {
+            r["symbol"]: [prev[r["name"]], r["volume"] if r["name"] in idle else 77, r["open"] if r["name"] in idle else 1, r["high"], r["low"]] for r in rows}}))
+        close = last if same else tv_close
+        idx = {"EGX30": {"name": "EGX30", "close": close, "change": (close / last - 1) * 100, "change_abs": close - last, "open": last,
+                         "high": max(close, last) + 50, "low": min(close, last) - 50, "Perf.W": 9.9, "Perf.1M": 9.9, "Perf.YTD": 9.9,
+                         "price_52_week_high": 56937.0, "price_52_week_low": 40232.0}}
+        moved_on = [days[-1]] if week else [d for d in days if d >= today]
+        hist = {n: {d: prev[n] for d in ["2026-12-17"] + days if d not in moved_on} | {d: prev[n] * (1 + true[n] / 100) for d in moved_on if n not in idle} for n in names}
+        put = {"now_cairo": lambda: now, "indices": lambda: copy.deepcopy(idx), "stocks": lambda lang="en": copy.deepcopy(rows),
+               "fx": lambda: None, "cbe_rates": lambda: None, "metals_global": lambda: None, "gold_local": lambda: None,
+               "ar_name": lambda n, d=None: "شركة تجريبية", "news": lambda lg: [], "news_for": lambda s, lg: None}
+        put2 = {"yahoo_index": lambda: {"date": today if not (same or week) else past[-1], "close": last if same else y_close, "prev": last} if yahoo else None,
+                "yahoo_closes": lambda t, rng="5d": hist if yahoo else {}}
+        for k, v in put.items():
+            setattr(collect, k, v)
+        for k, v in put2.items():
+            setattr(truth, k, v)
+        return tmp, last
+
+    def run(label, want, fn, *a):
+        try:
+            r = fn(*a)
+        except Exception as e:
+            r = type(e).__name__
+        ok = want(r) if callable(want) else r == want
+        print("  ✓" if ok else "  ✗", label, flush=True)
+        if not ok:
+            fail("numbers", f"{label}: {r if isinstance(r, str) else ''}")
+        return r
+    saved = {m: dict(vars(m)) for m in (collect, truth)}
+    time.sleep, nap = (lambda s: None), time.sleep
+    at = dt.datetime(2026, 12, 23, 14, 50, tzinfo=collect.CAIRO)
+    up = sum(1 for n in names if n not in idle | {split} and true[n] > 0)
+    down = sum(1 for n in names if n not in idle | {split} and true[n] < 0)
+
+    def right(D):
+        if isinstance(D, str):
+            return False
+        g, lo, b = D["gainers"][0], D["losers"][0], D["breadth"]
+        return (g["name"] == names[10] and abs(g["change"] - 9) < 0.01 and lo["name"] == names[11] and abs(lo["change"] + 9) < 0.01
+                and abs(b["up"] - up) <= 1 and abs(b["down"] - down) <= 1 and D["indices"]["EGX30"]["Perf.YTD"] < 21
+                and all(s["name"] not in (split, names[-1]) for k in ("gainers", "losers", "most_traded") for s in D[k]))
+    try:
+        tmp, last = world(at)
+        D = run("wrong previous closes, idle stocks and a split are handled", right, collect.build, cfg, tmp)
+        run("the same day is not made twice", "NoNewSession", collect.build, cfg, tmp)
+        if not isinstance(D, str):
+            D["lesson"], D["money"] = BASE["lesson"], BASE["money"]
+            check("made-up market", D)
+        tmp, last = world(at, yahoo=False)
+        run("Yahoo not answering: our own stored closes are used", right, collect.build, cfg, tmp)
+        tmp, last = world(at, y_close=49000.0)
+        run("two sources disagree about the close: no video", "NotSettled", collect.build, cfg, tmp)
+        tmp, last = world(at, same=True)
+        run("a public holiday: no video", "NoNewSession", collect.build, cfg, tmp)
+        tmp, last = world(at, gap=True)
+        run("a missed day is filled in", lambda D: not isinstance(D, str) and D["egx30_history"][-2] ["date"] == "2026-12-22"
+            and abs(D["indices"]["EGX30"]["change"] - (50000 / last - 1) * 100) < 1e-6, collect.build, cfg, tmp)
+        sat = dt.datetime(2026, 12, 26, 9, 31, tzinfo=collect.CAIRO)
+        tmp, last = world(sat, tv_close=49530.0, y_close=49530.0, week=True)
+        W = run("a week that ended on Wednesday (Thursday was a holiday)", lambda D: not isinstance(D, str) and D["session_date"] == "2026-12-23"
+                and len(D["week_days"]) == 4 and abs(D["indices"]["EGX30"]["Perf.W"] - (49530 / 47017 - 1) * 100) < 1e-6, collect.build_weekly, cfg, tmp)
+        if not isinstance(W, str):
+            check("made-up week", W)
+    finally:
+        time.sleep = nap
+        for m, v in saved.items():
+            vars(m).update(v)
+
+
+def clock_test():
+    """clock.py against a made-up GitHub: what it starts, tries again, offers and tells Mr Samra"""
+    import os
+    os.environ.setdefault("GITHUB_REPOSITORY", "x/y")
+    os.environ.setdefault("GITHUB_TOKEN", "x")
+    import clock
+    UTC = dt.timezone.utc
+    t0 = dt.datetime(2026, 12, 24, 12, 22, tzinfo=UTC)
+
+    def play(plan, minutes=400, native_ask=True, born=None):
+        """plan: what each start or retry ends as: "ok", "none" (holiday) or (failed job, [notes])"""
+        plan, runs, log, now = list(plan), [], [], [t0]
+        clock.BORN[0] = born or t0
+
+        def z(t):
+            return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        def begin(r):
+            r.update(status="in_progress", conclusion=None, end=now[0] + dt.timedelta(minutes=25), out=plan.pop(0) if plan else "ok")
+
+        def gh(method, path, **kw):
+            class R:
+                ok, status_code, text, body = True, 200, "", {}
+                def json(self): return self.body
+            r = R()
+            for x in runs:
+                if x["status"] != "completed" and now[0] >= x["end"]:
+                    x.update(status="completed", updated_at=z(x["end"]), conclusion="failure" if isinstance(x["out"], tuple) else "success")
+                    if x["out"] == "ok" and native_ask and x["wf"] != "publish.yml":
+                        runs.insert(0, {"id": len(runs) + 1, "wf": "publish.yml", "status": "completed", "conclusion": "success", "out": "ok", "run_attempt": 1,
+                                        "created_at": z(now[0]), "updated_at": z(now[0]), "display_title": f"EGX auto-post: workflow_run {x['id']}", "html_url": "u", "head_branch": "main"})
+            if path.endswith("/dispatches"):
+                wf = path.split("/")[-2]
+                x = {"id": len(runs) + 1, "wf": wf, "run_attempt": 1, "created_at": z(now[0]), "updated_at": z(now[0]), "head_branch": "main",
+                     "display_title": f"EGX auto-post: workflow_dispatch {kw['json']['inputs'].get('run_id')}", "html_url": f"https://run/{len(runs) + 1}"}
+                if wf == "publish.yml":
+                    x.update(status="completed", conclusion="success", out="ok")
+                    log.append("ask")
+                else:
+                    begin(x)
+                    log.append("start")
+                runs.insert(0, x)
+                r.status_code = 204
+            elif path.endswith("/rerun-failed-jobs"):
+                x = next(x for x in runs if x["id"] == int(path.split("/")[-2]))
+                x["run_attempt"] += 1
+                begin(x)
+                log.append("retry")
+                r.status_code = 201
+            elif path.endswith("/runs"):
+                r.body = {"workflow_runs": [x for x in runs if x["wf"] == path.split("/")[-2]]}
+            elif "/annotations" in path:
+                x = next(x for x in runs if x["id"] == int(path.split("/")[-2]))
+                r.body = [{"title": a, "message": b} for a, b in (x["out"][1] if isinstance(x["out"], tuple) else [("EGX no video", "holiday")])]
+            else:
+                x = next(x for x in runs if x["id"] == int(path.split("/")[3]))
+                if path.endswith("/jobs"):
+                    r.body = {"jobs": [{"id": x["id"], "name": x["out"][0] if isinstance(x["out"], tuple) else "data", "conclusion": "failure" if isinstance(x["out"], tuple) else "success"}]}
+                else:
+                    r.body = {"artifacts": [{"name": "EGX_1"}] if x["out"] == "ok" else []}
+            return r
+        clock.gh, clock.tell = gh, lambda text: log.append("tell: " + " ".join(text.split()))
+        mem = {}
+        for k in range(minutes):
+            now[0] = t0 + dt.timedelta(minutes=k)
+            clock.tick(mem, now[0])
+        return log
+    err, no = [("EGX error", "server hung")], [("EGX check", "close is wrong")]
+    for label, want, got in (
+            ("a normal day", ["start"], play(["ok"])),
+            ("GitHub forgets to ask", ["start", "ask"], play(["ok"], native_ask=False)),
+            ("one video part breaks: only that part again", ["start", "retry"], play([("build (en, shorts)", err), "ok"])),
+            ("the numbers were not ready: a new start", ["start", "start"], play([("data", err), "ok"])),
+            ("breaks three times", ["start", "retry", "retry", "tell"], play([("voice (ar)", err)] * 3)),
+            ("a check says no: told at once", ["start", "tell"], play([("data", no)])),
+            ("the finished pack is wrong", ["start", "tell"], play([("pack", no)])),
+            ("a holiday", ["start", "tell"], play(["none"]))):
+        ok = [x.split(":")[0] for x in got] == want
+        print("  ✓" if ok else "  ✗", label, "|", got[-1][:170] if ok and got[-1].startswith("tell") else "" if ok else got, flush=True)
+        if not ok:
+            fail("clock", f"{label}: {got}")
+
+
+def draw(out=None):
+    """every scene of every Short, at its start, middle and end; returns how many pictures were drawn"""
+    import tempfile
+    from PIL import Image
+    n, tmp = 0, Path(out or tempfile.mkdtemp())
+    tmp.mkdir(parents=True, exist_ok=True)
+    thumb = tmp / "thumb.png"
+    Image.new("RGB", (1280, 720), (20, 20, 40)).save(thumb)
+    for name, D in list(days()) + list(topics()):
+        topic = name.split()[0] in ("lesson", "money", "explainer")
+        for (app, short), (lang, sp) in guard.specs(D, thumb).items():
+            kind = short.split("_")[0]
+            if topic != (kind in ("lesson", "money", "explainer")) or (topic and kind != name.split()[0]):
+                continue
+            pics = []
+            for k, sc in enumerate(sp["scenes"] + sp.get("extra", []) + sp.get("end", [])):
+                for at in (0.1, 0.5, 0.95):
+                    try:
+                        C = look.Canvas(lang, "", Image.new("RGB", (styles.W, styles.H), (14, 14, 30)))
+                        sc[1](C, 6 * at, 6.0)
+                        n += 1
+                    except Exception as e:
+                        import traceback
+                        traceback.print_exc()
+                        fail(f"draw {name} {app} {short} scene {k}", repr(e))
+                        break
+                else:
+                    pics.append(C.ov.convert("RGB").resize((270, 480)))
+            if out and pics:
+                sheet = Image.new("RGB", (270 * len(pics), 480))
+                for k, im in enumerate(pics):
+                    sheet.paste(im, (270 * k, 0))
+                sheet.save(tmp / f"{name.replace(' ', '_').replace(',', '').replace('%', '')}__{app}_{short}.jpg", quality=80)
+    print(f"{n} pictures drawn")
+
+
+if __name__ == "__main__":
+    print("== the week")
+    for name, D in days():
+        print("·", name, "ok" if check(name, D) else "FAILED", flush=True)
+    print("== every topic")
+    n = sum(check(name, D) for name, D in topics())
+    print(n, "topics ok")
+    print("== the numbers")
+    numbers()
+    print("== the clock")
+    clock_test()
+    print("== broken on purpose")
+    broken()
+    if "--draw" in sys.argv:
+        draw(sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None)
+    if FAILS:
+        print(f"\n{len(FAILS)} problem(s)")
+        sys.exit(1)
+    print("\nAll good.")

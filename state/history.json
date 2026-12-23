@@ -193,222 +193,689 @@
 {
 "date": "2026-10-22",
 "close": 51052.26,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-10-25",
 "close": 49234.35,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-10-26",
 "close": 48416.94,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-10-27",
 "close": 50104.83,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-10-28",
 "close": 49281.24,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-10-29",
 "close": 49596.14,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-01",
 "close": 48744.01,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-02",
 "close": 48403.14,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-03",
 "close": 49255.66,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-04",
 "close": 50650.18,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-05",
 "close": 51152.73,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-08",
 "close": 50812.07,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-09",
 "close": 51414.93,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-10",
 "close": 52483.46,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-11",
 "close": 52500.47,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-12",
 "close": 52023.37,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-15",
 "close": 52187.21,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-16",
 "close": 52199.83,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-17",
 "close": 51681.62,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-18",
 "close": 51544.82,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-19",
 "close": 51458.04,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-22",
 "close": 49989.79,
-"source": "Halan Borsa (EGX)"
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-23",
+"close": 50711.96,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-24",
-"close": 50885.3,
-"source": "TradingView"
+"close": 50885.33,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-25",
-"close": 50538.7,
-"source": "TradingView"
+"close": 50538.66,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-26",
-"close": 50311.8,
-"source": "TradingView"
+"close": 50311.78,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-29",
 "close": 50747,
-"source": "TradingView"
+"source": "Halan Borsa"
 },
 {
 "date": "2026-11-30",
-"close": 51151.8,
-"source": "TradingView"
+"close": 51151.77,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-01",
-"close": 51439.5,
-"source": "TradingView"
+"close": 51439.54,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-02",
-"close": 51108.5,
-"source": "TradingView"
+"close": 51108.51,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-03",
-"close": 50909.9,
-"source": "TradingView"
+"close": 50909.88,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-06",
-"close": 50810.8,
-"source": "TradingView"
+"close": 50810.82,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-07",
-"close": 51325.3,
-"source": "TradingView"
+"close": 51325.31,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-08",
-"close": 51230.1,
-"source": "TradingView"
+"close": 51230.14,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-09",
-"close": 50947.5,
-"source": "TradingView"
+"close": 50947.51,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-10",
-"close": 50725.2,
-"source": "TradingView"
+"close": 50725.17,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-13",
-"close": 50116.5,
-"source": "TradingView"
+"close": 50116.52,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-14",
-"close": 49667.1,
-"source": "TradingView"
+"close": 49667.14,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-15",
-"close": 49651.5,
-"source": "TradingView"
+"close": 49651.46,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-16",
-"close": 49005.8,
-"source": "TradingView"
+"close": 49005.85,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-17",
-"close": 50029.4,
-"source": "TradingView"
+"close": 50029.36,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-20",
-"close": 50302.9,
-"source": "TradingView"
+"close": 50302.88,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-21",
-"close": 50414,
-"source": "TradingView"
+"close": 50414.01,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-22",
-"close": 50609.3,
-"source": "TradingView"
+"close": 50609.29,
+"source": "Halan Borsa"
 },
 {
 "date": "2026-12-23",
-"close": 50806.1,
-"source": "TradingView"
+"close": 50806.14,
+"source": "Halan Borsa"
 }
-]
+],
+"EGX70 EWI": [
+{
+"date": "2026-10-22",
+"close": 17184.31,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-25",
+"close": 15282.64,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-26",
+"close": 15317.12,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-27",
+"close": 16384.72,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-28",
+"close": 16327.27,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-29",
+"close": 16779.72,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-01",
+"close": 16665.95,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-02",
+"close": 16293.71,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-03",
+"close": 16648.16,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-04",
+"close": 17151.55,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-05",
+"close": 17567.23,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-08",
+"close": 17687.34,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-09",
+"close": 17959.58,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-10",
+"close": 18495.97,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-11",
+"close": 18447.21,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-12",
+"close": 18527.43,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-15",
+"close": 18732.51,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-16",
+"close": 18028.42,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-17",
+"close": 17592.75,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-18",
+"close": 17564.29,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-19",
+"close": 17505.78,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-22",
+"close": 16534.42,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-23",
+"close": 17098.16,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-24",
+"close": 17112.77,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-25",
+"close": 16886.71,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-26",
+"close": 16886.22,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-29",
+"close": 17364.36,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-30",
+"close": 17718.72,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-01",
+"close": 17767.14,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-02",
+"close": 17587.43,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-03",
+"close": 17492.18,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-06",
+"close": 17342.01,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-07",
+"close": 17381.42,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-08",
+"close": 17211.52,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-09",
+"close": 17017.57,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-10",
+"close": 17062.74,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-13",
+"close": 16779.54,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-14",
+"close": 16162.4,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-15",
+"close": 16294.1,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-16",
+"close": 16113.53,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-17",
+"close": 15981.17,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-20",
+"close": 16342.79,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-21",
+"close": 16302.42,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-22",
+"close": 16502.96,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-23",
+"close": 16555.21,
+"source": "Halan Borsa"
+}
+],
+"EGX100 EWI": [
+{
+"date": "2026-10-22",
+"close": 23117.46,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-25",
+"close": 21064.53,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-26",
+"close": 21014.87,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-27",
+"close": 22269.27,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-28",
+"close": 22137.9,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-10-29",
+"close": 22639.93,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-01",
+"close": 22410.52,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-02",
+"close": 21912.4,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-03",
+"close": 22344.1,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-04",
+"close": 23011.03,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-05",
+"close": 23461.29,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-08",
+"close": 23526.51,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-09",
+"close": 23869.07,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-10",
+"close": 24495.46,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-11",
+"close": 24459.9,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-12",
+"close": 24493.99,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-15",
+"close": 24737.02,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-16",
+"close": 24023.77,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-17",
+"close": 23535.06,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-18",
+"close": 23456.45,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-19",
+"close": 23412.35,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-22",
+"close": 22248.75,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-23",
+"close": 22874.63,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-24",
+"close": 22942.27,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-25",
+"close": 22660.67,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-26",
+"close": 22679.37,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-29",
+"close": 23188.48,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-11-30",
+"close": 23594.03,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-01",
+"close": 23666.4,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-02",
+"close": 23464.47,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-03",
+"close": 23303.41,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-06",
+"close": 23148.84,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-07",
+"close": 23216.85,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-08",
+"close": 23017.83,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-09",
+"close": 22770.63,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-10",
+"close": 22789.23,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-13",
+"close": 22447.52,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-14",
+"close": 21724.44,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-15",
+"close": 21843.5,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-16",
+"close": 21580.37,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-17",
+"close": 21518.39,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-20",
+"close": 21924.38,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-21",
+"close": 21889.37,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-22",
+"close": 22094.79,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-23",
+"close": 22149.72,
+"source": "Halan Borsa"
+}
+],
+"year_end": {
+"EGX30": {
+"2025": 41828.97
+},
+"EGX70 EWI": {
+"2025": 13125.33
+}
+}
 }

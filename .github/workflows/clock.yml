@@ -15,6 +15,7 @@ on:
 permissions:
   actions: write
   contents: read
+  checks: read
 
 concurrency:
   group: egx-clock
@@ -33,3 +34,6 @@ jobs:
       - run: python -u v2/clock.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # only to tell Mr Samra when a day could not be made (never to post)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}

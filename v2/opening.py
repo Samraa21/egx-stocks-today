@@ -107,6 +107,8 @@ def main():
     if D.get("phase") == "open":
         print(f"[open] EGX30 {D['indices']['EGX30']['close']:,.0f} ({D['indices']['EGX30']['change']:+.2f}%) at {D['open_time']} Cairo, "
               f"{D['breadth']['up']} up / {D['breadth']['down']} down", flush=True)
+    import guard
+    guard.stop(guard.words(D) + guard.credits(D))
     langs = [a[a.index("--lang") + 1]] if "--lang" in a else ["en", "ar"]
     for lang in langs:
         cmd = [sys.executable, "-u", str(ROOT / "v2" / "shorts2.py"), str(out / "data.json"), str(out), str(out / "shorts2"),
@@ -118,4 +120,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import guard
+    guard.run(main)

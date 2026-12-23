@@ -269,8 +269,22 @@ def post_all(run_id, pack):
         return
     items, lines, yt_covers = plan(pack), [], []
     if env("YT_REFRESH_TOKEN"):
-        tok = yt_token()
-        long_ids = {}
+        try:
+            tok = yt_token()
+        except Exception as e:      # the sign-in expired: say so and keep the button, instead of silence after the tap
+            print(e)
+            tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="YouTube didn't let me sign in, so nothing went up there yet. "
+               f"The YT_REFRESH_TOKEN secret in GitHub needs renewing.\n\n{str(e)[:300]}\n\nThen tap Post it again.",
+               reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"}]]})
+            hand = [p for p in platforms.TARGETS if not platforms.connected(p)]
+            me = s.setdefault(str(run_id), {})
+            if hand and not me.get("by_hand"):      # the other apps' files don't have to wait for YouTube
+                me["by_hand"] = True
+                save_state(s)
+                send_shorts(items, hand)
+            return
+        sent = s.setdefault(str(run_id), {}).setdefault("yt", {})   # what is already up, so a second tap never repeats it
+        long_ids = {k[5:]: v for k, v in sent.items() if k.startswith("long_")}
         if not s.get("yt_watermark"):
             try:
                 platforms.yt_watermark(tok)
@@ -279,6 +293,9 @@ def post_all(run_id, pack):
             except Exception as e:
                 lines.append(f"⚠️ YouTube watermark: {e}")
         for it in items:
+            uid = "long_" + it["lang"] if it["kind"] == "long" else it["name"]
+            if uid in sent:
+                continue
             try:
                 if it["kind"] == "long":
                     # the end slide says "yesterday's review, link in the description": put that link first
@@ -317,6 +334,8 @@ def post_all(run_id, pack):
                 if NOW[0] and it["kind"] == "short":
                     it["kind"] = "short_now"  # public right away, no schedule
                 vid = yt_upload(tok, it)
+                sent[uid] = vid
+                save_state(s)
                 if it.get("cover_error"):
                     lines.append(f"⚠️ YouTube cover: {it['title'][:60]}\n{it['cover_error']}")
                 if it["kind"] != "long" and it.get("cover") and it["cover"].exists():
@@ -356,14 +375,14 @@ def post_all(run_id, pack):
             manual.append(plat)
     if manual:
         lines.append(", ".join(platforms.NAME[m] for m in manual) + ": not connected yet, their Shorts follow below to post by hand.")
-    s[str(run_id)] = {"done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
+    s[str(run_id)] = {**s.get(str(run_id), {}), "done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
     save_state(s)
     if yt_covers:   # after the state is saved, so a slow wait can never cause a second upload
         bad = platforms.yt_short_covers(tok, yt_covers)
         lines += bad or [f"✅ YouTube covers set on {len(yt_covers)} Shorts"]
     print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
-    if manual:
+    if manual and not s[str(run_id)].get("by_hand"):
         send_shorts(items, manual)
     run_queue(lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}"))
 
@@ -562,9 +581,24 @@ def show_before_tap(me, pack, items):
             tg("sendVideo", chat_id=me, caption=f"Preview: {ms[0]['app']} {ms[0]['name']}", _files={"video": f})
 
 
+def yt_warning():
+    """said before the tap, not after it"""
+    if env("YT_REFRESH_TOKEN"):
+        try:
+            yt_token()
+        except Exception as e:
+            print(e)
+            return ("\n\n⚠️ YouTube won't let me sign in, so the YouTube videos can't go up by themselves until YT_REFRESH_TOKEN is "
+                    "renewed in GitHub. The tap still sends you the other apps' files.")
+    return ""
+
+
 def ask(run_id, pack, wait_min):
     me = env("TELEGRAM_CHAT_ID")
     items = plan(pack)
+    if load_state().get(str(run_id), {}).get("done"):
+        print("These videos were already posted or skipped.")
+        return
     if not items:
         print("Nothing to post in this pack.")
         return
@@ -597,26 +631,62 @@ def ask(run_id, pack, wait_min):
             + "\n".join(f"▶️ {i['title']}" for i in longs)
             + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)
             + "\n\nOther apps:\n" + "\n".join(social)
-            + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
+            + yt_warning() + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
     show_before_tap(me, pack, items)
     tg("sendMessage", chat_id=me, text=text[:4000], disable_web_page_preview=True,
        reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"},
                                           {"text": "❌ Skip", "callback_data": f"no:{run_id}"}]]})
-    end = time.time() + wait_min * 60
+    end, look = time.time() + wait_min * 60, time.time() + 300
     while time.time() < end:
         upds = updates()
+        confirm(upds)       # first, so the timer job can never act on the same tap
         done = list(handle(upds, lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}")))
-        confirm(upds)
-        if str(run_id) in done:
+        if str(run_id) in done and load_state().get(str(run_id), {}).get("done"):
             return
+        if time.time() > look:
+            look = time.time() + 300
+            if newer_pack(run_id):
+                print("Newer videos are ready: this one stops waiting so their message can go out. The timer still checks for its tap.")
+                return
+            try:                # the timer steps aside while this job waits, so the queued posts go out from here
+                if any(platforms.connected(p) for p in platforms.TARGETS):
+                    run_queue(lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}"))
+            except Exception as e:
+                print("queue:", e)
         time.sleep(10)
     print("No tap yet; the timer job will keep checking for 24 hours.")
 
 
+def gh(path, **params):
+    r = requests.get(f"https://api.github.com/repos/{env('GITHUB_REPOSITORY')}{path}", params=params, timeout=60,
+                     headers={"Authorization": f"Bearer {env('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"})
+    return r.json() if r.ok else {}
+
+
+def newer_pack(run_id):
+    """a newer set of videos is ready (a remake, or the next video of the day)"""
+    try:
+        a = [x for x in gh("/actions/artifacts", per_page=60).get("artifacts", []) if x["name"].startswith("EGX_")]
+        mine = [x["created_at"] for x in a if str(x["workflow_run"]["id"]) == str(run_id)]
+        return bool(mine) and any(x["created_at"] > max(mine) and x["workflow_run"].get("head_branch") == "main" for x in a)
+    except Exception as e:
+        print("newer videos?", e)
+        return False
+
+
+def ask_running():
+    """another job is waiting for the tap right now: the timer leaves it to that job"""
+    rs = gh("/actions/workflows/publish.yml/runs", status="in_progress", per_page=30).get("workflow_runs", [])
+    return any(r["event"] != "schedule" and str(r["id"]) != env("GITHUB_RUN_ID") for r in rs)
+
+
 def poll():
+    if ask_running():
+        print("A Post it message is being watched by its own job.")
+        return
     upds = updates()
-    list(handle(upds, lambda r: download_pack(r, f"/tmp/pack_{r}")))
     confirm(upds)
+    list(handle(upds, lambda r: download_pack(r, f"/tmp/pack_{r}")))
     run_queue(lambda r: download_pack(r, f"/tmp/pack_{r}"))
 
 

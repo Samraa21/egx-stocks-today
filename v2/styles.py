@@ -275,6 +275,8 @@ class Say:
         self.en, self.open, self.week = lang == "en", phase == "open", phase == "week"
         self.lang = lang
         self.F = F
+        d = __import__("datetime").date.fromisoformat(F["D"]["session_date"])
+        self.last = d.strftime("%A") if self.en else script.AR_DAYS[d.weekday()]      # the week's last session (a Thursday can be a holiday)
 
     def __call__(self, en, ar):
         return en if self.en else ar
@@ -298,23 +300,17 @@ class Say:
 
 def cta_scene(app, lang, phase, kind, F, S):
     """each app's own ending (spoken line, big word, small line, icon)"""
-    D = F["D"]
-    import datetime as dt
-    d = dt.date.fromisoformat(D["session_date"])
-    nxt = d + dt.timedelta(days=1)
-    while nxt.weekday() in (4, 5):
-        nxt += dt.timedelta(days=1)
-    nx = nxt.strftime("%A")
+    # the next session is not named: it can be a public holiday, and after Thursday it is not "tomorrow" (23 Dec 2026)
     op = phase == "open"
     # every ending gives a reason to follow (Mr Samra, 21 Dec 2026): the Egyptian market in 60 seconds, every trading day
     pen, par = "the EGX in 60 seconds, every trading day", "البورصة في ستين ثانية كل يوم تداول"
     if app == "tiktok":
         line = ("Follow so you get today's close in 60 seconds, and comment where you think it ends." if op else
-                f"Follow, and {nx}'s market comes to you in 60 seconds. Comment the stock we should check next.")
+                "Follow, and the next session comes to you in 60 seconds. Comment the stock we should check next.")
         return line, "FOLLOW", pen, "tiktok"
     if app == "instagram":
         line = ("Save this, and follow for today's close in 60 seconds." if op else
-                f"Save this, and follow for {nx}'s market in 60 seconds.")
+                "Save this, and follow for the next session in 60 seconds.")
         return line, "SAVE + FOLLOW", pen, "instagram"
     if app == "facebook":
         if kind == "quiz":
@@ -323,7 +319,7 @@ def cta_scene(app, lang, phase, kind, F, S):
         q = ("تابع الصفحة عشان القفلة النهارده في ستين ثانية، وقولنا في الكومنتات: متوقع تقفل إزاي؟" if op else
              "تابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول، وقولنا في الكومنتات: متوقع الأسبوع الجاي إيه؟"
              if phase == "week" else
-             "تابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول، وقولنا في الكومنتات: متوقع بكره إيه؟")
+             "تابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول، وقولنا في الكومنتات: متوقع الجلسة الجاية إيه؟")
         return q, "تابع الصفحة", par, "facebook"
     if phase == "week":
         return (("The full weekly review is in the linked video. Subscribe for the EGX in 60 seconds, every trading day.",
@@ -412,14 +408,21 @@ def style_twist(F, lang, app, phase):
     big = F["mt"][0] if F["mt"] else None
     tv = F["D"].get("value_traded")
     nmore = br["up"] if more_up else br["down"]
+    level = br["up"] == br["down"]
+    if level:
+        agree = True
     if en:
-        most = "most Egyptian stocks " + (("are up" if more_up else "are down") if S.open else ("went up" if more_up else "went down"))
+        did = ("are up" if more_up else "are down") if S.open else ("went up" if more_up else "went down")
+        most = ("as many stocks went up as down" if level else f"most Egyptian stocks {did}" if 2 * nmore > tot else
+                f"more stocks {did} than {'down' if more_up else 'up'}")       # "most" only when it is more than half
         hook = (f"The EGX30 {S.went(up)} {S.today}. But {most}." if not agree else
-                f"The EGX30 {S.went(up)} {S.today}, and {most} with it.")
+                f"The EGX30 {S.went(up)} {S.today}, and {most}.")
         stamp, verdict = ("BUT..." if not agree else "AND..."), f"{nmore} STOCKS {'ROSE' if more_up else 'FELL'}"
     else:
-        most = "أغلب الأسهم " + (("طالعة" if more_up else "نازلة") if S.open else ("طلعت" if more_up else "نزلت"))
-        hook = (f"EGX30 {S.went(up)} {S.today}، بس {most}." if not agree else f"EGX30 {S.went(up)} {S.today}، و{most} معاه.")
+        did = ("طالعة" if more_up else "نازلة") if S.open else ("طلعت" if more_up else "نزلت")
+        most = ("الأسهم اللي طلعت قد اللي نزلت" if level else f"أغلب الأسهم {did}" if 2 * nmore > tot else
+                f"الأسهم اللي {did} أكتر من اللي {'نزلت' if more_up else 'طلعت'}")
+        hook = (f"EGX30 {S.went(up)} {S.today}، بس {most}." if not agree else f"EGX30 {S.went(up)} {S.today}، و{most}.")
         stamp, verdict = ("بس..." if not agree else "و..."), f"{nmore} سهم {'طالع' if more_up else 'نازل'}"
 
     def s0(C, t, d):
@@ -496,7 +499,7 @@ def style_twist(F, lang, app, phase):
 
     def s3(C, t, d):
         cx = C.cx
-        slam(C, (cx, 570), S("THE MOST TRADED", "الأكثر تداولا") if (big["change"] >= 0) != up else S("WHO HELD IT UP?", "مين اللي شال المؤشر؟") if up else S("WHO PULLED IT DOWN?", "مين اللي نزّل المؤشر؟"),
+        slam(C, (cx, 570), S("THE MOST TRADED", "الأكثر تداولا"),
              84, WHITE, t, 0.0, maxw=820)
         rows = F["mt"][:5]
         mx = max((s.get("Value.Traded") or 0) for s in rows) or 1
@@ -514,8 +517,8 @@ def style_twist(F, lang, app, phase):
             C.t((vx, y), S(f"{(s.get('Value.Traded') or 0) / 1e6:,.0f}M", f"{(s.get('Value.Traded') or 0) / 1e6:,.0f} م"), 38,
                 GOLD if hl else WHITE, a, anchor=va, shadow=False)
         if tv:
-            C.t((cx, 1290), S(f"EGP {tv / 1e9:,.2f} BILLION TRADED" + (" ON THURSDAY" if S.week else ""),
-                              f"{tv / 1e9:,.2f} مليار جنيه اتداولوا" + (" يوم الخميس" if S.week else "")), 34, MUTED,
+            C.t((cx, 1290), S(f"EGP {tv / 1e9:,.2f} BILLION TRADED" + (" ON " + S.last.upper() if S.week else ""),
+                              f"{tv / 1e9:,.2f} مليار جنيه اتداولوا" + (" يوم " + S.last if S.week else "")), 34, MUTED,
                 ease((t - 1.2) * 2), w="b", shadow=False)
 
     lines = [(hook, s0, [(0, "hit"), (None, "hit")]),
@@ -527,14 +530,11 @@ def style_twist(F, lang, app, phase):
                 f"و{br.get('flat', 0)} ما اتحركوش."), s2, [])]
     if big:
         bup = big["change"] >= 0
-        if bup != up:      # the biggest name went the other way: it can't be who moved the index
-            q_en, q_ar = "Now the big names.", "ونبص على الأسهم الكبيرة."
-        else:
-            q_en = f"So who {'held the index up' if up else 'pulled it down'}? Look at the big names."
-            q_ar = f"طب مين اللي {'شال' if up else 'نزّل'} المؤشر؟ بص على الأسهم الكبيرة."
-        lines.append((S(f"{q_en} {nm(big)}, the most traded stock{' on Thursday' if S.week else ''}, "
+        # 23 Dec 2026: the most traded stock is not proof of who moved the index, so the Short no longer says so
+        q_en, q_ar = "Now, where the money went.", "ودلوقتي، الفلوس راحت فين."
+        lines.append((S(f"{q_en} {nm(big)}, the most traded stock{' on ' + S.last if S.week else ''}, "
                         f"is {'up' if bup else 'down'} {p2(big['change'])}{' this week' if S.week else ''}.",
-                        f"{q_ar} {nm(big, 'ar')}، أكتر سهم اتداول{' يوم الخميس' if S.week else ''}، "
+                        f"{q_ar} {nm(big, 'ar')}، أكتر سهم اتداول{' يوم ' + S.last if S.week else ''}، "
                         f"{'طالع' if bup else 'نازل'} {pa(big['change'])}{' الأسبوع ده' if S.week else ''}."), s3, [(0, "pop")]))
     if S.week and len(F["days"]) >= 3:
         lines.insert(2, days_scene(F, S))
@@ -578,6 +578,8 @@ def style_top5(F, lang, app, phase):
     n = len(g)
     lo = F["l"][0] if F["l"] else None
     mx = g[0]["change"]
+    over = S(f"over {int(mx)}%", f"أكتر من {int(mx)} في المية") if mx >= 2 else S(p2(mx), pa(mx))
+    over_s = f"OVER {int(mx)}%" if mx >= 2 else p2(mx)
 
     def board(C, t, shown):
         cx = C.cx
@@ -614,7 +616,7 @@ def style_top5(F, lang, app, phase):
                                "طلعت الأسبوع ده" if S.week else "طلعت النهارده" if not S.open else "طالعة الصبح"),
              84, WHITE, t, 0.55, maxw=820)
         if t > d * 0.55:
-            C.pill(cx, 1100, S(f"#1 IS UP OVER {int(mx)}%", f"الأول طالع أكتر من {int(mx)}%"), 52, UP, ease((t - d * 0.55) * 4),
+            C.pill(cx, 1100, S(f"#1 IS UP {over_s}", f"الأول طالع {over_s.replace('OVER', 'أكتر من')}"), 52, UP, ease((t - d * 0.55) * 4),
                    ring=motion.pulse(t))
 
     def rank_line(rk):
@@ -622,8 +624,8 @@ def style_top5(F, lang, app, phase):
         return S(f"Number {rk}, {nm(s)}, up {p2(s['change'])}.", f"رقم {rk}، {nm(s, 'ar')}، طالع {pa(s['change'])}.")
 
     groups = [list(range(n, 1, -1))[i:i + 2] for i in range(0, n - 1, 2)]   # e.g. [5,4], [3,2]
-    lines = [(S(f"These are the {n} Egyptian stocks that jumped the most {S.today}. Number one is up over {int(mx)}%.",
-                f"دول أكتر {n} أسهم مصرية طلعت {S.today}. الأول طالع أكتر من {int(mx)} في المية."), s0, [(0, "hit")])]
+    lines = [(S(f"These are the {n} Egyptian stocks that jumped the most {S.today}. Number one is up {over}.",
+                f"دول أكتر {n} أسهم مصرية طلعت {S.today}. الأول طالع {over}."), s0, [(0, "hit")])]
     done = {}
     for grp in groups:
         sh = dict(done)
@@ -677,7 +679,7 @@ def style_chart(F, lang, app, phase):
     def s0(C, t, d):
         cx = C.cx
         slam(C, (cx, 640), S("IS THE EGX30", "هل EGX30"), 96, WHITE, t, 0.05, maxw=820)
-        slam(C, (cx, 770), S("NEAR ITS RECORD?", "قريب من القمة؟"), 96, GOLD, t, 0.35, maxw=820)
+        slam(C, (cx, 770), S("NEAR ITS 1-YEAR HIGH?", "قريب من قمة السنة؟"), 96, GOLD, t, 0.35, maxw=820)
         look.spark(C, [C.l + 20, 900, C.r - 20, 1240], h, ease((t - 0.6) / 1.0), ease((t - 0.6) * 3), c30, t)
 
     def s1(C, t, d):
@@ -742,9 +744,9 @@ def style_chart(F, lang, app, phase):
             C.t((C.r if en else C.l, y), f"{val:+.1f}%", 38, cc, a, anchor="rm" if en else "lm", shadow=False)
 
     dirn = "up" if ch >= 0 else "down"
-    lines = [(S("After this week, is the EGX30 close to its record? Let's look at the chart.",
-                "بعد الأسبوع ده، هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت.") if S.week else
-              S("Is the EGX30 close to its record? Let's look at the chart.", "هل EGX30 قريب من أعلى مستوى ليه؟ تعالى نشوف الشارت."),
+    lines = [(S("After this week, is the EGX30 close to its highest level in a year? Let's look at the chart.",
+                "بعد الأسبوع ده، هل EGX30 قريب من أعلى مستوى ليه في سنة؟ تعالى نشوف الشارت.") if S.week else
+              S("Is the EGX30 close to its highest level in a year? Let's look at the chart.", "هل EGX30 قريب من أعلى مستوى ليه في سنة؟ تعالى نشوف الشارت."),
               s0, [(0, "hit"), (0.6, "whoosh")]),
              (S(f"Over the last {n_s} sessions it went from {fmt(h[0])} to {fmt(h[-1])}, {dirn} {p2(ch)}.",
                 f"في آخر {n_s} جلسة، راح من {fmt(h[0])} لـ{fmt(h[-1])}، {'طالع' if ch >= 0 else 'نازل'} {pa(ch)}."), s1, [(0.2, "riser")]),
@@ -836,8 +838,8 @@ def style_money(F, lang, app, phase):
         C.pill(C.cx, 520, S("TEACHING EXAMPLE · NOT ADVICE", "مثال للشرح · مش توصية"), 34, WHITE, ease(t * 3), outline=True)
 
     mv = "gained" if m1 >= 0 else "lost"
-    summ_en = f"{'up' if ytd >= 0 else 'down'} {'a lot' if abs(ytd) >= 10 else 'a little'} this year, {'up' if m1 >= 0 else 'down'} this month"
-    summ_ar = f"{'طالع' if ytd >= 0 else 'نازل'} {'كتير' if abs(ytd) >= 10 else 'شوية'} السنة دي، و{'طالع' if m1 >= 0 else 'نازل'} الشهر ده"
+    summ_en = f"{'up' if ytd >= 0 else 'down'} {'a lot' if abs(ytd) >= 10 else 'a little'} this year, {'up' if m1 >= 0 else 'down'} over the last month"
+    summ_ar = f"{'طالع' if ytd >= 0 else 'نازل'} {'كتير' if abs(ytd) >= 10 else 'شوية'} السنة دي، و{'طالع' if m1 >= 0 else 'نازل'} في آخر شهر"
     lines = [(S("What happened to 10,000 pounds in the EGX30 this year?", "عشرة آلاف جنيه في EGX30 من أول السنة، حصلهم إيه؟"),
               s0, [(0, "hit"), (0.7, "riser")]),
              (S(f"If it had followed the EGX30 since the start of the year, it would be about {fmt(round(now, -1))} pounds {'now' if S.open else 'today'}.",
@@ -992,7 +994,11 @@ def spec_for(D, lang, app, phase, style=None):
     S = Say(lang, phase, F)
     for k in range(5):
         name = ORDER[(ORDER.index(first) + k) % 5]
-        sp = STYLES[name](F, lang, app, phase)
+        try:
+            sp = STYLES[name](F, lang, app, phase)
+        except Exception as ex:           # today's numbers don't suit this style: the next one takes over, never no video
+            print(f"[styles] WARNING {name} can't be used today ({ex!r}): using the next style", flush=True)
+            sp = None
         if sp:
             break
     else:
@@ -1072,19 +1078,19 @@ def extras(F, lang, phase, style):
                                                lambda v: f"{v:.1f}%"), [(0.3, "buzz")]))
     if style != "twist" and len(mt) >= 3:
         mv = lambda x: f"{x['Value.Traded'] / 1e6:,.0f}"
-        line = S("Where the money went" + (" on Thursday" if S.week else "") + ": " + ", ".join(f"{nm(x)}, {mv(x)} million pounds" for x in mt) + ".",
-                 "الفلوس راحت فين" + (" يوم الخميس" if S.week else "") + ": " + "، و".join(f"{nm(x, 'ar')} {mv(x)} مليون جنيه" for x in mt) + ".")
-        out.append(("traded", line, rows_scene(S, S("MOST TRADED THURSDAY", "الأكثر تداولا الخميس") if S.week else S("MOST TRADED", "الأكثر تداولا"), [(x, x["Value.Traded"] / 1e6) for x in mt], GOLD,
+        line = S("Where the money went" + (" on " + S.last if S.week else "") + ": " + ", ".join(f"{nm(x)}, {mv(x)} million pounds" for x in mt) + ".",
+                 "الفلوس راحت فين" + (" يوم " + S.last if S.week else "") + ": " + "، و".join(f"{nm(x, 'ar')} {mv(x)} مليون جنيه" for x in mt) + ".")
+        out.append(("traded", line, rows_scene(S, S("MOST TRADED " + S.last.upper(), "الأكثر تداولا " + S.last) if S.week else S("MOST TRADED", "الأكثر تداولا"), [(x, x["Value.Traded"] / 1e6) for x in mt], GOLD,
                                                lambda v: S(f"{v:,.0f}M", f"{v:,.0f} م")), [(0.3, "tick")]))
     w, m = e.get("Perf.W"), e.get("Perf.1M")
     if style not in ("chart", "money") and not S.week and w is not None and m is not None:
-        line = S(f"Zoom out: the EGX30 is {'up' if w >= 0 else 'down'} {p2(w)} this week, and {'up' if m >= 0 else 'down'} {p2(m)} this month.",
-                 f"ولو بصينا أبعد: EGX30 {'طالع' if w >= 0 else 'نازل'} {pa(w)} الأسبوع ده، و{'طالع' if m >= 0 else 'نازل'} {pa(m)} الشهر ده.")
+        line = S(f"Zoom out: the EGX30 is {'up' if w >= 0 else 'down'} {p2(w)} over the past week, and {'up' if m >= 0 else 'down'} {p2(m)} over the past month.",
+                 f"ولو بصينا أبعد: EGX30 {'طالع' if w >= 0 else 'نازل'} {pa(w)} في آخر أسبوع، و{'طالع' if m >= 0 else 'نازل'} {pa(m)} في آخر شهر.")
 
         def zoom(C, t, d):
             cx = C.cx
             slam(C, (cx, 580), S("ZOOM OUT", "بص أبعد"), 90, GOLD, t, 0.0)
-            for i, (lab, v) in enumerate([(S("THIS WEEK", "الأسبوع ده"), w), (S("THIS MONTH", "الشهر ده"), m)]):
+            for i, (lab, v) in enumerate([(S("PAST WEEK", "آخر أسبوع"), w), (S("PAST MONTH", "آخر شهر"), m)]):
                 a = ease((t - 0.4 - i * d * 0.4) * 3)
                 y = 790 + i * 260
                 c = UP if v >= 0 else DOWN
@@ -1175,6 +1181,8 @@ def fit_length(spec, lang, work, silent):
             break
         if i < len(core):
             del core[i], cp[i], cd[i]
+    while total() / 1.15 > LIMIT and len(core) > 3:      # even a little faster it would pass a minute: the last middle scene goes
+        del core[-1], cp[-1], cd[-1]
     scenes, paths, durs = core + end, cp + ep, cd + ed
     T = timeline(durs)[2]
     if T < TARGET:   # spread the spare time: a little more breath between scenes, then a longer ending

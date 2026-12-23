@@ -56,7 +56,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -q -r requirements.txt
+      - run: bash .github/scripts/setup.sh
       - name: Check the voice key first (a failed check leaves the backup runs free to try again)
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
@@ -76,7 +76,10 @@ jobs:
           path: /tmp/reuse
           run-id: ${{ github.event.inputs.reuse_run }}
           github-token: ${{ github.token }}
-      - name: Fetch the numbers (waits for the close), check numbers + banned words
+      # collect.py waits until two sources agree on the close; guard.py then reads every line of every video
+      - name: Fetch the numbers (waits for the close), check every video's words before anything is voiced
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
         run: |
           FLAGS=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
@@ -96,6 +99,7 @@ jobs:
         with:
           name: data
           path: ${{ steps.out.outputs.dir }}/data.json
+          overwrite: true
           retention-days: 3
       - name: Save state (stops duplicate videos)
         if: steps.out.outputs.dir != ''
@@ -133,8 +137,7 @@ jobs:
           cache: pip
       - name: Install ffmpeg and packages
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          pip install -q -r requirements.txt
+          bash .github/scripts/setup.sh
       - uses: actions/download-artifact@v4
         with:
           name: data
@@ -148,12 +151,25 @@ jobs:
           path: voice_cache
           run-id: ${{ github.event.inputs.reuse_run }}
           github-token: ${{ github.token }}
+      # lines already voiced today are kept, also when this job breaks half way: they are never paid for twice
+      - uses: actions/cache/restore@v4
+        with:
+          path: voice_cache
+          key: voice-${{ matrix.lang }}-${{ needs.data.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: voice-${{ matrix.lang }}-${{ needs.data.outputs.date }}-
       - name: Voice ${{ matrix.lang }}
         run: python -u v2/make.py --stage build --data "${{ needs.data.outputs.dir }}/data.json" --lang ${{ matrix.lang }} --part voice
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true
+        with:
+          path: voice_cache
+          key: voice-${{ matrix.lang }}-${{ needs.data.outputs.date }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: voice_${{ matrix.lang }}
           path: voice_cache
+          overwrite: true
           retention-days: 2
 
   build:
@@ -182,8 +198,7 @@ jobs:
           cache: pip
       - name: Install ffmpeg and packages
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          pip install -q -r requirements.txt
+          bash .github/scripts/setup.sh
       - uses: actions/download-artifact@v4
         with:
           name: data
@@ -212,20 +227,33 @@ jobs:
           path: |
             ${{ needs.data.outputs.dir }}
             !${{ needs.data.outputs.dir }}/_work_*
+          overwrite: true
           retention-days: 3
 
   pack:
     needs: [data, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: bash .github/scripts/setup.sh
       - uses: actions/download-artifact@v4
         with:
           pattern: part_*
           merge-multiple: true
           path: out
       - run: ls -laR out
+      # a pack with anything missing or wrong stops here: no EGX_ download, so Telegram never offers it
+      - name: Check every finished video, cover and caption
+        if: github.event.inputs.shorts == ''
+        run: python -u v2/guard.py pack out
       - uses: actions/upload-artifact@v4
         with:
           name: EGX_${{ needs.data.outputs.date }}
           path: out
+          overwrite: true
           retention-days: 14

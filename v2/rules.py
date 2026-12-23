@@ -32,11 +32,11 @@ MAX_SECS, TARGET_SECS = 60.0, 58.0
 
 FIRST_COMMENT = {
     "close": {"en": "Which Egyptian stock should we check next? Tell us below. Follow for the EGX in 60 seconds, every trading day.",
-              "ar": "عايزنا نتكلم عن أنهي سهم بكره؟ اكتبه هنا. وتابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول."},
+              "ar": "عايزنا نتكلم عن أنهي سهم المرة الجاية؟ اكتبه هنا. وتابع الصفحة عشان البورصة في ستين ثانية كل يوم تداول."},
     "open": {"en": "Where do you think the EGX30 closes today? Guess below, and follow for the close.",
              "ar": "متوقع EGX30 يقفل فين النهارده؟ اكتب توقعك هنا، وتابع الصفحة عشان القفلة."},
-    "lesson": {"en": "What should tomorrow's beginner lesson be about? Tell us below.",
-               "ar": "عايز درس بكره عن إيه؟ اكتبه هنا."},
+    "lesson": {"en": "What should the next beginner lesson be about? Tell us below.",
+               "ar": "عايز الدرس الجاي عن إيه؟ اكتبه هنا."},
     "money": {"en": "What money topic should we explain next? Tell us below.",
               "ar": "عايز نشرح إيه في الفلوس المرة الجاية؟ اكتبه هنا."},
     "week": {"en": "Which stock surprised you this week? Tell us below. Follow for the EGX in 60 seconds, every trading day.",

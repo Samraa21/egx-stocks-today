@@ -248,10 +248,11 @@ def tts_many(jobs, silent=False, workers=6):
                 tts_many(todo, silent, workers)
             finally:
                 os.environ["VOICE_CACHE"] = cache
-            for j in todo:
-                k = key(j)
-                shutil.copy(j[2], k.with_suffix(".mp3"))
-                shutil.copy(Path(j[2]).with_suffix(".json"), k.with_suffix(".json"))
+                for j in todo:          # also when a later line failed: the lines already paid for are kept
+                    k, words = key(j), Path(j[2]).with_suffix(".json")
+                    if Path(j[2]).exists() and words.exists():
+                        shutil.copy(j[2], k.with_suffix(".mp3"))
+                        shutil.copy(words, k.with_suffix(".json"))
         print(f"[tts] {len(jobs) - len(todo)} of {len(jobs)} lines from the shared voice cache", flush=True)
         return [dur(j[2]) for j in jobs]
     if eleven_voice("en") or eleven_voice("ar"):
@@ -1047,7 +1048,7 @@ def yt_text(D, R, lang, chaps, total, short_list):
         if g:
             desc.append(f"Top gainer: {g['name']} {R.p(g['change'])} · Top loser: {lo['name']} {R.p(lo['change'])}" if lo else "")
         desc += ["", "Chapters:"] + chaps + ["",
-                 "Sources: TradingView (EGX prices, indices, sectors, FX, global metals), Central Bank of Egypt (official FX), "
+                 "Sources: TradingView (EGX prices, indices, sectors, FX, global metals), Yahoo Finance (previous closes), Central Bank of Egypt (official FX), "
                  "egypt.gold-price-today.com and isagha.com (local gold/silver), Google News (headlines, last 24h), "
                  "Halan Borsa (EGX30 history).",
                  f"Data fetched {D['fetched_at']}.",
@@ -1135,7 +1136,7 @@ def yt_text_weekly(D, R, lang, chaps, total, short_list):
         title = f"EGX30 {R.p(w)} this week | Egyptian Stock Market Weekly Review | week ending {end_en}"
         desc = [f"Weekly review of the Egyptian Exchange (EGX), the trading week ending {end_en}.",
                 f"EGX30 closed the week at {R.n(e['close'])} ({R.p(w)} on the week).", "", "Chapters:"] + chaps + ["",
-                "Sources: TradingView (EGX prices, 1-week performance, sectors, FX, global metals), Central Bank of Egypt, "
+                "Sources: TradingView and Yahoo Finance (EGX prices), TradingView (sectors, FX, global metals), Central Bank of Egypt, "
                 "egypt.gold-price-today.com and isagha.com, Google News (last 7 days).",
                 f"Data fetched {D['fetched_at']}.", "Not investment advice. This video shows data only.",
                 "The voiceover is AI-generated (synthetic voice).", "", "#EGX30 #EgyptStocks #EGX #البورصة_المصرية"]
@@ -1144,7 +1145,7 @@ def yt_text_weekly(D, R, lang, chaps, total, short_list):
         title = f"البورصة المصرية في أسبوع | إيجي إكس 30 {R.p(w)} | الأسبوع المنتهي {end_ar}"
         desc = [f"المراجعة الأسبوعية للبورصة المصرية، الأسبوع المنتهي {end_ar}.",
                 f"إيجي إكس 30 قفل الأسبوع عند {R.n(e['close'])} ({R.p(w)} على الأسبوع).", "", "الفصول:"] + chaps + ["",
-                "المصادر: تريدنج فيو، البنك المركزي المصري، مواقع أسعار الدهب، أخبار جوجل (آخر 7 أيام).",
+                "المصادر: تريدنج فيو وياهو فاينانس، البنك المركزي المصري، مواقع أسعار الدهب، أخبار جوجل (آخر 7 أيام).",
                 f"وقت سحب البيانات {D['fetched_at']}.", "رصد للأرقام وليس توصية.", "التعليق الصوتي مولد بالذكاء الاصطناعي.",
                 "", "#البورصة_المصرية #EGX30 #البورصة_اليوم"]
         tags = "البورصة المصرية, البورصة الأسبوع ده, EGX30, الأسهم المصرية, ملخص البورصة الأسبوعي"
@@ -1175,6 +1176,7 @@ def collect_data(args, cfg):
         return D
     except collect.NoNewSession as e:
         print("No video today:", e)
+        print(f"::notice title=EGX no video::{e}")
         return None
 
 
@@ -1206,8 +1208,9 @@ def set_mode(D):
     if D.get("mode") == "weekly":
         import weekly
         anim.RELABEL.clear()
-        anim.RELABEL.update(weekly.RELABEL)
-        anim.RELABEL_SUB[:] = weekly.RELABEL_SUB
+        small, sub = weekly.relabel(D)
+        anim.RELABEL.update(small)
+        anim.RELABEL_SUB[:] = sub
         MAX_SECS = 690                 # 11:30; the review aims for 8-12 min
         SHORT_GROUPS = WEEKLY_SHORT_GROUPS
         label = "WEEK ENDING " + script.dlabel(D["session_date"], "en").upper()
@@ -1243,8 +1246,9 @@ def next_slide(D):
     if notes:
         y = max(notes, key=lambda v: v["date"])
         ch = y.get("chg", 0) or 0
-        prev_day = [h["date"] for h in (D.get("egx30_history") or []) if h["date"] < D["session_date"]]
-        kicker = "YESTERDAY'S REVIEW" if prev_day and prev_day[-1] == y["date"] else "PREVIOUS REVIEW"
+        import datetime as dt       # "yesterday" only when it really was: on Sunday the last review is Thursday's
+        one = dt.date.fromisoformat(D["session_date"]) - dt.date.fromisoformat(y["date"]) == dt.timedelta(days=1)
+        kicker = "YESTERDAY'S REVIEW" if one else "PREVIOUS REVIEW"
         sg = '+' if ch > 0 else '−' if ch < 0 else ''
         return {"kicker": kicker, "title": script.dlabel(y["date"], "en"),
                 "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%) · link in the description",
@@ -1464,6 +1468,8 @@ def main():
         banned = script.banned_hits([clean(script.cut(t)) for t in texts])
         if bad or banned:
             raise RuntimeError(f"Checks FAILED, no video: numbers {bad[:3]} banned {banned[:3]}")
+        import guard                     # every video's words, both languages, before one is voiced (23 Dec 2026)
+        guard.stop(guard.words(D, scenes) + guard.credits(D, scenes))
         print(f"[data] ready: {out} ({len(scenes)} scenes, checks passed)")
         return
     if stage == "build":
@@ -1478,4 +1484,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import guard
+    guard.run(main)

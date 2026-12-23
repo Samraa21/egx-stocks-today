@@ -149,7 +149,7 @@ def draw(kind, app, lang, D, F, C, p, t, thumb):
     elif kind.startswith("cta"):
         a, b = st(0, 2), st(1, 2)
         txt = {"tiktok": ("FOLLOW", "for every EGX close"), "instagram": ("SAVE + FOLLOW", f"for {F['next_en']}'s close"),
-               "facebook": ("قولنا في الكومنتات", "عايز درس بكره عن إيه؟"),
+               "facebook": ("قولنا في الكومنتات", "عايز الدرس الجاي عن إيه؟"),
                "youtube": ("SUBSCRIBE", "for every EGX close") if en else ("اشترك", "عشان ملخص كل جلسة")}[app]
         if kind == "cta_open":
             txt = {"tiktok": ("FOLLOW", "for the open and the close"), "instagram": ("FOLLOW", "for today's close"),
