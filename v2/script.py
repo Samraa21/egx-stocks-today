@@ -393,7 +393,7 @@ BANNED_EN = re.compile(r"\b(buy|buying|sell|selling|you should|target price|pric
 BANNED_AR = re.compile(r"(اشتري|اشترى|إشتري|تشتري|(?<!\w)(و|ف)?(ال|لل|ب)?بيع(ه|ها|وا)?(?!\w)|نصيحة استثمارية)")
 
 
-JUNK_NEWS = re.compile(r"(latest stock news|stock news and headlines|stock price|share price|stock quote|"
+JUNK_NEWS = re.compile(r"(سعر سهم|البورصة السلعية|سهم حق اكتتاب|\([A-Z]{3,5}\)|latest stock news|stock news and headlines|stock price|share price|stock quote|"
                        r"market cap\b|purchase info|stock overview|investment information|exchange rates?:|dividend (history|yield)|"
                        r"EGX:[A-Z]{3,}|\b[A-Z]{3,5}\.CA\b|\||historical (data|prices)|financial statements|technical analysis|"
                        r"\.\.\.|…|\([A-Z0-9 .]+\.CA\)|\(EGP - [A-Z]{3}\) Exchange Rate|أسعار الأسهم اليوم لحظة بلحظة)", re.I)
@@ -411,13 +411,18 @@ MONEY_NEWS = re.compile(r"(central bank|\bCBE\b|interest rate|inflation|\bIMF\b|
                         r"صندوق النقد|الجنيه|اقتصاد|استثمار)", re.I)
 
 
+# "the market closed up today": the review already says it, so at most one of these, after the real stories
+RECAP = re.compile(r"تراجعات البورصة|مع (هبوط|صعود)|(البورصة|بورصة|المؤشرات|EGX).*(ختام|تختتم|نهاية|تربح|ربح|تخسر|خسر|مكاسب|تصعد|صعود|تهبط|هبوط|ترتفع|تتراجع|خضراء|حمراء|"
+                   r"\b(closes?|ends?|gains?|rises?|falls?|drops?|edges?)\b)|(ختام|نهاية|صعود جماعي|هبوط جماعي).*(البورصة|بورصة)", re.I)
+
+
 def pick_news(items, D, n):
     """the day's headlines for the review: market news first, then the economy, never two about the same story"""
     ok = [h for h in items or [] if not has_banned(h["title"]) and news_ok(h["title"], D) and not MIDDAY.search(h["title"])]
-    rank = lambda h: 0 if MARKET_NEWS.search(h["title"]) else 1 if MONEY_NEWS.search(h["title"]) else 2
-    out, seen = [], []
+    rank = lambda h: 1 if RECAP.search(h["title"]) else 0 if MARKET_NEWS.search(h["title"]) else 2 if MONEY_NEWS.search(h["title"]) else 3
+    out, seen, recap = [], [], False
     for h in sorted(ok, key=rank):               # sorted() keeps the feed's order inside each group
-        if rank(h) == 2:
+        if rank(h) == 3 or (rank(h) == 1 and recap):
             continue
         words = {re.sub(r"^(وال|بال|لل|ال|و|ب|ل)", "", w) for w in re.findall(r"\w{4,}", h["title"].lower())} - {
             "egypt", "egyptian", "exchange", "بورصة", "مصرية", "مصر", "2026", "2027"}
@@ -425,6 +430,7 @@ def pick_news(items, D, n):
             continue
         seen.append(words)
         out.append(h)
+        recap = recap or rank(h) == 1
     return out[:n]
 
 
