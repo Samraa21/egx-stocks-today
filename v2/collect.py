@@ -164,16 +164,72 @@ def news(lang):
 def news_for(stock_en, lang):
     """A same-day headline that names the company, or None."""
     name = (stock_en.get("description") if lang == "en" else stock_en.get("name_ar")) or ""
-    stop = {"egypt", "egyptian", "company", "co", "for", "and", "the", "group", "holding", "holdings",
+    stop = {"المجموعة", "مجموعة", "العقارية", "العقاري", "العربية", "الدولية", "للتنمية", "والتجارة", "للمقاولات", "العامة",
+            "real", "estate", "development", "trade", "international", "arab", "general", "contracting", "national",
+            "egypt", "egyptian", "company", "co", "for", "and", "the", "group", "holding", "holdings",
             "investment", "investments", "s.a.e", "sae", "of", "مصر", "المصرية", "شركة", "للاستثمار", "القابضة", "و"}
     keys = [w for w in re.split(r"[\s\-\.,()]+", name.lower()) if len(w) > 2 and w not in stop][:2]
     if not keys:
         return None
     q = f'"{keys[0]}" ' + ("EGX" if lang == "en" else "البورصة")
     for h in _safe(_rss, q, lang) or []:
-        if any(k in h["title"].lower() for k in keys):
+        if all(k in h["title"].lower() for k in keys):
             return h
     return None
+
+
+def drop_stale(st, state_dir, today):
+    """23 Dec 2026: the feed keeps an untraded stock's last move and volume, so stocks that did not trade were counted as
+    risers and fallers. Same close and same volume as at the last session = it did not trade today: no move, no value."""
+    f = state_dir / "last_prices.json"
+    old = json.loads(f.read_text()) if f.exists() else {}
+    base = old.get("prev") if old.get("date") == today else old.get("rows")
+    rows = {s["symbol"]: [s.get("close"), s.get("volume")] for s in st}
+    n = 0
+    for s in st:
+        if not s.get("volume") or (base and base.get(s["symbol"]) == rows[s["symbol"]]):
+            s.update({"stale": True, "change_abs": 0, "Value.Traded": 0})
+            if s.get("change") is not None:
+                s["change"] = 0
+            n += 1
+    f.write_text(json.dumps({"date": today, "rows": rows, "prev": base or {}}, separators=(",", ":")))
+    print(f"[collect] {n} of {len(st)} stocks did not trade today" + ("" if base else " (no earlier session saved yet)"), flush=True)
+
+
+def correct(D, state_dir):
+    """numbers checked against the exchange by hand: state/corrections/<date>.json, {"breadth": .., "value_traded": ..,
+    "stocks": {ticker: {"change": .., "change_abs": ..}}}"""
+    f = state_dir / "corrections" / f"{D['session_date']}.json"
+    if not f.exists():
+        return D
+    fix = json.loads(f.read_text())
+    for k in ("breadth", "value_traded"):
+        if k in fix:
+            D[k] = fix[k]
+    for tk, v in (fix.get("stocks") or {}).items():
+        for key in ("gainers", "losers", "most_traded", "heatmap", "ticker"):
+            for s in D.get(key) or []:
+                if s["name"] == tk:
+                    s.update({a: b for a, b in v.items() if a in s})
+    D["gainers"].sort(key=lambda s: -s["change"])
+    D["losers"].sort(key=lambda s: s["change"])
+    print(f"[collect] corrections applied from {f.name}", flush=True)
+    return D
+
+
+def refresh(D, state_dir):
+    """a remake of the same day: the numbers stay, the headlines are fetched again (now with the closing ones), and
+    today's prices are saved so the next session can tell which stocks did not trade"""
+    if D.get("mode") or D["session_date"] != now_cairo().strftime("%Y-%m-%d"):
+        return D
+    st = _safe(stocks, "en")
+    if st:
+        drop_stale(st, state_dir, D["session_date"])
+    correct(D, state_dir)
+    for lang in ("en", "ar"):
+        D[f"news_{lang}"] = _safe(news, lang) or D.get(f"news_{lang}") or []
+    D["movers_news"] = {s["name"]: {"en": news_for(s, "en"), "ar": news_for(s, "ar")} for s in D["gainers"][:3] + D["losers"][:3]}
+    return D
 
 
 def build(cfg, state_dir: Path, force=False):
@@ -208,6 +264,7 @@ def build(cfg, state_dir: Path, force=False):
         if json.loads(sf.read_text()).get("fingerprint") == fp:
             raise NoNewSession("Data unchanged since the last run (holiday / no session).")
 
+    drop_stale(st, state_dir, now.strftime("%Y-%m-%d"))
     traded = [s for s in st if s.get("change") is not None and s.get("close")]
     # EGX price limits make a real one-day move above ~20% very rare; bigger jumps are almost always a feed
     # glitch or a split/bonus-share adjustment. Leave those stocks out rather than show a wrong number.
@@ -248,7 +305,7 @@ def build(cfg, state_dir: Path, force=False):
     upcoming.sort(key=lambda u: u["date"])
 
     movers_news = {}
-    for s in gainers[:2] + losers[:2]:
+    for s in gainers[:3] + losers[:3]:
         movers_news[s["name"]] = {"en": news_for(s, "en"), "ar": news_for(s, "ar")}
 
     hist_file = state_dir / "history.json"
@@ -271,7 +328,7 @@ def build(cfg, state_dir: Path, force=False):
                     "news": "Google News (last 24h)", "history": "Halan Borsa / TradingView daily closes"},
         "indices": idx,
         "breadth": {"up": sum(s["change"] > 0 for s in traded), "down": sum(s["change"] < 0 for s in traded),
-                    "flat": sum(s["change"] == 0 for s in traded)},
+                    "flat": sum(s["change"] == 0 and not s.get("stale") for s in traded)},
         "value_traded": sum((s.get("Value.Traded") or 0) for s in traded),
         "market_cap": mcap, "market_cap_change": mcap - mcap_prev,
         "gainers": gainers, "losers": losers, "most_traded": most,
@@ -286,7 +343,7 @@ def build(cfg, state_dir: Path, force=False):
     state_dir.mkdir(parents=True, exist_ok=True)
     hist_file.write_text(json.dumps(hist, indent=0))
     sf.write_text(json.dumps({"fingerprint": fp, "date": today}))
-    return data
+    return correct(data, state_dir)
 
 
 def build_weekly(cfg, state_dir: Path, force=False):

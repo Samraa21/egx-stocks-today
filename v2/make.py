@@ -1259,7 +1259,7 @@ def next_slide(D):
 # 22 Dec 2026 (Mr Samra): the daily long review is 5 minutes in both languages. The optional lines (levels a-e) are
 # cut after voicing until it fits; if even the shortest wording can't fit, these scenes leave first, before anything
 # is drawn or voiced, in this order.
-DROP_FOR_5MIN = ["heatmap", "why", "egx30"]
+DROP_FOR_5MIN = ["heatmap", "sectors", "egx30"]
 
 
 def est_secs(scenes, lang, level="e"):
@@ -1440,6 +1440,9 @@ def main():
     stage = args[args.index("--stage") + 1] if "--stage" in args else "all"
     if "--data" in args:
         D = json.loads(Path(args[args.index("--data") + 1]).read_text())
+        if stage == "data":              # a remake: same numbers, today's corrections and the latest headlines
+            import collect
+            D = collect.refresh(D, ROOT / "state")
     elif stage in ("data", "all"):
         D = collect_data(args, cfg)
         if D is None:
