@@ -228,8 +228,7 @@ def build(D):
         mcap_chg=(R.bn(abs(D["market_cap_change"])), D["market_cap_change"]) if D.get("market_cap") else None)
 
     # 4 Drivers (Egypt-only headlines)
-    ne = [h for h in (D.get("news_en") or []) if not has_banned(h["title"]) and news_ok(h["title"], D)]
-    na = [h for h in (D.get("news_ar") or []) if not has_banned(h["title"]) and news_ok(h["title"], D)]
+    ne, na = pick_news(D.get("news_en"), D, 4), pick_news(D.get("news_ar"), D, 3)
     if ne or na:
         top_en, top_ar = ne[:4], na[:3]
         en4 = ("What moved the Egyptian market today? These are the Egypt-related headlines from the last 24 hours. "
@@ -245,6 +244,17 @@ def build(D):
             items_ar=[(h["title"], h["source"]) for h in top_ar])
 
     # 5/6 Gainers & losers
+    mn = D.get("movers_news") or {}
+
+    def _why(L, lang):
+        """23 Dec 2026: the news part about the movers rarely fits in 5 minutes, so the first mover with a real headline
+        in this language gets it here, right after the list"""
+        for s in L[:3]:
+            h = (mn.get(s["name"]) or {}).get(lang)
+            if h and not has_banned(h["title"]) and news_ok(h["title"], D):
+                return (f" In the news: {R.q(h['title'])}." if lang == "en" else f" وفي الأخبار: {R.q(h['title'])}.")
+        return ""
+
     for key, title_en, title_ar, vkind in (("gainers", "top gainers", "أكتر الأسهم ارتفاعاً", "gainers"),
                                            ("losers", "biggest losers", "أكتر الأسهم تراجعاً", "losers")):
         L = D.get(key) or []
@@ -253,37 +263,12 @@ def build(D):
         lim = R.n(D["min_value_traded"] / 1e6)
         en5 = (f"Here are today's {title_en}, counting only stocks with at least {lim} million pounds traded. "
                + " ".join(opt("d" if i >= 3 else "", f"¦{sname(s, 'en')}, {updown(s['change'], True, 'up', 'down')} {R.pw(s['change'])} percent at {R.n(s['close'], 2)} pounds.")
-                          for i, s in enumerate(L)))
+                          for i, s in enumerate(L)) + _why(L, "en"))
         ar5 = (f"ودي {title_ar} النهاردة، من الأسهم اللي اتداول عليها {lim} مليون جنيه على الأقل. "
                + " ".join(opt("d" if i >= 3 else "", f"¦{sname(s, 'ar')}، {'طالع' if s['change'] > 0 else 'نازل'} {R.pw(s['change'])} في المية عند {R.n(s['close'], 2)} جنيه.")
-                          for i, s in enumerate(L)))
+                          for i, s in enumerate(L)) + _why(L, "ar"))
         add(vkind, en5, ar5, "movers",
             bars=[(s["name"], sname(s, "en", 3), R.n(s["close"], 2), R.p(s["change"]), s["change"]) for s in L])
-
-    # 7 Why (only real headlines)
-    mn = D.get("movers_news") or {}
-    def _ok(h):
-        return h and not has_banned(h["title"]) and news_ok(h["title"], D)
-    picks = [s for s in (D.get("gainers") or [])[:3] + (D.get("losers") or [])[:3]
-             if _ok((mn.get(s["name"]) or {}).get("en")) or _ok((mn.get(s["name"]) or {}).get("ar"))][:4]
-    if picks:
-        en7, ar7, items = ["Some of today's biggest movers were in the news."], ["وفيه أسهم من اللي اتحركت جامد كانت في الأخبار النهاردة."], []
-        for s in picks:
-            h = (mn.get(s["name"]) or {})
-            he, ha = h.get("en"), h.get("ar")
-            he = he if _ok(he) else None
-            ha = ha if _ok(ha) else None
-            if he:
-                en7.append(f"¦{sname(s, 'en')}: {R.q(he['title'])}.")
-            else:
-                en7.append(f"¦{sname(s, 'en')} was in today's Arabic-language business news.")
-            if ha:
-                ar7.append(f"¦{sname(s, 'ar')}: {R.q(ha['title'])}.")
-            else:
-                ar7.append(f"¦{sname(s, 'ar')} كان في أخبار البيزنس الإنجليزي النهاردة.")
-            items.append((s["name"], sname(s, "en", 3), R.p(s["change"]), s["change"],
-                          (he["title"], he["source"]) if he else None))
-        add("why", " ".join(en7), " ".join(ar7), "movers", items=items)
 
     # 8 Most traded
     M = D.get("most_traded") or []
@@ -341,8 +326,9 @@ def build(D):
                 parts_en.append(f"on the market feed the {lab_en} is at {R.n(m['close'], 2)} pounds, {updown(m['change'], True, 'up', 'down', 'flat')} {R.pw(m['change'])} percent on the day")
                 parts_ar.append(f"وعلى بيانات السوق {lab_ar} عند {R.n(m['close'], 2)} جنيه، {'طالع' if m['change'] > 0 else 'نازل'} {R.pw(m['change'])} في المية في اليوم")
             if parts_en:
-                en11.append(parts_en[0][0].upper() + "; ".join(parts_en)[1:] + ".")
-                ar11.append("، ".join(parts_ar) + ".")
+                cutm = "d" if o and m else ""       # the market rate is nearly the official one: optional
+                en11.append(parts_en[0][0].upper() + parts_en[0][1:] + (opt(cutm, "; " + parts_en[1]) if len(parts_en) > 1 else "") + ".")
+                ar11.append(parts_ar[0] + (opt(cutm, "، " + parts_ar[1]) if len(parts_ar) > 1 else "") + ".")
                 cards.append((f"{k} / EGP", R.n(o["sell"], 2) if o else R.n(m["close"], 2),
                               "CBE official (sell)" if o else "Market rate",
                               R.p(m["change"]) if m else None, m["change"] if m else 0,
@@ -408,10 +394,38 @@ BANNED_AR = re.compile(r"(اشتري|اشترى|إشتري|تشتري|(?<!\w)(و
 
 
 JUNK_NEWS = re.compile(r"(latest stock news|stock news and headlines|stock price|share price|stock quote|"
+                       r"market cap\b|purchase info|stock overview|investment information|exchange rates?:|dividend (history|yield)|"
+                       r"EGX:[A-Z]{3,}|\b[A-Z]{3,5}\.CA\b|\||historical (data|prices)|financial statements|technical analysis|"
                        r"\.\.\.|…|\([A-Z0-9 .]+\.CA\)|\(EGP - [A-Z]{3}\) Exchange Rate|أسعار الأسهم اليوم لحظة بلحظة)", re.I)
 INDEX_WORDS = re.compile(r"(EGX\s?30|إيجي إكس ?30|EGX30|المؤشر الرئيسي)", re.I)
 DOWN_WORDS = re.compile(r"\b(sheds?|falls?|fell|drops?|dropped|declines?|declined|loses|lost|slides?|slips?)\b|تراجع|يخسر|خسر|هبوط|انخفاض", re.I)
 UP_WORDS = re.compile(r"\b(gains?|gained|rises?|rose|climbs?|jumps?|rallies|rallied|exceeds?|surges?)\b|ارتفاع|يرتفع|صعود|يربح|ربح", re.I)
+
+
+# 23 Dec 2026: the review is about the close, so headlines about the open or the middle of the session are out of date
+MIDDAY = re.compile(r"(المستهل|مستهل|بداية (ال)?تعاملات|بداية (ال)?جلسة|منتصف (ال)?تعاملات|منتصف (ال)?جلسة|في ساعتين|أول ساعة|"
+                    r"\b(early trading|at the open|opens? (higher|lower|up|down)|mid-?(day|session))\b)", re.I)
+MARKET_NEWS = re.compile(r"(EGX|Egyptian Exchange|stock|shares?\b|bourse|\bIPO\b|\bFRA\b|listing|market-mak|short sell|البورصة|بورصة|أسهم|سهم|"
+                         r"الرقابة المالية|اكتتاب|طرح)", re.I)
+MONEY_NEWS = re.compile(r"(central bank|\bCBE\b|interest rate|inflation|\bIMF\b|pound|econom|invest|البنك المركزي|الفائدة|التضخم|"
+                        r"صندوق النقد|الجنيه|اقتصاد|استثمار)", re.I)
+
+
+def pick_news(items, D, n):
+    """the day's headlines for the review: market news first, then the economy, never two about the same story"""
+    ok = [h for h in items or [] if not has_banned(h["title"]) and news_ok(h["title"], D) and not MIDDAY.search(h["title"])]
+    rank = lambda h: 0 if MARKET_NEWS.search(h["title"]) else 1 if MONEY_NEWS.search(h["title"]) else 2
+    out, seen = [], []
+    for h in sorted(ok, key=rank):               # sorted() keeps the feed's order inside each group
+        if rank(h) == 2:
+            continue
+        words = {re.sub(r"^(وال|بال|لل|ال|و|ب|ل)", "", w) for w in re.findall(r"\w{4,}", h["title"].lower())} - {
+            "egypt", "egyptian", "exchange", "بورصة", "مصرية", "مصر", "2026", "2027"}
+        if any(len(words & s) >= 2 for s in seen):
+            continue
+        seen.append(words)
+        out.append(h)
+    return out[:n]
 
 
 def news_ok(title, D):

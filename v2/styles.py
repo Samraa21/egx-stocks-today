@@ -935,6 +935,45 @@ CLOSE_BY_DAY = {6: "twist", 0: "top5", 1: "chart", 2: "money", 3: "quiz"}     # 
 WEEK_STYLES = {"week1": "twist", "week2": "top5", "week3": "chart"}      # Saturday: the weekly review's own three Shorts
 
 
+def close_lines(F, S):
+    """23 Dec 2026 (Mr Samra): the close Short always starts with how the market closed today, whatever the weekday's
+    style: the EGX30's close, then how many stocks rose and fell. Its first sentence is also the cover and the title."""
+    up, en, br = F["chg"] >= 0, S.en, F["br"]
+    c = UP if up else DOWN
+    pc = f"{abs(F['chg']):.2f}"
+
+    def s_close(C, t, d):
+        cx = C.cx
+        slam(C, (cx, 580), S("TODAY'S CLOSE", "قفلة النهارده"), 92, GOLD, t, 0.0, maxw=820)
+        C.t((cx, 700), "EGX30", 64, MUTED, ease(t * 3), w="b")
+        C.t((cx, 840), fmt(count(F["prev"], F["close"], t, 0.1, 1.2)), 200, WHITE, ease(t * 3))
+        s = f"{F['chg']:+.2f}%"
+        half = C.tw(s, 130) / 2
+        slam(C, (cx + 50, 1020), s, 130, c, t, 0.5, maxw=680)
+        C.arrow(cx + 50 - half - 60, 1020, up, c, ease((t - 0.5) * 3), s=40)
+        C.pill(cx, 1170, S(f"{F['pts']:+,.0f} POINTS", f"{F['pts']:+,.0f} نقطة"), 50, c, ease((t - 0.8) * 3), ring=motion.pulse(t))
+
+    def s_br(C, t, d):
+        cx = C.cx
+        slam(C, (cx, 580), S("RISERS AND FALLERS", "مين طلع ومين نزل"), 76, WHITE, t, 0.0, maxw=820)
+        mxv = max(br["up"], br["down"]) or 1
+        for i, (lab, v, cc) in enumerate(((S("STOCKS UP", "أسهم طلعت"), br["up"], UP), (S("STOCKS DOWN", "أسهم نزلت"), br["down"], DOWN))):
+            y = 790 + i * 260
+            a = ease((t - 0.3 - i * 0.4) * 3)
+            C.card([C.l, y - 105, C.r, y + 105], a, cc)
+            C.t((C.l + 50 if en else C.r - 50, y - 40), lab, 44, WHITE, a, w="b", anchor="lm" if en else "rm", shadow=False)
+            hbar(C, C.l + 50 if en else C.r - 50 - 520, y + 40, 520, v / mxv * ease(t - 0.4 - i * 0.4), cc, a, h=34, rtl=not en)
+            C.t((C.r - 40 if en else C.l + 40, y), str(int(count(0, v, t, 0.3 + i * 0.4, 1.0))), 110, cc, a, anchor="rm" if en else "lm")
+
+    more_up = br["up"] > br["down"]
+    same = br["up"] == br["down"]
+    link = S("And" if same or more_up == up else "But", "و" if same or more_up == up else "بس ")
+    return [(S(f"The EGX30 closed at {fmt(F['close'])} points today, {'up' if up else 'down'} {pc}%.",
+               f"EGX30 قفل النهارده عند {fmt(F['close'])} نقطة، {'طالع' if up else 'نازل'} {pc} في المية."), s_close, [(0, "hit"), (0.5, "pop")]),
+            (S(f"{link} {br['up']} stocks rose while {br['down']} fell.",
+               f"{link}{br['up']} سهم طلعوا قصاد {br['down']} سهم نزلوا."), s_br, [(0.3, "pop"), (0.7, "pop")])]
+
+
 def style_for(D, phase):
     import datetime as dt
     wd = dt.date.fromisoformat(D["session_date"]).weekday()
@@ -959,15 +998,28 @@ def spec_for(D, lang, app, phase, style=None):
     else:
         raise RuntimeError("no style has the data it needs")
     scenes = list(sp["lines"])
+    extra = [(x[0], (x[1], x[2], x[3])) for x in extras(F, lang, phase, name)]
+    drop = []
+    if phase == "close" and name != "twist":      # twist already opens with the day's move and the close
+        first2 = close_lines(F, S)
+        if name == "money":                       # the day first (close, risers, fallers), then EGP 10,000 this year
+            day = [x for k_, x in extra if k_ in ("gainers", "losers")]
+            extra = [(k_, x) for k_, x in extra if k_ not in ("gainers", "losers")]
+            scenes = first2 + day + scenes[:2]
+            drop = [1 + len(day)] if day else []
+        else:
+            scenes = first2 + scenes
+            drop = [1, len(scenes) - 1]           # too long: the style's last scene leaves first, never the close
+        sp["tag"] = look.video_tag("close", F, lang)
     pre = sp.get("pre_cta")
     end = ending(app, lang, phase, sp.get("kind", name), F, S)
     if pre:   # the teaching-example note sits with the ending
         line, big, small, icon = cta_scene(app, lang, phase, name, F, S)
         draw_pre = pre[1]
         end[-1] = (pre[0] + " " + line, lambda C, t, d: (draw_pre(C, t, d), cta(C, t, big, small, icon)), [(0, "pop")])
-    extra = [(x[1], x[2], x[3]) for x in extras(F, lang, phase, name)]
+    extra = [x for _, x in extra]
     return dict(name=f"{app}_{name}", style=name, lang=lang, mood=sp["mood"], tag=sp["tag"], scenes=scenes, end=end,
-                extra=extra)
+                extra=extra, drop=drop)
 
 
 # ---------------------------------------------------------------- extra scenes: every Short runs about 58 seconds

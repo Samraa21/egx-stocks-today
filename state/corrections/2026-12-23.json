@@ -1,0 +1,6 @@
+{
+ "source": "Halan Borsa (EGX), checked 23 Dec 2026 after the close",
+ "breadth": {"up": 88, "down": 116, "flat": 23},
+ "value_traded": 4736871069.51,
+ "stocks": {"FNAR": {"change": -6.23, "change_abs": -0.59}}
+}
