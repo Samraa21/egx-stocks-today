@@ -273,9 +273,15 @@ def post_all(run_id, pack):
             tok = yt_token()
         except Exception as e:      # the sign-in expired: say so and keep the button, instead of silence after the tap
             print(e)
-            tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="YouTube didn't let me sign in, so nothing was posted yet. "
+            tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="YouTube didn't let me sign in, so nothing went up there yet. "
                f"The YT_REFRESH_TOKEN secret in GitHub needs renewing.\n\n{str(e)[:300]}\n\nThen tap Post it again.",
                reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"}]]})
+            hand = [p for p in platforms.TARGETS if not platforms.connected(p)]
+            me = s.setdefault(str(run_id), {})
+            if hand and not me.get("by_hand"):      # the other apps' files don't have to wait for YouTube
+                me["by_hand"] = True
+                save_state(s)
+                send_shorts(items, hand)
             return
         sent = s.setdefault(str(run_id), {}).setdefault("yt", {})   # what is already up, so a second tap never repeats it
         long_ids = {k[5:]: v for k, v in sent.items() if k.startswith("long_")}
@@ -376,7 +382,7 @@ def post_all(run_id, pack):
         lines += bad or [f"✅ YouTube covers set on {len(yt_covers)} Shorts"]
     print("\n".join(lines))
     tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
-    if manual:
+    if manual and not s[str(run_id)].get("by_hand"):
         send_shorts(items, manual)
     run_queue(lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}"))
 
@@ -575,6 +581,18 @@ def show_before_tap(me, pack, items):
             tg("sendVideo", chat_id=me, caption=f"Preview: {ms[0]['app']} {ms[0]['name']}", _files={"video": f})
 
 
+def yt_warning():
+    """said before the tap, not after it"""
+    if env("YT_REFRESH_TOKEN"):
+        try:
+            yt_token()
+        except Exception as e:
+            print(e)
+            return ("\n\n⚠️ YouTube won't let me sign in, so the YouTube videos can't go up by themselves until YT_REFRESH_TOKEN is "
+                    "renewed in GitHub. The tap still sends you the other apps' files.")
+    return ""
+
+
 def ask(run_id, pack, wait_min):
     me = env("TELEGRAM_CHAT_ID")
     items = plan(pack)
@@ -613,7 +631,7 @@ def ask(run_id, pack, wait_min):
             + "\n".join(f"▶️ {i['title']}" for i in longs)
             + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)
             + "\n\nOther apps:\n" + "\n".join(social)
-            + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
+            + yt_warning() + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
     show_before_tap(me, pack, items)
     tg("sendMessage", chat_id=me, text=text[:4000], disable_web_page_preview=True,
        reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"},
