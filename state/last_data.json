@@ -53,11 +53,11 @@
   }
  },
  "breadth": {
-  "up": 107,
-  "down": 121,
-  "flat": 70
+  "up": 88,
+  "down": 116,
+  "flat": 23
  },
- "value_traded": 4683707109.803998,
+ "value_traded": 4736871069.51,
  "market_cap": 3921106986052.6733,
  "market_cap_change": 7968588850.546387,
  "gainers": [
@@ -144,6 +144,22 @@
  ],
  "losers": [
   {
+   "name": "FNAR",
+   "description": "Al Fanar Contracting Construction Trade Import & Export Co.",
+   "close": 8.88,
+   "change": -6.23,
+   "change_abs": -0.59,
+   "volume": 190109,
+   "Value.Traded": 1688167.9200000002,
+   "market_cap_basic": 151520004,
+   "sector": "Industrial Services",
+   "Perf.W": 2.422145328719733,
+   "earnings_release_next_date": null,
+   "dividend_ex_date_upcoming": null,
+   "symbol": "EGX:FNAR",
+   "name_ar": "الفنار للمقاولات"
+  },
+  {
    "name": "RUBX",
    "description": "Rubex International for Plastic & Acrylic Manufacturing",
    "close": 7.17,
@@ -158,22 +174,6 @@
    "dividend_ex_date_upcoming": null,
    "symbol": "EGX:RUBX",
    "name_ar": "روبكس"
-  },
-  {
-   "name": "FNAR",
-   "description": "Al Fanar Contracting Construction Trade Import & Export Co.",
-   "close": 8.88,
-   "change": -5.531914893617016,
-   "change_abs": -0.5199999999999996,
-   "volume": 190109,
-   "Value.Traded": 1688167.9200000002,
-   "market_cap_basic": 151520004,
-   "sector": "Industrial Services",
-   "Perf.W": 2.422145328719733,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "symbol": "EGX:FNAR",
-   "name_ar": "الفنار للمقاولات"
   },
   {
    "name": "EBSC",
@@ -803,10 +803,34 @@
  ],
  "news_ar": [
   {
+   "title": "البورصة المصرية تربح 9 مليار جنيه بختام تعاملات الأربعاء 23 ديسمبر 2026",
+   "source": "المصدر",
+   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE02UGhDNWdJUVhPWU94MklTVlBocjMyQmhjbWJvRFFTVkFyd180RVo5ZXJwbG9KXzZtLVRHOXBLaG9yV2xWcGc?oc=5",
+   "pub": "Wed, 23 Dec 2026 12:46:00 GMT"
+  },
+  {
+   "title": "البورصة المصرية تختتم تعاملاتها بارتفاع جماعي للمؤشرات بربح 9 مليارات جنيه",
+   "source": "بوابة أخبار اليوم الإلكترونية",
+   "link": "https://news.google.com/rss/articles/CBMi_gJBVV95cUxNZ3dVS3cwX09wLVpybzZ5ZWtOUFd1bXVxdFhONnYxN0VIZXJIVng2cUswZndnanFvX0pCaTdCUlc5bUZVMzVyVkFsRWZNVTc0R3Y4RFdQZjVzbVVuUUk2dG1HbWJ1YXVZYzBBX2FYZHU3a1JJcURPYVA0UjZLMm9lS19pQk5xZ01LM2I5eHdkV21Pbzgta210MUg0ZUQtRVJVY0pKdnhNblhwdFVEeVFXQjA0ZXdfVEZpUlctcTQ3cDYwNDJ3ZjA1ZThLSjcwQjVjMG9fNzN1MEg2VWdNR3VPUU5sVlRzdHhwY2tTb0ZYRmFXMG84TzdIS2lSRzhBSjg3MGw2ZzlTaGVXN3kzMGtpLThISHduQ2ZocUlUWGQyNFExNW52bVVZTjBpWjZiQm1fclRMWGdwVGNJdjVrdEJjOGFhcDNHM0d1YlNuc2o1bWNEcHhSVXgxSWowSmV0R1l0UDM1akgwNFpucExmUkw1eFAwT1hUS1NUYnNmNUxn?oc=5",
+   "pub": "Wed, 23 Dec 2026 14:12:48 GMT"
+  },
+  {
    "title": "مؤشرات البورصة ترتفع في المستهل بتداولات 254 مليون جنيه",
    "source": "جريدة البورصة",
    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFA1ZEJFN3V1SkdHbGpfcGJuV3ByNnlYd1dpMHktWDZOX2ZsVUp5WXJNMkVqWEFRNzBuWHVoMzc5YUxCZHlTRUsyY2VDMFROb20xRXNxNEdR?oc=5",
    "pub": "Wed, 23 Dec 2026 09:03:50 GMT"
+  },
+  {
+   "title": "مع هبوط 116 سهماً..3 حقوق إكتتاب تتصدر تراجعات البورصة المصرية",
+   "source": "مباشر",
+   "link": "https://news.google.com/rss/articles/CBMi1ANBVV95cUxOQm9KNmNZY3FkRXV3Ri15bS05YmNQeUdlSUpvck9FRktHd01GRkkwRXBBdTA2dG5vT25TN1lFSWdRY1hiR0tTblRRRlBTc1hHT3ZiQlJEMFozS0Z4Tk9GNUxxWEhBYjktSGxjYWk0dDVWbnQyaVlxOXdSazhVMU9CS2lDaDBEdDM0QVhIT3E0U1hOaHhualFkRmlzeC1kRkZ1U01jOW12dDg5SkRCbGdQMjR5N2Y5ejRZcjdRVUtkX21TRmxxcFNWdTB0YkpEU3ZiNy1BemgzLTVxV0NGNEl6cFRLWG1xeTcyenhRSTlCRm8yUGtVeW5QbXEzXzBzaDFsNzVNRW1MYm9mREJBSjZTUVRROU1YZXVBVmthOS0zOEdMa1dJNjNQMi1HcEpNTnI0ak4zd1kyMWNTUnV1SEtXTDh4QTlfYW9IS25NVm1BdmVuRDJKSWpHaU1uR0o3NzhHUWx3QlFuUnFpZzNnT1JfR2VYTzdxLTI3SDU2bnZYUFdvWXVncWF6MF9CdFVJY2cxTkxMd2V1c2d2dkt1azF5dU5reG50cVJLS1pEQ1RBbk4xZERac2tpNm5FdWJsbnk4WU1aXzc4clhzdG4zS0VoWVc4VVU?oc=5",
+   "pub": "Wed, 23 Dec 2026 10:24:15 GMT"
+  },
+  {
+   "title": "البورصة خضراء لليوم الثاني على التوالي.. وربح 9 مليارات جنيه",
+   "source": "اليوم السابع",
+   "link": "https://news.google.com/rss/articles/CBMi6ANBVV95cUxNUjNtNlVQbFZYUU1paDJMS1d6TzA1c3JEdEFTc3FzQWYxSkFDMG1uYnQ1VUhQRHhfeWdwcGNrRUlhQS14akVVenJCb2JyLXdUQlhPUHlEM2lJd3JRcmU3aGJWcVJTUk5MR1VzZW5GbjRWalZMM3hzemo0R1dabzZGVzhJd1J4eGtOSFRiYnI2WEhsUGlEaFJ3dWFfU1ZrREhzeUZFbVZ2R1l4c28tQWUwYjFGUUlETGgyRXlxZk1ZR0hMNnNYdTBqajJ3VkxnRThZS3BkTVZ0UTZfX1d1ZEpiUVl4MEdpTGJ2b3FWdjE5TkRiaTB4cWhqU0pib1A4UEtra2c2NEtDVW1TOEktVGtaZm9JZ00xUWJOMVJ3R09aMHlVeV8ycXh2ZUZtLVVkZWZCZWVXTURrX3ZPUzRDNzM5ejI1Q3ZQMHRTTjR6S2Qtck1OLVNEem1GbW9KMVV1aFA5X1ctbm1ocDlhTWV3WVdZa2d2V0tGdkFJcWdEdWh1X25CdEJvclJyTnI5VnB6MENwMTAtdEJxSlpGdERPdGNhZS15emJCSWxTSFpwSWNJQ2hCdHZfTjdfZXVxS3ltOFBxMjdyRFJLYVJvTERScktMS2FEekM5aVlPME5hLTQxS1N4bkIwN090Z9IB4wNBVV95cUxORHlDeGdkOTBGXzJKTlJNVGxta3Vad19BRDZybWYwbmlQUkNEcEs2TTdnN1ZiUVo3OXRVRmRQekI4WVJVbnpDbWN2bExmbVhfQ001N0piRVg5WFNqRUtQNmJYV2dyN0tzaW9RNkI3VUphVk9VNDJ3NE1Ydmczb1FMSmdVdTVLYmoybEluUHJoU01SYkxwNUc2ZlBDb1ZVaTc0YTkteDFPV2NSNXVwYzBGVlZUYlV1dkFDb0tlM2d4QzBnNmtrekpmZjZiZnQ4YjZ6Ym83VHRFTlVsa0FHa3JiWnMxdDNRTHJHdV9YY2o3UnNPU09BVWJHX1d0N3VvbXhKa0laU1pUS19pX0lPUWhKbkdkWGxKQnE2d25ST1YwTkRkWUFzWnNpTkxoOGxNNUdxcW5fVTdqTWhBLURHbVpkY2QzSlVTQl9WODBEQ2hRZTlzRURMYlEwNHh5Vm53R2FCd1NjdGt3TmYzdDZTU1lEQWhjeE0yNXAyME9uWWpEQzZtYmZRVnZFOTdZMkF0c2FJQjFGVS1BanBsNUVOX3ZxSndkVi0ycDlpQTdrQXNNTmdLQlRHY1h2Y01RYkVTb2s1VExaQVRIc21kbHhMcXpXeVMzcDctaDBPakxtbjJWTGEwbEU?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:32:00 GMT"
   },
   {
    "title": "رئيس الرقابة المالية: إطلاق آلية \"صانع السوق\" في البورصة المصرية مطلع 2027",
@@ -821,77 +845,61 @@
    "pub": "Wed, 23 Dec 2026 09:41:51 GMT"
   },
   {
-   "title": "مؤشرات البورصة ترتفع في بداية تعاملات جلسة اليوم الأربعاء",
-   "source": "Masrawy",
-   "link": "https://news.google.com/rss/articles/CBMiiwRBVV95cUxQMXMxQWVIdUJVcllWdGk2c2Y3d1BFTUNHcHNXZGN5TXEtejZHRjk2dGRtcWtQcTg0T3ZnSmg4Wm1EbVE1dzhfN2NVVnRzTkJXc3A4c09uRHVwb2oweVp0OGNFTjE5cVF3Uk9Kb1Y3MUgtX2ZVb3NtdG12YkFSeXE2a1Rhd0laaHZtRDZVSExZcnZEVXhieDVfMmZtcnZZWFExNjRBWlRiVWpzQVJweENhNXZHTmNFSE9MYTRubk9EbFJPS0xCb2Exb0lWcks4QlBYQTV0S2JHM2RBS1hka0Mtc001X0hPZjVRU2sycGhEUVVhbzIyYk5jOGxPYm9EbDNVR2lIT21TWVRtLUZiYU5YRHlTRmNacl9DMzhuUnhhRjB3emJvcXlFSDVoenJvd1lZSlExdE9OWTByak5JMFlIVWVaNFI1eUF6UnZOaTFRaWVrRVhjWlpmR2NNWEZWVHRqRTBzbGRGUjNPcTBwN1JoS2NqTEdLV1QtX1hWY0wxVWswb0taZ1phVjg1TDY1WEJDUFV1V2lBMVhKbC1weGt6N0hBWlByUWwxbzdVTm14QzY5anBTalllbzk4Sk5hY25ENkFfZjdXdGlKOGVLeDRHZGxQeU1sSDVySHNpVTlOaXg3X1JUY3ZmbmVXdnhxWXRVdUt2UWVBcXQycS1LaU5aZENyR0FKT0dPWHJj0gGQBEFVX3lxTE9sTXp1MlpBVzFUUFFhUkRma2N1dnEzVXN4eHpQb3pwd0N5cXM5NHNiZE9BdXluVG5jdFZFRjQ1OEp5bm8yM3FsYmgxbno0YXVJN09WNFJ3X0VpQlVXSWl4N2xUcTh3NTVRZS02NUNfclNHcmstWXc1YW8zSjA2cU1hazdvMnVVcHBUUkdKdHdNR3lOdEg5Ung5TENSSTMzNzRHYjMwUFBKZE5xc2ExNm9aVnp1UjJnS1JzSkx4aFlUcnhGWTdvUXZtcjZzVlRKaW9DcXZ5X1QwSjNmQWZOUTBSOFZQQzhEQTg1cEpnWXYyMWw2SWQzdXFnakd6c0dpcF9QZjdDSllzTXZNZFprR1pUNVdZOUtzdnRvVVdUdF9kUmVoNnFoMUt5NXB5TTZGNEhxX0R6WjZ3X0N4Qk9EbGdVNExKWEYwN2NSRkhpLTRWZFRNNFZLVVFfVWdUbllvUW9QZFVOVF9hVHN4V1dVbjRRTzBxYV9qUkZrVW9iN2hhRnNueXdZT21VcC1GUzR2bGZ5WFVDRGFxV1lqVXlfZXp5X2pqYWdvYkFObmNiUklzWnY5Ti1ONkp1Y2wzSklEZU9XbkFhZWdrTDE1RTV0LWpvRmRuVVNFXzBUOGl0ekZXMWNIcUZETklVM0l6cDhsTlZfX2JIRGI4RkxXRmdaVmN5bl82d2VtQlNZZXNoWjZJWQ?oc=5",
-   "pub": "Wed, 23 Dec 2026 09:18:41 GMT"
-  },
-  {
-   "title": "الرقابة المالية تطلق الشورت سيلينج وتستعد لصانع السوق.. خطة لإنقاذ سيولة البورصة",
-   "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMinwRBVV95cUxPYVNHWEwtcDJ6aUlORWxKT0ZuUGFkY2FCSjdXa3U4TE9Kc0RURi1ROGxicXpLN0N1aUc1MzdNc0pXdThFZUI2ZzNYMDNsQS1qX0t6cUl6VEQzX3g5NlYzZ3FaZUVZUk1aNlJCU1NjaFlqOXpKaG92ZXZ3SjRQZGpZUkdKbUQ3LW5pLV82TE5FT012c2xVcWxjVFZ4R2dhaGozZGVHdWh1eHlrM0lnNzJ4b2VFTDltS0otUmFJRHp4X1lMc0Vhb2JQZzRYejJvRlZhbXFZRkk5WnowN2l3dEJ5WTJINWNJMTl3VmVYdHRkN19pcmhwYkJKa0c5b0ctRmtvbmFlUDc3TG9nclBhSnRlX1B1SWd6N0c1OUVobmJVSTNzTXEzYnVreE1BTktabTlVN0hMZVFuMWtvVnI0S2tadVFnRHYwMmtGSmFSZ1lGOXlmSXpuSTd0YVdLUmhzMGY4VmNSVzRfYWc0dXZxaXhnUjcyVXRfWjFkdnZsbkxTOW0yeFd0WnVQTThaa09ZcjU3UVBGZ1RjTTBySG8zTldldEVNUk5HdC1fMU9YWEIxT2daSkxIajQySmg0T0J6YmNnMVIxanZqX2hXbnhnQ191ajd3QTYxalJuaWZGdmo0RWl0LXRHbUtqdDdMUmtkX3NlZFBHLVJubVpDemIyTnV3ajNpajBaYU52TUF3SWkxdU5Hc2VEUDhHX2ppQjNRTTDSAZoEQVVfeXFMUEhNelFlYzJCcmVNR3FfYmJ4aTl5T09xaEE3U0hpYUIxbk9vYW05WWJCMlpad0JBYy1fRVoxN284TFFRa2NDMkhvTTB2bTN4RGoydDZ3VEJvOVdXdDZ5bEQwVDJMNkNUM25xZllHeHdwOWkySGFmMU02M25aMXpSZm5OQzVaTlpyQ0JSenA4NTZYRlZ0WGh6MXB1RWU3ellDb1pTdWlzZHVPTXBUeDR1SFpDajdsOGZQS04zYTF6X0pZUjR1X1ZPQ2I4SkJJM3l6TmN4OS1jTk00eTJQTHQ1N1BjeWt2RFdHRENOYmtuYzZGT1g4eFhaOVZtYzV5MEhlbUlfbHBhXzl5MzVrVUx6QU5lc3ZqMHFVNmZFN2U2VWlLbUlBRmpXRjQxOVlzaEthUC1NWUI0LUlvM0p1anRXSVQyUlgzVnFta2dPazU2OVdBRWhTbDVKM3ViYkFOSkJfOUV4dEJPMHhBUVdMVF9hcVR1QmFHN2lnYThpMDhnTWhRaW1aR0MtNzJVY1JEUkxURzhqTkhXUlVLQV9mZUJUVEpwZlgtNGZPelhsVkNrZkZ6MldpcGY0VS0xb0lwdXYwRTdweDlzdXhYXzNJbU1DaFl0S0RtTWJIM3p6eTdVQ0dpWU1BdkdJYWlncXRZQXZzYXplWXFYU0kyUjVrYXA2STAzUXZobjB1Zzk3ampRSTkzNDI2OVVQMFZVZw?oc=5",
-   "pub": "Wed, 23 Dec 2026 08:50:00 GMT"
-  },
-  {
-   "title": "إيجي ستون تتقدم بمستندات الشطب الاختياري لأسهمها من البورصة المصرية",
-   "source": "مباشر",
-   "link": "https://news.google.com/rss/articles/CBMirgRBVV95cUxOX0ZQMkFHOUFFdlJMX2p4am5nYW1KeXNkRGRQZmplYkdKNS1YblJPcl9WOENlb2dWY2ZZQkc5QWlhX0QtV1RjejM0ekNrV1ZYbWM5akdJT0txSkdHNFdnOHdqM1k3TkZwNFJObjZ3dXhudVRyNS1wYzhKUGxnV3pNVE1jc0hhOXYtVnhfV0ZIbFVnaTVhcnpwV2dFREhsR1lsWjhCZ3R1SFNJU0FMWVViSENpSVg1YlN1aHM1REtycEVrc29XS1Bad2dKUU9vMG95c0hDdlR1WnBIZnctUHhpUVNJd2k3VWpfYTN5Y3E4YUNYWjZtRmVBQXdwOG1vX0lwUjhvdjBjVGJ1MVI0WUJOVm4xYi1zOFBIaHlNRF9iaGZOMWFIQ2Vnc0RNTjcwd1lSVmxiZ2tPVldDSzRtNlRRWjlYUTBXVGRVLWYyXzBqTHVmZUhRMkRYTGtrN0l0RE9LWTN1N19PYnN2OGJ1SzBFNHd6YVFYNW9JN0c5TExwUWY3U2luem1fT1dJdElWdXI3UGRTOTdBWjUzb1JvRXNZN1ktUkN5Y3J3ZjMyUFNrTWk3Z0NBZEJ0dWsyUXM0dWlGaFNSVXBjODlBaTVFeWUtRnRObnFOQkpCNnNhSnNrNmVrWkVWU29HeE0xLTJabkdaVWNMZm5VTHV2Z3VqRlFqUkdYUXdfWDVJSEc1NVN2dXh2dVZURHhZWVZ3Z2JPcTVaZlhrbDVQUzdaX2ZrTWc?oc=5",
-   "pub": "Wed, 23 Dec 2026 05:10:20 GMT"
-  },
-  {
-   "title": "البورصة تسجل ارتفاعًا جماعيًا بمؤشراتها في منتصف التعاملات بتداولات 2.1 مليار جنيه",
+   "title": "البورصة تصعد جماعيًا بنهاية التعاملات وسط مكاسب سوقية بقيمة 9 مليارات جنيه",
    "source": "جريدة المال",
-   "link": "https://news.google.com/rss/articles/CBMingNBVV95cUxPZE9Fc2JrbGZYRlVvTHZBQ0FJZlBuUWFGUDBRQmdtTzktOVZpX0VHUTExZm9kcnJiQkN6U3U0S19EQnVYNFJnOXRPNWdSVmxremxWcDVQVHJjQkl1WHBGUHZSekhFUEJzR0FWbVFQckw3MXA0ejJ6dnh4dXNFbDMtWE4wZ1p4RnN2eHBpZ2hZSnc0S2tnb0RqSTZWTXpKSWY0RkhwUEJMSnVHNEwzWnByTElVYzZHUi1JeDR0UkxSQkJSX2YwS2tQOU1yaG5GcC1SR1lsNXhUSHR2YnFNRTAzd3h0VDZOc3pFeUVTMkhreDBEQW8xMjFnVTFRV2YxUS01bHdXb2xkQkhXNFFvbXk3TFFfQmtRa1Etbzl5WVVVMDZ0SDVnVF9nNnRJNnpHNVE2cGxsT1BDLTlvUGh1QTdldk8wVnU1QUY0b2FvSGpqaDhDa0g5Sml1bkRsOVdzVVdNSlNWQWo4dm05V1oxckVTU3VLejNwdFJDbExfeTdvRDVockNWbmxvT0RjRGR0NFpSdElMWWM3ODloYWVBblE?oc=5",
-   "pub": "Wed, 23 Dec 2026 10:39:07 GMT"
+   "link": "https://news.google.com/rss/articles/CBMilgNBVV95cUxOMjE3WTE2cTYwUHBvblM1ZndCTXNsNjFTcDQ2TmNJelpPRU1vVWZZZnl2QVR6dDJESGowckVQZ0lDd3dIYmtrMnJMZmFpcDRYaDhVUWhxZE51ZTB2Nmc4U1pxNnd1Ni1rYmpuZllZWXoyYkFuSTd3U3l1MWVTeHlNTWNBZlF0cXFjNUZuRHJnTFEzaTJUdDNoZ3k1UUtyby1yV3VtdDdCMGh0cXEtNm91RHRWdjhGZ0ZOdzhrdjNUVWNTNk93MWNFYkthbjhrSFg5UXZhTVk4dHdWVjVqUFJVdS1ydndsbE95c3l2UjNQc3NMZ3pTRThOZmRYWDlRRnd4REsyS3J2WUlweVB2VEtqbjg3b1l5ZEtDUGphXzBVRUNNd1RmNjRDdkExenpudFNZcDlnUVZhZVN2bEI0REliRXZ1Wm5DRDQ5Sno0eHRNWHJDOGRCbEhZelIxQXdTX3ZkM2Q4dU1reUg2VGNpaG1vcXA1Q0R3SUF0aTFMT3g3aVk5WjBGVzZ6U0tWRnZha09Xa0NzN19n?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:02:10 GMT"
   },
   {
-   "title": "23 ديسمبر 2026.. ارتفاع جماعي لمؤشرات البورصة المصرية في بداية تعاملات اليوم",
-   "source": "بوابة الشروق",
-   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNdFFnNFhqSURVZl9ST0NPNjB1cjRxOVZoMDdGX0phZ0lHeDNKVmh1ZkZOZm1RUzdyaXhReTZBdm1RQUlKOHdhaHVPajQwMzExUzEtazhEQnU4OG5NSmdxamctQXgzRFVocEVHWm9kaXNKbXp2c1Jtb3M4UW1NN1BQeHlaMTJrLTg0TlVGMG1ROFhJTmZCSmxZMHBCVC1RVXNfV3NZcW1hQQ?oc=5",
-   "pub": "Wed, 23 Dec 2026 08:27:32 GMT"
+   "title": "صعود جماعي لمؤشرات البورصة مع ختام تعاملات اليوم",
+   "source": "Masrawy",
+   "link": "https://news.google.com/rss/articles/CBMiygNBVV95cUxOVXp5X1RTcVkzalIzb203ZmRrQ3RHZC1uRTBmRmpuaE94MFFhVXFKeHMtay1nck9HWGlQZnRncm84X3hmYlgybXlXRkl3MkVaR2pBN3RWNzdwVGNLbWRtLXpEOU12TU9rNmxqYUlRdEtLRFp0M1YyQURzOXVvYTBTSTlSdXRmLTVlbUFwVXU0aGFvWVNxbTYtYTlSTjJDcTNSV2FudlJPb0dTYnlJVGhxODdyNl90TnNmQmNDekV6Ym9rQW41VnhBY2RoTnllUm9EbHREc2p2WU41czdnRHQzUnoycDgxOFlHelF6dnpLbUEwVzBuOHljSzR2X2RfS1VPR0E3cjBiTXRzSFJuWDAwV2xQYldlZExzLVAxMVZmTHo1Y2NIMk9qbmRDT3dxNGFhLWZ3WXVtLUF2cm1sWHFhNUNxMVpKU2owd1hNNnhrclVMa1VsdzNCQkZBVEpHUW1QRndpdVgwTFpJdXlhN2xXc05PVkJpclQ2Y1pReW9ILUpTeUNYNnB5UEhPVzJhSmlEZldNVG8yanlreWFKaG9yX05tTDFxbkNLRzh6V0s4Q3BxcGo0RUNUdHpFNmhLaTlEWFdDNGc2bmdLZ9IBzwNBVV95cUxQWFRRRnIzcGdub00xRHlkcVBxSGRCVzBKVW5VSHNyRWZad3k4NWNHTW1BLXNkdHE3RE9oNlJWSXZtZkFKWms3OGh6Z3l2VndRSUZEZkNGOEhSdnltb2JTQ2hGenlWUVloSDhFT3NBWE9adUQ0cldSaWdaYkU0aXlRNzdPREw1QnhMS2pVMnJuV1o4cF9qSngtcklXaVFDN1E4OERuWXFXRXVob3J0UjY4a29sVUJIZ2lDWUZSQ2RvbzJMUEVScXA3aWdRMkxUM1l6cS1GSTY0ekR6M21WVXBhUU5nUTJCaG9WZnpHd0RkU3VqdmltWlJkSjBiVmNKLTFlM0RSV2pYdWNRcEdFZVY1MkZpY2R5NXA5TmxMbHRWam5JQjNIcjVOb1lvdUhmNk9sTHNfYV9ZVVFKM1JEWWQ0a0ZFWmRvQ1pYYzBoeHcyRFpxM3FuZFJUbTVyZ2owNERnREhNZ2hvczA5c0RoeFgxbGdQOHpGbTllVTBGVXpxcGlYeEdIZFVLSG5VX2k0RHgzZnNZanNaNGhmc01zeXpqbjh3SXFnRFJhZTJzTV9MOFJXWXlFU1R2STFmSkZEQUVaWmNYdUdfdkM3WTNuYjRJ?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:47:14 GMT"
   },
   {
-   "title": "«الرقابة المالية» المصرية تستعد لإطلاق آلية «صانع السوق» في البورصة مطلع 2027",
-   "source": "بوابة التكنولوجيا المالية",
-   "link": "https://news.google.com/rss/articles/CBMiREFVX3lxTE1xUTJjQkdRZVBnUnQ0V3pTcDNSZkd2bS10LXRCOXRDUjZGRmRzOF92WmhKODdHN1V4T0lQWFRxeUlhZE15?oc=5",
-   "pub": "Wed, 23 Dec 2026 08:48:01 GMT"
+   "title": "البورصة المصرية تصعد 0.39% والتداولات دون 5 مليارات جنيه",
+   "source": "جريدة حابي",
+   "link": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxOa19seEdEcndxYXpwVG9jUUlUZEV3cWJ6RWlfc2ZIMFRLTFlBWnd3VkgxM3NnelVHRkY2bkUwc3VZaWk3X0JPS3kwQzB1X0x4UGtrMHZOdHppczNxbE5JNl9SYTNaRjZ0M1NQVWlTTHhuTk1HVTRnMnB0ejFFY0w4MWN1U1V6clhrUUoxZ3pCREpfRVNhUUNBQ19FUkJ2XzZPOFBnSE5RN0tDd3VQdmJNb0pSa2NRSkYwSDdvY2pRelZCSUo3dHl6T2RTU0VRd01Id1doSF9mSlcwQ1gydHpSeDlxNmRRMzJxQ0lSNEdGX05jZ2x4T2FlU1d4UHU0RUtNRjdRckpXc3lYQ240ME1jaC1NTnlYMFhyQm1MaTBreFlRU2xmYmlJTk51cXN5Nm51LUVLQkl1dEx5eVhxa2RYSEx3d0FIdkxaNWEycjJhOTI4NWs?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:13:09 GMT"
   },
   {
-   "title": "البورصة تصعد بفلوس المصريين..والسيولة 1.8 مليار جنيه فقط في ساعتين",
-   "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMiygNBVV95cUxQVzA2M2xQNkFjd0QycGlwUTlrYXJ1eDYyazdvdUw3c2xQbncxWWFfaGNLcmgxS0xpZ2VXZWJqQ2d2N2NUQm1mMllWRUY0enpQaEVHNmMxT2ZhWU1jSXpVd2s3ZWtXM2JBTDE2aXJQb3VNczRzNXh2bHdnWmtKYlFCMGpFMS1mWEYtOXl0UXpPNkFpN2R0SVVpbXk4YVEtVGxJYkh2SWdQUkEtTzlCLTdkczN1cF93dHNTbEFBZzJBdnBVN3A2cWdGNXVLb053THlwS1NwTkNhUkhQWTB0S29tUzdRWFY0clM3RkxLbFdqZ2pkclo3VEQtc3RCQnF6SncyU2hNT1F3ZWhZQU41LWQzRUdZSkZKX3pPR0RJbVg5OEsxZVh5aWRyQ2JSQXlwdjRRcGNqZVo3bVVXSTdqWHlJalpCdm1tRXhOM0hhZFR3M2hpRjZoejZxZy1IZG9sUk5TQmxIZDN2cEJtT3o3Zlp6ZUZQcGxQM1htS3dsSUpCMTdQQlliejVxTGNiM0VIcThmc2xPSUJ6alNyTUNiNkJFVXl4MExDRTFZako4M2kwTnBzQ1NYREotcGxsTnVqQ2VfUlpWbkl4cWtlZ9IBxANBVV95cUxQUE03dDRRNE1pVXRHWUUwcDRuU0FHbWdGZWpPdWJZRkdFb1VPTWtseWpSc1dkZlk5blhKSFRjX0lNQmVxcDNOa1BJT0hjTjVZTVR3bE9kTVVySFhwTnZjdU1ZRXhBYlpLaE41THgyVHp1TzZqNm1TNWUtM3Y2QW9pcWd5ZDQ5U2ZEVV9DbUk4MHM4S3A1a3o1MS1jenFEbmxnbzg4S3NoREM0WnlTemFzQmEtWFVQVko5enJOZU9YNjlLTkxvUVBVdlIxc2s5Rl9YMlRaa0dxRzR6U0V4eW5yd0toNU13QVc1dHlMaktuMHAyV1BOSmZtOUU3SEtSbU9vcUdCRUdQaHhXdWNSNDZTbmVZODBiOE9YZHlDNl9UMmlROXctTnBHTzhLbGJ2a2tQSUZ1dm9qNHhXLTNCRmd3bXR6RFQ0eVUycFgySzFEaTdMWkRUYmh1Z3VZeDVHckE1MGM5dVZiY21lOFBYc1FxSlh0eXJHUkNpZ2JpSkh2MlRLZlRlMWlKeWVfS0xVTkZ3bk5JUkRoc2ZqWUtoTnV3QUtUcVY1VUhacTNSSEVfdnhyUl9GcVc5WEFrSFJZV01wcDhTMg?oc=5",
-   "pub": "Wed, 23 Dec 2026 10:16:15 GMT"
+   "title": "البورصة المصرية تربح 9 مليارات جنيه بنهاية جلسة اليوم",
+   "source": "يلا بيزنس",
+   "link": "https://news.google.com/rss/articles/CBMi8AJBVV95cUxQaHY0NDJjQXFYS09vdmotQ0xnQWhGUjhtaWJJVExUTWJWdEdoTDNNd3BZem5Qc2FlRWJjNnpRV0o3YW1KcU04bzBYSzFaUm1wVkpQS1NwdjdXMjZ1NXRMcXhiOXlqOGhxWnEwUGwyMnZFLXZYRzVqTnBZT09CaHliN1hjZVFua0w2UWMwbGlSa2Z0Qnl1akRLSHVSWklVaTFQYkdYRm91WHgycTVIY2MzNFBjRGxtRXd3eVFuMjJudmlVMzM4RV82QV9QZWRQODVQdG85NE1scTZwbC1ZSlVtTHVvaFlDdVRob29BWVVGQWZCYzNzZVUyXzl4WFJhZGsxYVpOa0tXZkdrUm5hZmFVN29YXzdCaFdQNWphLXFzX00zUS1qMkZ2ZkhodU5JZ2RELWRRUE1sVFh4ai1UOXdYQ0s5TVNCalNOdGp0QS1seXpSaW5GYU1PTkh4WU1tM0doYnprc3hCd0V1OTM4STM4Qw?oc=5",
+   "pub": "Wed, 23 Dec 2026 14:19:10 GMT"
   },
   {
-   "title": "\"سى آى كابيتال\": 2027.. عام استعادة القيمة السوقية للأسهم المصرية",
-   "source": "جريدة البورصة",
-   "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFB4VzB5anpzNnc0VTZHZi1qSS1iNDVWN3A1U19lNGZlc3AtUE9vZDNBZlJUOHFIUWRCUTFNeWpFd3NBdzl4MWo1ajlQaTUwelc4aXdLeGpn?oc=5",
-   "pub": "Tue, 22 Dec 2026 20:43:36 GMT"
-  },
-  {
-   "title": "لتعزيز السيولة.. بورصة مصر تفعل آلية «صانع السوق» مطلع 2027",
-   "source": "إرم بزنس",
-   "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFB0RHpjbWQ0UHYzVDJER3pCd2xoQnJXOVZMank0Wm82ajlpeDFsM0lQOEU1X3ZWYXBYMndYMkNsTTh2aTJMNkRlS2V1ZWlWam9UYzFPSVdCSQ?oc=5",
-   "pub": "Wed, 23 Dec 2026 10:26:51 GMT"
+   "title": "بدء تداول التمور عبر البورصة السلعية بكمية 300 طن في أولى الجلسات",
+   "source": "قناة النيل للأخبار",
+   "link": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOekVfLTE4RVhPTUhnV0xUZTRPT3UtVFZFa2ZKb0o5ZndCdWdDSUtNMThGOXVkRWE2RVdiV1MyYlRCdjZyYlpISVdsYWp4SFhWWTUzejVvSnVmUGFtZ1p6VzhDTW1PT2RnMWlKcHdIRy1fby1UdG5BRXFPNmd3SGFSUUNFOHpCTURSOHoydmswVkFYdGdmOUlZUk4yOWdkcm45MXlVVDdSNXlpc0RBLTBSY3RGaDJ6SFlpblY0YnowOW9vZnlRWU1zRjdZSDliSEtSSktjTWlBWDl1WnNtYjJKamUxQkdtaTZkcHN2OGpjTnNZU1l0dklGbF9LX3ZQemxTMHJTcDNPNUJyTTYtSWExUGgyaG53YUtoc29tNmxsZmFqTjRmbTZ1RlU3bUJMSkd2bW9JbXM2cGNYY0ZtWTFv?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:01:26 GMT"
   }
  ],
  "movers_news": {
   "AREH": {
    "en": null,
-   "ar": {
-    "title": "تغطية اكتتاب المرحلة الثانية لزيادة رأسمال \"المجموعة المتكاملة\" 344 مرة",
-    "source": "جريدة البورصة",
-    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9XUDA4ZjhHRS1MMnVaQk1UN1g2VzBRc2pXOEUxZ19OYllNaUpSM1hUbVM5MXZqMml1ZzVvSzJndnJZak5NZDV1U2hTNDdFM3dLaWlKeEtn?oc=5",
-    "pub": "Wed, 23 Dec 2026 08:52:57 GMT"
-   }
+   "ar": null
   },
   "BONY": {
    "en": null,
    "ar": {
-    "title": "البورصة تعلن تنفيذ آلية استقرار سعر سهم بنيان بـ 68.5 مليون جنيه",
+    "title": "سعر سهم بنيان للتنمية والتجارة (BONY) اليوم",
     "source": "آراب فاينانس",
-    "link": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE0ydHBJaXNNZ2l1dGI4ckY5Y3BwLXY1T1JSZ3h6WVR6QWNDQlhCNjE0MGdSUjJVb1dzS0ZXc2FTaS1UaHU2X1Z5dEg3RkVNREtodXE0?oc=5",
-    "pub": "Tue, 22 Dec 2026 20:18:18 GMT"
+    "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1CR1hTMUhuQTFNX0RqXzl0MmNpM0JwRmc4c0ZvZHRBc1U5WUZST3ZnUGExWWN1NHp0OUdVZWE0NFdMcFFEVDJEbl9zaEJrWVRyRjJ6V29yWmZqLWJIVVB0S205S1doUQ?oc=5",
+    "pub": "Wed, 23 Dec 2026 06:00:29 GMT"
+   }
+  },
+  "MEPA": {
+   "en": null,
+   "ar": null
+  },
+  "FNAR": {
+   "en": null,
+   "ar": {
+    "title": "الرقابة المالية تعتمد إضافة نشاط التنقيب عن المعادن والمناجم لـ\"الفنار للمقاولات\"",
+    "source": "جريدة البورصة",
+    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5hemxreEhYdlhxZDlqYS1RVk1hVWsxb1pSelkteE5iV0huY0RKRmkxVXA4S0ltSVR2UGF4RUctM3B2cHQ0ZmxoZ2xNNlh6V09ybmVUbWF3?oc=5",
+    "pub": "Wed, 23 Dec 2026 08:43:48 GMT"
    }
   },
   "RUBX": {
@@ -903,14 +911,9 @@
     "pub": "Tue, 22 Dec 2026 17:14:02 GMT"
    }
   },
-  "FNAR": {
+  "EBSC": {
    "en": null,
-   "ar": {
-    "title": "الرقابة المالية تعتمد إضافة نشاط التنقيب عن المعادن والمناجم لـ\"الفنار للمقاولات\"",
-    "source": "جريدة البورصة",
-    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5hemxreEhYdlhxZDlqYS1RVk1hVWsxb1pSelkteE5iV0huY0RKRmkxVXA4S0ltSVR2UGF4RUctM3B2cHQ0ZmxoZ2xNNlh6V09ybmVUbWF3?oc=5",
-    "pub": "Wed, 23 Dec 2026 08:43:48 GMT"
-   }
+   "ar": null
   }
  },
  "upcoming": [
