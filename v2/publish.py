@@ -596,6 +596,10 @@ def yt_warning():
 def ask(run_id, pack, wait_min):
     me = env("TELEGRAM_CHAT_ID")
     items = plan(pack)
+    try:                    # this job may have queued for hours: the videos can have been posted by hand since
+        refresh_state()
+    except Exception as e:
+        print("latest state:", e)
     if load_state().get(str(run_id), {}).get("done"):
         print("These videos were already posted or skipped.")
         return
