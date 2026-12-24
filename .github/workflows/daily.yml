@@ -30,10 +30,6 @@ on:
         description: "Remake from an earlier run's numbers and voices (its run id): only changed lines are voiced again"
         type: string
         default: ""
-      shorts:
-        description: "Remake only these Shorts, e.g. close (leave empty for all)"
-        type: string
-        default: ""
 
 permissions:
   contents: write
@@ -189,7 +185,6 @@ jobs:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
       VOICE_CACHE: voice_cache
       REQUIRE_ELEVENLABS: "1"
-      SHORTS: ${{ github.event.inputs.shorts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -213,11 +208,9 @@ jobs:
         # Only the extra series keeps its own Shorts.
         run: |
           D="${{ needs.data.outputs.dir }}"
-          ONLY=""
-          for k in $SHORTS; do case "${{ matrix.lang }}" in en) ONLY="$ONLY tiktok_$k instagram_$k youtube_${k}_en";; ar) ONLY="$ONLY facebook_$k youtube_${k}_ar";; esac; done
           MODE=$(python -c "import json,sys; print(json.load(open(sys.argv[1])).get('mode') or 'daily')" "$D/data.json")
           if [ "${{ matrix.part }}" = "shorts" ] && [ "$MODE" != "extra" ]; then
-            python -u v2/shorts2.py "$D/data.json" "$D" "$D/shorts2" --lang ${{ matrix.lang }} $ONLY
+            python -u v2/shorts2.py "$D/data.json" "$D" "$D/shorts2" --lang ${{ matrix.lang }}
           else
             python -u v2/make.py --stage build --data "$D/data.json" --lang ${{ matrix.lang }} --part ${{ matrix.part }} ${{ matrix.extras }}
           fi
@@ -247,9 +240,9 @@ jobs:
           merge-multiple: true
           path: out
       - run: ls -laR out
+      # always, also for a remake (24 Dec 2026: a remake of only the close Shorts was offered without the lesson and the money tip):
       # a pack with anything missing or wrong stops here: no EGX_ download, so Telegram never offers it
       - name: Check every finished video, cover and caption
-        if: github.event.inputs.shorts == ''
         run: python -u v2/guard.py pack out
       - uses: actions/upload-artifact@v4
         with:
