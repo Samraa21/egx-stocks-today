@@ -412,6 +412,18 @@ def draw(out=None):
     print(f"{n} pictures drawn")
 
 
+def gates():
+    """every pack passes the final check before it can be offered on Telegram, with no way around it"""
+    for wf in ("daily.yml", "morning.yml"):
+        s = (ROOT / ".github" / "workflows" / wf).read_text()
+        at, up = s.find("guard.py pack out"), s.find("name: EGX_")
+        step = s[s.rfind("- name:", 0, at):at]
+        ok = 0 < at < up and (wf != "daily.yml" or "if:" not in step)
+        print("  ✓" if ok else "  ✗", wf, "checks the finished videos before offering them")
+        if not ok:
+            fail("gates", f"{wf}: the final check can be skipped")
+
+
 if __name__ == "__main__":
     print("== the week")
     for name, D in days():
@@ -421,6 +433,8 @@ if __name__ == "__main__":
     print(n, "topics ok")
     print("== the numbers")
     numbers()
+    print("== the final check")
+    gates()
     print("== the clock")
     clock_test()
     print("== broken on purpose")
