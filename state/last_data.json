@@ -53,11 +53,11 @@
   }
  },
  "breadth": {
-  "up": 137,
+  "up": 132,
   "down": 63,
-  "flat": 36
+  "flat": 35
  },
- "value_traded": 4159572645.574533,
+ "value_traded": 4181306701.02,
  "market_cap": 3929754933897.5034,
  "market_cap_change": 10342461751.750977,
  "gainers": [
@@ -216,6 +216,25 @@
    "name_ar": "المجموعة المصرية العقارية"
   },
   {
+   "name": "HBCO",
+   "description": "Heibco for Commercial Investments & Real Estate Development",
+   "close": 8.37,
+   "change": -2.5611,
+   "change_abs": -0.22,
+   "volume": 338582,
+   "Value.Traded": 2833931.34,
+   "market_cap_basic": null,
+   "sector": "Industrial Services",
+   "Perf.W": -1.5294117647058916,
+   "earnings_release_next_date": null,
+   "dividend_ex_date_upcoming": null,
+   "open": 8.59,
+   "high": 8.7,
+   "low": 8.36,
+   "symbol": "EGX:HBCO",
+   "name_ar": "هيبكو للاستثمارات التجارية والتنمية العقارية"
+  },
+  {
    "name": "SPIN",
    "description": "Alexandria Spinning & Weaving",
    "close": 15.09,
@@ -233,25 +252,6 @@
    "low": 15.02,
    "symbol": "EGX:SPIN",
    "name_ar": "سبينالكس"
-  },
-  {
-   "name": "HBCO",
-   "description": "Heibco for Commercial Investments & Real Estate Development",
-   "close": 8.37,
-   "change": -2.219626168224309,
-   "change_abs": -0.19000000000000128,
-   "volume": 338582,
-   "Value.Traded": 2833931.34,
-   "market_cap_basic": null,
-   "sector": "Industrial Services",
-   "Perf.W": -1.5294117647058916,
-   "earnings_release_next_date": null,
-   "dividend_ex_date_upcoming": null,
-   "open": 8.59,
-   "high": 8.7,
-   "low": 8.36,
-   "symbol": "EGX:HBCO",
-   "name_ar": "هيبكو للاستثمارات التجارية والتنمية العقارية"
   }
  ],
  "most_traded": [
@@ -462,7 +462,7 @@
   {
    "name": "QNBE",
    "cap": 121682857330,
-   "change": 0.48111190306485696
+   "change": -0.1417
   },
   {
    "name": "EGAL",
@@ -592,7 +592,7 @@
   {
    "name": "VLMR",
    "cap": 28518652920.684612,
-   "change": 0.4823151125401992
+   "change": 0.321
   },
   {
    "name": "VLMRA",
@@ -786,10 +786,10 @@
    "pub": "Wed, 23 Dec 2026 14:25:50 GMT"
   },
   {
-   "title": "Egypt to introduce market-making mechanism in 2027 to boost stock market liquidity: FRA - Economy - Business",
-   "source": "Ahram Online",
-   "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBHanJ3UlR1ZHdydk1iUC11UFZDUzg1eVl3STUxTGh2UGhNbjM3YTlZU0ZDdXZBRlZFMDByUDNvUUxKTFFwWUszMWRabWhmQ0R3R3Eyd3F3LTQ?oc=5",
-   "pub": "Thu, 24 Dec 2026 12:25:39 GMT"
+   "title": "Societe Arabe Internationale de Banque Market Cap – EGX:SAIB",
+   "source": "TradingView",
+   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBNNkRsSFhScGptcUxOakE2QzdCSFNsUEszYVM1OHg5dEw1VTYtQmhkWXNjOHNmcmtjbWRaYWJkVVA0RWl1aHlvZ0l1U2VOTWRIMFV4aThuZVFaY1dYOFlzcENMajBVejZvUmh6V3UzbjQtdmlJZmc?oc=5",
+   "pub": "Wed, 23 Dec 2026 16:55:30 GMT"
   },
   {
    "title": "Credit Agricole Egypt Market Cap – EGX:CIEB",
@@ -798,16 +798,16 @@
    "pub": "Thu, 24 Dec 2026 10:25:07 GMT"
   },
   {
-   "title": "Societe Arabe Internationale de Banque Market Cap – EGX:SAIB",
-   "source": "TradingView",
-   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBNNkRsSFhScGptcUxOakE2QzdCSFNsUEszYVM1OHg5dEw1VTYtQmhkWXNjOHNmcmtjbWRaYWJkVVA0RWl1aHlvZ0l1U2VOTWRIMFV4aThuZVFaY1dYOFlzcENMajBVejZvUmh6V3UzbjQtdmlJZmc?oc=5",
-   "pub": "Wed, 23 Dec 2026 16:55:30 GMT"
+   "title": "Egypt to introduce market-making mechanism in 2027 to boost stock market liquidity: FRA - Economy - Business",
+   "source": "Ahram Online",
+   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQd2RRd2FaOWZET0tBQkJ5WEpnOUdKLThjNlE2ZWllSEpPSERFN0dpLTVWX3dRTHBMVl9uWUd0Q0NvNnFobEN4S0ZCWXBEcGttT3g0bm9pc0VKUTQyYjY2dlB4MXh1OEF4NTlDc2lyWWJ2VkpGdWQzYTlZR2tDazFBMkd4TWdReFhDWDAwcnl4c1B6OVVhbEN5WHVmZkFRbml1SmJZV0tHLWdpZUpmWWFpN1RSOHVrdGZ5ZHRSMVo1cm80V1U?oc=5",
+   "pub": "Thu, 24 Dec 2026 12:25:39 GMT"
   },
   {
-   "title": "Northern Upper Egypt Development & Agricultural Production Market Cap – EGX:NEDA",
+   "title": "Al Tawfeek Leasing Company-A.T.LEASE Market Cap – EGX:ATLC",
    "source": "TradingView",
-   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5PN1dQV2pxZUFFZVpWZWJVYlFPYVF3bVh6NkJ0a0RJWGhKUTE1VUlUNWRRcER5ajc5Z0g2UndVZzJ4OUQ1ZTZ4ZERCS3U2a1JpUUwxc0RWelR2dmtkeXhGQmVXNFVkVDdaeVlrR0o4SEdGUHB6TFE?oc=5",
-   "pub": "Wed, 23 Dec 2026 16:34:07 GMT"
+   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE91S0NzWDBWQzREVXp0T1Nqd2Z2ZWROSjlfYXBiX1o0QU1KRm9odkhDZEN4T0NCVzJETzI1OVRucWU4aDlLaWhmNExPbWRmWFhQMmVvYWlVVTVUYlhhd0x6dFhkcHZXbERwM0xVZVZZQjVDZ0xCLVE?oc=5",
+   "pub": "Wed, 23 Dec 2026 13:42:07 GMT"
   },
   {
    "title": "iPhones are becoming a new telltale of luxury in Egypt",
@@ -828,16 +828,16 @@
    "pub": "Thu, 24 Dec 2026 09:29:47 GMT"
   },
   {
+   "title": "Peruvian embassy brings Pucara Bull painting event to Cairo - City Lights - Life & Style",
+   "source": "Ahram Online",
+   "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1vVWJDc0hURWNDVG4wS1VjZXVEOEVNRE5VeV9Ic1JzOHRtVWFrUmVsN0h3QWZ5ZURlVFZIeFkyeEc4N3B0WlhDd3A3VU9hZ2F4UVlsd3lCeFc?oc=5",
+   "pub": "Thu, 24 Dec 2026 11:26:39 GMT"
+  },
+  {
    "title": "Could Egypt's Fuel Prices Fall In 2027 After 16 Increases Since 2019?",
    "source": "Forbes Middle East",
    "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPOVBwM2dtTjlJSlhjdWdQN09KaGxzMU9rQkFUVTIxdjJmY2xWYUYxNDg1OXFHRXAtd3VKbmlxdGJVN29HZ0Z5TENUM3BUQ255Q0pEeU1sWFctSFhvaW45VUVUQkFjeThpc2xVeFlYZE9oamlhazdsS3Jqa0R3MFRZcWNqdkpBWmo2dDlvUFhpdWRTZw?oc=5",
    "pub": "Wed, 23 Dec 2026 15:50:46 GMT"
-  },
-  {
-   "title": "Economic reset: The road to 2030 - Egypt - Al-Ahram Weekly",
-   "source": "Ahram Online",
-   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNR0k3UGMxMEdEMEVEbVdEMnBhZGpQWVVDOGdCSnV5eEFoRElGTW1pMjNrLWlfa2JuQ0ttOWM5NHI2dXhuM0F3N29YU3dlNWIyNW4zQ2NXb3YzZ1d6emZKOGlxQjZPLVd6ellsbVgyQ0I0NmhMVDR1Ulh0NHROS2hEekdzcHBrSnprelNSX2ItSURuRHlBeDFWckp5N2FFYl9GUGFjN0JLQVAteEhkQmc?oc=5",
-   "pub": "Wed, 23 Dec 2026 13:01:26 GMT"
   },
   {
    "title": "Dollar Edges Higher Against Egyptian Pound by Wednesday's Trading",
@@ -854,22 +854,34 @@
    "pub": "Thu, 24 Dec 2026 11:38:00 GMT"
   },
   {
+   "title": "البورصة تساوي 18.89% من اقتصاد مصر.. رأس المال السوقي يقفز 56.9%",
+   "source": "اليوم السابع",
+   "link": "https://news.google.com/rss/articles/CBMilANBVV95cUxORDdINmR0U2JuZ0tZTEF2M1Vlb0dUOG1OWWxEMkgxajhhVzNPSFFoR1JqblFjSk8xcVMzcnNlOVdmNzJSRjBUZXk1c25CVXREUzJFVFhldno4WWxRV2NRM0ppZmpFVl9HaEFMY194bDRTXzhSbzFoMkFTaWZQQUpZcWJZQUFHdkI1d252ZllEbndMSVZmNlBKMHJaNmM1MXJyeHVXYnppMFJYYzRhdkppbTJaa2tTaXVKZTBtN21Lb0xfeTcyRDBOYXZSdVlXeGpBaDVGSDR3QzdTRVlCTkNGQ2FvTEpLSzJMR3I0R3cwUEx3ZTRJN3IzSU9MeEZSN3BzWnJpcUNUVU0yY0xFNDdMQ05rSlhfVW9YN1dkYWdHLU9xZHlkNzA4VzlOeUtyR2ttTXQ5UWFkaHNTeUNrMHR0S05NN0U4RTJ6b1VIX016Q2ktMXhYY2lFVU9OcmpnRTFpckZsSmtGRjVoTGFuelZvWVFzVVVWc1dma0gwd2lPT3NfNUViVzJCSkNEVmZuM1BKNlBPQ9IBjwNBVV95cUxOS01na3VDU0s5QWNvODZaZU1KdGlpWG43SzR5Tnh3VEI3R0h3NGFBSFFLN29jQ1JOWG5wSUdLRW1fdmNwOFBraW9BYlRZNGlzSV9nMlFhb3RMMGE2dm1xaUJ0UkxCbUw3UERjai1WS2puaWFqa1RaTkxkYTNybkVxSnJLRGlwcHYtR1V1VWlNdEhZQmVtRW5kTmllZ2p0R3daMmtSZlI4ZTJuQ2FHaThBaXU0ZU5WM19TM3ZBTnFGd2FLQVZKa3hLTUhhc1VQS1lFSjRFOC1OYkxPSEhVSEhoNmw0c1k0cHVaU0FfLVh0dGFkRkYyMFVxcFY1bXpxbUp3aUhnUFBrOVVBUTF1c1k4M3d5R0FUREtVaVlPSS1ZdVZMQjd2Wjdic2Fib3YxVEJGOHNSTUNmQVo3RWxSbWFvdU5HZHU4a0tYcXZVSHVYSTJQQkhDeGtua0FNbFZyRlJLcXJ2UDVMRGNuQmJoU0UtN3dqbExEWmNDYWVPeVZ6bE45NTdIVS1QcTU3QVpVcjg?oc=5",
+   "pub": "Thu, 24 Dec 2026 12:56:00 GMT"
+  },
+  {
+   "title": "البورصة المصرية تربح 12.9 مليار جنيه بختام تعاملات الخميس 24 ديسمبر 2026",
+   "source": "المصدر",
+   "link": "https://news.google.com/rss/articles/CBMiRkFVX3lxTFBTZERmOEhObWVoUU9SaThjR294SThiaXgyb1RmVUhZTXMyUE5ETHF0bzVDd05yQTRHVVlHSDlWR0ZnSm0yRFE?oc=5",
+   "pub": "Thu, 24 Dec 2026 13:01:00 GMT"
+  },
+  {
+   "title": "البورصة المصرية تنهي تعاملات الخميس على تباين في المؤشرات",
+   "source": "جريدة المال",
+   "link": "https://news.google.com/rss/articles/CBMihgNBVV95cUxNMkdpN2gzanJFLVAyUlpnU0NsYzNBeEhzYmF1alZ5MHVSaUxMYnJyYkVMcGVLZ3RjTDBrVkVyRW1ucTdZX3JEVWVBSnlnc0xNbk82SlBtZnFpaTE2Q052VmJPSmNSdTdob2kxdmlrbnlCeHNDcU94Rkd0UkJiRVRvUnAzREZlVVhvSGp0VldWMjJJaXJOV1dfTU5XUEZ4dU14VEVPY3RTbm5HSnE4NlgyS3czWE5CU01PZEhTeXR4dGxsekRVT0FCaHNIemFTUGhWVFlXemgyWnJMV3NWU1BMS3dMbGFHeENZdTVBekRrWjllYUwya2lFSmsycUNpTnY5aEt1Q00tanIzc3hHcEtIU3o5WWk3RzRJT19jdEFxdWVBXzg1Z2FpMUVOTHVvdGIyMVZWS0VvbG5pVmNGeENaN2N6aExndGhIOHlWNFNvRlZHYnBrWGZ0bTBOQmhHdWpvVW5LYnpXRUlQLVJMMTZNZ05IVVp3UEVMZzR1cnZhSUtfUV9OUWc?oc=5",
+   "pub": "Thu, 24 Dec 2026 13:03:07 GMT"
+  },
+  {
    "title": "مؤشرات البورصة ترتفع بمستهل تعاملات الخميس",
    "source": "جريدة البورصة",
    "link": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9QSkVYZXF0aHhNNU1ER3FzTEJBRWFSek9DMkNTZEw3SEdKVEdtNVFRQjlMcHdOSkRlUG5oVlQ1Sk1fc2RnaVRqVFU1c2prSWNraHpoNExR?oc=5",
    "pub": "Thu, 24 Dec 2026 09:01:31 GMT"
   },
   {
-   "title": "كيف تحركت أسعار الدواجن والكتاكيت في البورصة المصرية خلال أسبوع؟",
-   "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMilwRBVV95cUxPMzZ4LWJwdy1hTXFXMDljS3MwNVRhcUktZERTMGMzbVdzTUppcVZwR3VCNmdxaEJ0WVU0aDgxNGtMSlQ3bHNwOGtTVmNQOGJhNXJ5WTl3VTdiVWZSbzQzSktKbm52VkxsSkIwR3FWTkRSckZvcVMxaFp1dmp5M3V2RWRPbGdGLXl4NmlxTExkSjlLZC1pbmVQcnpoRXR5MzNKYnE0bWlTb1JmVW9uRjFpUjgzM3ZlaW9CNExqcmplQ3JMVUxGZ0pxSU1ZRWJoZFh3NGJDb0dzTHhlQjh5dzUwX0dIWm9MNEZ3WkdFU0JBME5PQWRobTJZVEZEcHpWbGdYRFp3U0xaQVZOaEtBUGVXQVFXMGlzZzYwTjV1MGhfNkRYcGlISmJlWG4zV0lCQVo0TWRfOENrQXR0OE1GbnNXb0pHemd0V1pwcnRRTndzTVhrY0lqeF80SjhYSmpDZmlEay1xLWVaV2FWeTljYzFodjRUMTY0QkFIOXF6WFdIS0pnUWdjR2tCVjRiM2dhOUhXMXUwcUdlUkkxbnppd0RCRXhJMWZYbnN1ZGhuNUM5RGhMUmt0NnlMY2xydDZHNjRjTTNfMHE1Q0k4Q2ZFMVRYeVBrSndrTjRJS1EyTUxrdVJvQlkzSjhPN2lGNndGQjZDUmN0c3hpU040X1UzRTFHcjVud2hjdDFTSm55UXAwLXVSaFZNbWNj0gGSBEFVX3lxTFA3QVdYY1h4V21PM1d5M2VLOXB6SmhiMjdFQUJkZk9hcHhqdGt1Nk9pX2ZCWVJNekd6N00wNzFfWkhHZERham9Yakx3UVVFY0MwMkZaQzMtTlNQMWtUYkVmRHBLM2pSSzJ6YzhIZkVtYWRRUUZQWlBKTkxXZGx1VFk1Mm5wbjF6elhpY0Q2Vml5OGI5RC1wVzVsS0dTTTVFUGFFbjI0eWt0RGpvcXoxOWpCaXB5M1JQS1ItYWZMMG9BV2R3aVVsVzVSM1hDMURaT0tpcnpKT215dWtCMXh6X1ZtdnRld3FOTm5nU1Z2NEkya2lHMDgzdGYwa3pKTXV6Q0kwd0J5aWJxcFdSWDNNWmR6N2t1XzVWU19WSGFIZVNhYU5WOUZtbk0zVEpaeFdEVjZORjNsSFdOSzk1VTRKdnZkRTlGZWRHaUhfNmdTNVRYRW9fRU9udEo3RkZic0VwTE5RYVBmV3BnSjVBaFRBbGFIVk5pVWY1T01yajVyaW5YUGJKc1REVmd5WVdWTk5uNF9WSUY5bnlONlYzVElUVEpES3lhS2xGMTF3Z0c5WkM5X1MteTJEN0s3dWZOVXY3OGo3STItTlRtM3JkekhBZ3FJOHFRSWUtUm9XUEp6d2tWMFJ1cWlzdWhKRTdLeGZpUGYzb2x5d0ZuU1N0Vi1qSzdXeFhqWWZzZkpUcHBOS0xSb2Fn?oc=5",
-   "pub": "Thu, 24 Dec 2026 11:50:00 GMT"
-  },
-  {
-   "title": "البورصة المصرية ترتفع 0.9% بمستهل تعاملات الخميس.. و«EGX30» عند 50853 نقطة",
-   "source": "جريدة المال",
-   "link": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxQaTBrclBrU2EtSnc3UE9GOEhpUGlveWh5LWRrTENSbk93NnZtWFRUVk5KclZCcDd4T1U4UXNJM084OHNiMC0yZ0NsRzVzcnJJLWZ5NjNjWFd2MVl3dk5oVV9jQWRxSkxqamVLYWlpTGdCVG1yOW5nOXI4cXVhVURZT3ZuSUtYLXFqSGpWVzVzQndvMXZzbVU1R3Q4ZmVKQ3lNM2NSejRkamJWRjRlRG5ja1l3WlpGNWFYTTNUcmdoMUE2MzdzbjNHZnBmNlN3ekh0MDJSWndzQ2MxbHFibXBzT1Q5VjlMVzV3dFl5YWpyR1pSaGdVUVc5TGZDMnJKa0s0VjBsdmFhVGtVQ2hGaWN2LWwxemkwOHZBMHA3N1c0dmdGN2NvLTBaTmp2WkFiUUwtbEhoRk5FRkRhSnA3Z2tRMWwxSURxYkJqVVFYckdncHY?oc=5",
-   "pub": "Thu, 24 Dec 2026 08:42:49 GMT"
+   "title": "تباين أداء مؤشرات البورصة عند الإغلاق",
+   "source": "الهيئة الوطنية للإعلام",
+   "link": "https://news.google.com/rss/articles/CBMi5gJBVV95cUxPNUY2VnBOMUlOM3BMMzhEdlVYTHFaT0Z6RHFSN0g3dS1PRmhzbDNSaFAtZ0lkZFNEXzIxZmlIaG5CWUpWNm85NU5ZVll2bTYzemVYMFNhR2JXWk9qMUc2Y19MSkhveVplZEhoZWpJWkUyVVFfbnBDT1M5b1RMTHlDQmUtSFVBQWwxbTRQYTNwTE4wNXZHYjMwM2lYSjMxYzJQeXRPUFJISFhQN2RyYUVPQ2FzS0syalMzQjJhS25JRllsUFJUTzN6YjN6QXNNRlpFczRVa3JBSU0yU3RpRUE0c29wSzcxczA2QXY3TlZQNm1DcXRUSjhac0Zmb1lNUFh0M1VtSmx0anJBeTZ3VEJxb2tvZUtWUTVpb0ozODZwM2JNMWNUekVCZVV2d200bXVKM1V6bEJxOUo3cHVudTRVaVRQOXNjblpoNzg5Qk13Z1BJNzlhQkp0ZzBUN2xzUUE4NW0zR0Jn?oc=5",
+   "pub": "Thu, 24 Dec 2026 13:06:00 GMT"
   },
   {
    "title": "مؤشرات البورصة ترتفع في بداية تعاملات جلسة اليوم الخميس",
@@ -890,28 +902,16 @@
    "pub": "Thu, 24 Dec 2026 08:22:21 GMT"
   },
   {
-   "title": "تفاصيل + بروفايل سريع: \"إيه إن سي للتنمية السياحية\" تطلب القيد بالبورصة المصرية",
-   "source": "Zawya",
-   "link": "https://news.google.com/rss/articles/CBMiygVBVV95cUxQbTZuZ0s4aEJqRVVBV2dyYWNDYnZyRkk4Z2ptc0gtcXdyZTllT05hUXlMVkN3YjZmblVtdXRkcE1aclRld1lMNHhFYTk0OHY3SnlKSS11WjVTTTVER2dGSEUwTUhndzdudkxYbmdQRXlfRThYS2VoTUxNY1E1MHB6dGt1dTFWUnJFMUdubS0zT25pMzNKdXRlQ1J4b2xrLUw5TGJQQTY3eE9kaVo4Q3pyUTBJM21KNWsteEVmSWxodzBnc0RBTW5SRHZRY05xV1BoZFZ3emVTQlFQUVNXR3g0M1AxNDBmcGZmWjNQcEd6QS1pNHR4ZGFpYzJWYS0wSzNPdU5lSUdTRTd5c3NjRVVQZVBfM2tRa1JXemJNelVHWHZ4d3RFU1ZoVkhuOEp4cnFoTTJYbGMycDI3ZDFubjNCREFqekM0QkpMUEZGVkRQcWtaMXlpeE1vejRqRk5WamJrY2lNVTl5TVR3ZW1ZWjFpNnJ5bVNzRml5dHRrOFBua3pvS1B3ZHhmeUs1b3RQd0x2dVVibXNFVXRBWFVHdGhzWDdoOVduRDFlcWlpQzBoVF9GU3VmVmVVdkFkaEdlTzlSZjZna1BsTUxqOVg0Y1BXdVBCb0VoUU02OF8tNUc0LW5nUTZRYXlMeWt5MXRhemZxbmV1alhnZnJjb3FSODVLX0ozaTlLVkVCVjJlY2RuTDFlQUMtTFBPSkRmaVQ5OFc5WXFlZFFLQTlhOW9IMTN1cFJKN3RhbWRKeVNxMGxqQmptRTdPSWU0YThqWU8wM2ZZQ294NTQxM3l1RmRSdmMybkg5TWpQWUdRV0xmVDRwbjJmc0pKYV8zODBzSzJnZHVMYTBYVjEtX1Jpb2dHUVVMWHFremtxUTVxR3hva1g4THpFclNJcmc1X1NXY2thLUE3YURJWVNVcXBueGNSUVBQdUJxcFNMRWsyYnc?oc=5",
-   "pub": "Thu, 24 Dec 2026 09:15:00 GMT"
-  },
-  {
-   "title": "الطروحات في البورصة المصرية: من حصيلة البيع إلى جدوى الاستثمار",
-   "source": "المركز المصري للفكر والدراسات الاستراتيجية",
-   "link": "https://news.google.com/rss/articles/CBMiP0FVX3lxTE4wUkFpU1hBZ3JTV0xsOVVJRFB5RW8wTnJiemh2cVFERkpTWUFaTTVVN0lNaWs3NVBhVkpCX2dXVQ?oc=5",
-   "pub": "Wed, 23 Dec 2026 15:19:30 GMT"
-  },
-  {
-   "title": "\"مستقبل مصر\" يوسع دور البورصة السلعية عبر زيادة السلع وتنشيط حركة التداول",
-   "source": "مباشر",
-   "link": "https://news.google.com/rss/articles/CBMiwARBVV95cUxNTTFxLWRWd25USVFGWlFpbmxHeEhzUGhRWUktVG5iRGlHV19DLUZTTjdDX09VdE1oaEFWcklIbElKZmFnbjFUelk3aU1tWnJ4eVhZbmlMVXhnemU2MExVeGwtd01FeFpmM2lGWU56UC0yXy1uOElKazRmbFBvTU9MWFY2TlhJRnV6dUdwemllMF9wUlBvY1dMTHIxV285N0lWMUotZktqXzRYVHIyQXd6RktRdWhvN3hGaVQzTk5seFNNVXlFTVlIQ25qTGRvSjhUc3Jna1hzOU1XN2t1djVWd3pTTTFubzBNdlZkUG1MT2xWN2tLa1pkbTdabmRNVVpmU2ZXWkQ0VFRHRHQ3WXd0Y29pOG55aUprWVZhbFBIN0pPR1NoTnZhYVc2Si1PaVhhc3lVZFZxNmlJSl9qQVU5ZjFJWWJwU21FNWc4RFpiWE5vU3JjVlFKSWxiVHR2enVxbXBXVE9Oekk2d0NrY1lEQWYxSUtVcUVSdFMtd2JjNmt5dE05S0gtSG5iUTRQQXVxd1Zxa0J1NEVSeHoycXQydFVKOU03VTZDV1R4WDV4TnFpNzlyY2xGZ2ZZQUdPVjAxZFY2YWZEOUpkVTA3RHdtdnhhU2FMdXo5bVNtWGp2WkIyTDVMTnBjRXZva1EycVUyUDZtMWdfblNjbU1MTHN1YnVJRWdNQTg5RXdnU3FIMGJaYmcyM2p0NkhXU3B3RGNQNTlCY3A1TVNUcWhzYlJOX1RzY081R0J4WjFFWElDVHY?oc=5",
-   "pub": "Thu, 24 Dec 2026 09:05:21 GMT"
-  },
-  {
-   "title": "المؤشرات خضراء والسيولة هادية.. البورصة ترتفع بمنتصف جلسة الخميس",
+   "title": "كيف تحركت أسعار الدواجن والكتاكيت في البورصة المصرية خلال أسبوع؟",
    "source": "اليوم السابع",
-   "link": "https://news.google.com/rss/articles/CBMilgRBVV95cUxONmVwN1M0MFlaWGx5Mk9lS2xnT1pWenpEOTFIVlVIZ1VZMVNvMkhaRXFGLWRzVWp0NTZtY0JIVVhxRTctb0xadEFySTdmbWY5anZOMHR1RFBDRjZXZlJyeDJKcF9ySXFtT3FuYUtqclMyT3l6SjZuckwzenBrQVdCanZQSG12bVlNMW16YTdqTjhfa1hGZDNNZ0RiUzNsWHN2Zl9zWlhVQmUyNDZZSHdrNklzcHNVMWtLNV9IeHJQOGJ0UnVORzlERERpaDBrc1B0R3haanl1eHFZeEg3WE5ybUhybGVXcW9vZXoyTTI0cDI1SV9HNWFqZmpQX0xSZkhnYlFHVmktZEpHbW5xc1VvMDNVVjJIai1MRE1vSm0yTmRfWXZhVUdnQkVkSTNIcXIxUzNpbmJxX0ZQWl9CV0pxSjByWjhUYmFkeHB0UzhvdGZjYkQ3TVY3aEhfT2RyeUFZRFNYUmR1U25NMEFWYnNsWURlTTFmTzFfaU5ZMVVzWlU0UnJqaFVDdDItSzFwRzZIMGV1dElQeWRJQkdra2o4akRkNzhWR3VQVnU5UkYyQVRybnQwVDMzRDVod3FYLVVZNGtMTlJ6amllSy1rUmVTd2dPYy1wSVkzNUl2ZEhHZ3B4cXYteVlfYVVRcU4xdndFVmpzNUlOVjdUU1J1WXNEX3FxajZsOVFqRmMyaGc3V0YwQ3BXQVHSAZAEQVVfeXFMTlFtd1AyajdOek9peFVhM0h2RHNQTzFNQmpYTkhIQzFzTEl6ODRJMHV3Y0xaWUJFRzBlYnUxLXg2WWVocWp1R3RsdU5lQ3JuUExUYnZLQTk5Z1VWR0xvdGtJWWlreXJ1ZUJyLWJDN1lteHNPdlVNUFhEcXRfVnUzMC1vM1hqXzMxVkZwdmZnMW9qNDI3T3hRVHd4QWcxdklCaGtsS3NsZ0tCRllFeU90SVgtOG5qMWd3dFVXSzI1aWJ3LXhEbl95WnBISDA0c3BYVm9tNTlPZjFGWEc2b1YxOUdFcTFsaFV4OTZMWkhBWW50OER2cVZrd0RaNjhqenJDME5rLTJQOG1kcUQySEhNVE9CZEdlLU1NTkgxakJkaGZ0QmE3WWRvaXlHUVhscGY5b2VuSWtkay1USEhzSXAxSk1UZmZzMnBZMjlCZlRyQkdneFBsSVJjemNNc0Q0MFJGVGlaRVR3OF9icTBMYkYzVkREQnMzWHA2VmZ6bDlQMk41Y3lOMkprbjR4X1FQZTMtTlR1TlBHcVNWakhtZFA5cDE1RmNwWkI5cEIwdHFyZkRBWEh4VnJscUozM2dMQnNlZXZfajBXdGhVOHF1TXRfOVdfUVVWbDlOSXhWamFuY29VYUJpbXBQWUU1UmtoQ2NuU1A1cE5KS0I3bDNydWI2TWY3TXdacXBtbkVicTNHQU5K?oc=5",
-   "pub": "Thu, 24 Dec 2026 10:10:00 GMT"
+   "link": "https://news.google.com/rss/articles/CBMilwRBVV95cUxPMzZ4LWJwdy1hTXFXMDljS3MwNVRhcUktZERTMGMzbVdzTUppcVZwR3VCNmdxaEJ0WVU0aDgxNGtMSlQ3bHNwOGtTVmNQOGJhNXJ5WTl3VTdiVWZSbzQzSktKbm52VkxsSkIwR3FWTkRSckZvcVMxaFp1dmp5M3V2RWRPbGdGLXl4NmlxTExkSjlLZC1pbmVQcnpoRXR5MzNKYnE0bWlTb1JmVW9uRjFpUjgzM3ZlaW9CNExqcmplQ3JMVUxGZ0pxSU1ZRWJoZFh3NGJDb0dzTHhlQjh5dzUwX0dIWm9MNEZ3WkdFU0JBME5PQWRobTJZVEZEcHpWbGdYRFp3U0xaQVZOaEtBUGVXQVFXMGlzZzYwTjV1MGhfNkRYcGlISmJlWG4zV0lCQVo0TWRfOENrQXR0OE1GbnNXb0pHemd0V1pwcnRRTndzTVhrY0lqeF80SjhYSmpDZmlEay1xLWVaV2FWeTljYzFodjRUMTY0QkFIOXF6WFdIS0pnUWdjR2tCVjRiM2dhOUhXMXUwcUdlUkkxbnppd0RCRXhJMWZYbnN1ZGhuNUM5RGhMUmt0NnlMY2xydDZHNjRjTTNfMHE1Q0k4Q2ZFMVRYeVBrSndrTjRJS1EyTUxrdVJvQlkzSjhPN2lGNndGQjZDUmN0c3hpU040X1UzRTFHcjVud2hjdDFTSm55UXAwLXVSaFZNbWNj0gGSBEFVX3lxTFA3QVdYY1h4V21PM1d5M2VLOXB6SmhiMjdFQUJkZk9hcHhqdGt1Nk9pX2ZCWVJNekd6N00wNzFfWkhHZERham9Yakx3UVVFY0MwMkZaQzMtTlNQMWtUYkVmRHBLM2pSSzJ6YzhIZkVtYWRRUUZQWlBKTkxXZGx1VFk1Mm5wbjF6elhpY0Q2Vml5OGI5RC1wVzVsS0dTTTVFUGFFbjI0eWt0RGpvcXoxOWpCaXB5M1JQS1ItYWZMMG9BV2R3aVVsVzVSM1hDMURaT0tpcnpKT215dWtCMXh6X1ZtdnRld3FOTm5nU1Z2NEkya2lHMDgzdGYwa3pKTXV6Q0kwd0J5aWJxcFdSWDNNWmR6N2t1XzVWU19WSGFIZVNhYU5WOUZtbk0zVEpaeFdEVjZORjNsSFdOSzk1VTRKdnZkRTlGZWRHaUhfNmdTNVRYRW9fRU9udEo3RkZic0VwTE5RYVBmV3BnSjVBaFRBbGFIVk5pVWY1T01yajVyaW5YUGJKc1REVmd5WVdWTk5uNF9WSUY5bnlONlYzVElUVEpES3lhS2xGMTF3Z0c5WkM5X1MteTJEN0s3dWZOVXY3OGo3STItTlRtM3JkekhBZ3FJOHFRSWUtUm9XUEp6d2tWMFJ1cWlzdWhKRTdLeGZpUGYzb2x5d0ZuU1N0Vi1qSzdXeFhqWWZzZkpUcHBOS0xSb2Fn?oc=5",
+   "pub": "Thu, 24 Dec 2026 11:50:00 GMT"
+  },
+  {
+   "title": "البورصة المصرية ترتفع 0.9% بمستهل تعاملات الخميس.. و«EGX30» عند 50853 نقطة",
+   "source": "جريدة المال",
+   "link": "https://news.google.com/rss/articles/CBMi0AJBVV95cUxQaTBrclBrU2EtSnc3UE9GOEhpUGlveWh5LWRrTENSbk93NnZtWFRUVk5KclZCcDd4T1U4UXNJM084OHNiMC0yZ0NsRzVzcnJJLWZ5NjNjWFd2MVl3dk5oVV9jQWRxSkxqamVLYWlpTGdCVG1yOW5nOXI4cXVhVURZT3ZuSUtYLXFqSGpWVzVzQndvMXZzbVU1R3Q4ZmVKQ3lNM2NSejRkamJWRjRlRG5ja1l3WlpGNWFYTTNUcmdoMUE2MzdzbjNHZnBmNlN3ekh0MDJSWndzQ2MxbHFibXBzT1Q5VjlMVzV3dFl5YWpyR1pSaGdVUVc5TGZDMnJKa0s0VjBsdmFhVGtVQ2hGaWN2LWwxemkwOHZBMHA3N1c0dmdGN2NvLTBaTmp2WkFiUUwtbEhoRk5FRkRhSnA3Z2tRMWwxSURxYkJqVVFYckdncHY?oc=5",
+   "pub": "Thu, 24 Dec 2026 08:42:49 GMT"
   },
   {
    "title": "مشتريات المؤسسات المصرية تدفع البورصة للصعود.. وترقب لاختبار مقاومة 51.500 نقطة",
@@ -928,7 +928,12 @@
     "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBNNkRsSFhScGptcUxOakE2QzdCSFNsUEszYVM1OHg5dEw1VTYtQmhkWXNjOHNmcmtjbWRaYWJkVVA0RWl1aHlvZ0l1U2VOTWRIMFV4aThuZVFaY1dYOFlzcENMajBVejZvUmh6V3UzbjQtdmlJZmc?oc=5",
     "pub": "Wed, 23 Dec 2026 16:55:30 GMT"
    },
-   "ar": null
+   "ar": {
+    "title": "«بنك الشركة المصرفية العربية الدولية» يتصدر ارتفاعات البورصة بـ19.76%.. و«رمكو» الأكثر تراجعاً",
+    "source": "عالم المال",
+    "link": "https://news.google.com/rss/articles/CBMixgNBVV95cUxPTGxUZlFsdElrWXhCUzc2andyN1pIVmlsMGVGYThLMmpPV21BRFdmQUR0TmF5UjdnYW1qMlllTmMwamNfMUxVMlB6NlRHaDJnUEpuZm5qdkM1SkxIOFczaFIwbVM3MVpLNGtxNDFtem5TZXdNNk5iNWVyVFM4aFMyRkVMWmtOc1N6NXY4bThYV3puR0xDS2MtQ3FvbnZzWEJWU1RzRU5ZNE5yc2o2T2h0RzVHem1ZMGlKTDJtd3RtMkExQnM3WXhzMEt2R0paNnJ5b2NoNzZ2UFZ2Q2gyN2o5RU5ia0xvYm5DaXp2anhWSjJBYlB5d1JiekJhLWR3SEpkYXpxMnVLaURKSDEzMDhQRFIwTmRQSmhIODh5SjBPUUEtblNtQ04xalFPTzFqd0VlTTN0cDRlRUo5UGhZR09QUTcxbG5qNm5rbFNadktQbEFsQ0hnd1hCRWx4R2xkSEstbmU4eExsVlFKUGE3bl9MM0s0QllQYlJ4V1BONmxHc0tCeEZ5TGhvaFNmNkpZX2hvRi1hd0VoQjd3a1UxUW5ZSFZveFZaUDNZal9HU0p4ajJQdHNwSVl4WXUzVkszLXZjWmt3NWh3?oc=5",
+    "pub": "Thu, 24 Dec 2026 13:04:56 GMT"
+   }
   },
   "MOIN": {
    "en": null,
