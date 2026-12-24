@@ -327,7 +327,8 @@ def build(cfg, state_dir: Path, force=False):
     days = truth.sessions(closes)
     hist["EGX30"] = truth.heal(hist["EGX30"], today, days, y, notes)
     prev_day = max([r["date"] for r in hist["EGX30"] if r["date"] < today], default="")
-    truth.official_moves(st, closes, saved if saved_date == prev_day else {}, today, prev_day, notes)
+    by_open = truth.official_moves(st, closes, saved if saved_date == prev_day else {}, today, prev_day, notes)
+    truth.keep_closes(state_dir / "closes.json", st, today, prev_day, by_open)
     for k, e in idx.items():
         h = hist.setdefault(k, [])
         truth.moves(e, h, today, (hist.get("year_end") or {}).get(k))
@@ -432,6 +433,7 @@ def build_weekly(cfg, state_dir: Path, force=False):
     hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
     st = stocks("en")
     closes = _safe(truth.yahoo_closes, [s["name"] for s in st] + list(truth.CALENDAR), "1mo") or {}
+    closes = truth.with_ours(closes, state_dir / "closes.json")
     # the week that ended: its Sunday, and its last session (Thursday, or the day before when Thursday was a holiday)
     sun = now - dt.timedelta(days=(now.weekday() + 1) % 7 or 7)
     week_start, week_end = sun.strftime("%Y-%m-%d"), (sun + dt.timedelta(days=4)).strftime("%Y-%m-%d")

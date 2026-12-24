@@ -527,6 +527,10 @@ def handle(upds, pack_for):
             tg("sendMessage", chat_id=me, text="These videos were already handled, so nothing was posted or changed.")
             yield run_id
             continue
+        if what == "ok" and replaced(run_id):
+            tg("sendMessage", chat_id=me, text="Nothing posted from this message: these videos were remade. Please use the newest Post it message.")
+            yield run_id
+            continue
         if what == "ok":
             pack = pack_for(run_id)
             if pack:
@@ -675,6 +679,18 @@ def newer_pack(run_id):
         return bool(mine) and any(x["created_at"] > max(mine) and x["workflow_run"].get("head_branch") == "main" for x in a)
     except Exception as e:
         print("newer videos?", e)
+        return False
+
+
+def replaced(run_id):
+    """the same day's videos were remade after this run: an old message's button must never post the old set as well"""
+    try:
+        a = [x for x in gh("/actions/artifacts", per_page=60).get("artifacts", []) if x["name"].startswith("EGX_")]
+        mine = [x for x in a if str(x["workflow_run"]["id"]) == str(run_id)]
+        return any(x["name"] == m["name"] and x["created_at"] > m["created_at"] and x["workflow_run"]["id"] != m["workflow_run"]["id"]
+                   and x["workflow_run"].get("head_branch") == "main" for m in mine for x in a)
+    except Exception as e:
+        print("replaced?", e)
         return False
 
 
