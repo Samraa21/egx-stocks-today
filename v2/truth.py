@@ -4,12 +4,14 @@ Checks the day's numbers against a second free source and against our own stored
   EGX30            TradingView and Yahoo Finance must show the same close; until they do, wait, and never make a video
   previous close   TradingView keeps a thin stock's LAST TRADE; the exchange's close is an average, so its percent moves
                    were wrong (FNAR, 23 Dec: -5.53% instead of -6.23%). Yahoo carries the exchange's own close: on
-                   23 Dec 2026 it equalled the official reference price of 189 traded stocks out of 189
+                   23 Dec 2026 it equalled the official reference price of 189 traded stocks out of 189. It lacks about
+                   30 stocks, so the opening price is used where it proves equal to those closes (opens_are_closes)
   week and month   counted from the stored daily closes (TradingView's "1 week" starts on another day)
   stored closes    a day the pipeline missed is filled in, so "day by day" and "last 30 sessions" have no holes
 Every function works when Yahoo can't be reached: our own stored closes are used, and D["checks"] says so.
 """
 import datetime as dt
+import json
 import re
 import time
 from zoneinfo import ZoneInfo
@@ -144,18 +146,37 @@ def moves(e, hist, today, year_end=None):
 
 
 # ---------------------------------------------------------------- the stocks
+def opens_are_closes(st, closes, saved, last_session, notes):
+    """Just after the close TradingView shows the exchange's previous close as each stock's opening price, also for the 30 or
+    so that Yahoo does not have (HBCO and QNBE, 24 Dec 2026: right for all 236 traded stocks). Later it can be a real opening
+    price, so it is used only when it equals the closes it can be checked against."""
+    own = {t: v[0] for t, v in saved.items() if v and v[0]}
+    for name, need, ref in (("Yahoo Finance", 0.9, lambda s: (closes.get(s["name"]) or {}).get(last_session)),
+                            ("our stored closes", 0.6, lambda s: own.get(s["symbol"]))):
+        pairs = [(s["open"], ref(s)) for s in st if not s.get("stale") and s.get("open") and ref(s)]
+        if len(pairs) >= 50:
+            good = sum(abs(o - r) <= max(r * 2e-4, 6e-4) for o, r in pairs)
+            notes.append(f"opening prices equal the previous close on {name} for {good} of {len(pairs)} stocks")
+            return good >= need * len(pairs)
+    return False
+
+
 def official_moves(st, closes, saved, today, last_session, notes):
     """each traded stock's move against the exchange's own previous close. saved = our prices from the last close."""
-    fixed, odd = [], []
+    fixed, odd, guess = [], [], []
+    by_open = opens_are_closes(st, closes, saved, last_session, notes)
     for s in st:
         if s.get("stale") or not s.get("close") or s.get("change") is None:
             continue
         ys = {d: c for d, c in (closes.get(s["name"]) or {}).items() if d < today}
         yd = max(ys, default=None)
         own = saved.get(s["symbol"])
-        prev = ys[yd] if yd and yd == last_session else own[0] if own and own[0] else ys.get(yd)
+        prev = (s["open"] if by_open and s.get("open") else ys[yd] if yd and yd == last_session
+                else own[0] if own and own[0] else ys.get(yd))
         if not prev:
             continue
+        if not by_open and closes and yd != last_session:
+            guess.append(s["name"])                # only a last trade to count from: the percent can be a little off
         tv_prev = s["close"] / (1 + s["change"] / 100)
         if abs(prev / tv_prev - 1) > PREV_ODD:     # a split, bonus shares or a dividend: which one is right is not certain
             odd.append(s["name"])
@@ -168,8 +189,11 @@ def official_moves(st, closes, saved, today, last_session, notes):
         s["change"], s["change_abs"] = ch, s["close"] - prev
     notes.append(f"previous closes: {len(fixed)} moves corrected to the exchange's own close"
                  + (f" ({', '.join(fixed[:8])})" if fixed else ""))
+    if guess:
+        notes.append(f"previous close not on Yahoo Finance, counted from our own last price: {len(guess)} ({', '.join(guess[:12])})")
     if odd:
         notes.append(f"left out of the rankings, price adjusted or unclear: {', '.join(odd[:12])}")
+    return by_open
 
 
 def rankable(s):
@@ -177,14 +201,36 @@ def rankable(s):
     return bool(TICKER.match(s["name"])) and not s.get("unsure")
 
 
+def keep_closes(f, st, today, last_session, by_open):
+    """our own list of official closes, stock by stock, for the ones Yahoo does not have (state/closes.json, 25 sessions)"""
+    c = json.loads(f.read_text()) if f.exists() else {}
+    live = [s for s in st if not s.get("stale") and s.get("close") and TICKER.match(s["name"])]
+    if by_open and last_session:
+        old = c.setdefault(last_session, {})
+        old.update({s["name"]: s["open"] for s in live if s.get("open")})
+    c[today] = {s["name"]: s["close"] for s in live}
+    f.write_text(json.dumps({d: c[d] for d in sorted(c)[-25:]}, separators=(",", ":")))
+
+
+def with_ours(closes, f):
+    """Yahoo's closes, and ours for the stocks it does not have"""
+    out = dict(closes)
+    for d, row in (json.loads(f.read_text()) if f.exists() else {}).items():
+        for t, v in row.items():
+            if t not in closes:
+                out.setdefault(t, {})[d] = v
+    return out
+
+
 def week_moves(st, closes, week_start, last_day, notes):
     """weekly review: each stock's week = its last close of the week against its last close before it (exchange closes)"""
-    n, calendar = 0, sessions(closes)
+    n, calendar, unknown = 0, sessions(closes), []
     for s in st:
         c = closes.get(s["name"]) or {}
         before = [d for d in c if d < week_start]
         inside = [d for d in c if week_start <= d <= last_day]
         if not before:
+            unknown.append(s)
             continue
         a = c[max(before)]
         b = c[max(inside)] if inside else a
@@ -196,6 +242,9 @@ def week_moves(st, closes, week_start, last_day, notes):
         if last_day in calendar and last_day not in c:
             s["Value.Traded"] = 0                 # it did not trade on the week's last session
         n += 1
+    if n >= 50:             # the feed's own "1 week" starts on another day (HBCO, 24 Dec 2026: -1.5% instead of -4.8%)
+        for s in unknown:
+            s["unsure"] = True
     notes.append(f"weekly moves of {n} stocks counted from the exchange's own closes")
 
 

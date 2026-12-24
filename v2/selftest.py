@@ -190,7 +190,7 @@ def numbers():
     idle, split = set(names[20:50]), names[60]
     true[names[10]], true[names[11]], true[names[-1]] = 9.0, -9.0, 15.0
 
-    def world(now, y_close=50000.0, tv_close=50000.0, yahoo=True, same=False, gap=False, week=False):
+    def world(now, y_close=50000.0, tv_close=50000.0, yahoo=True, same=False, gap=False, week=False, opens=False):
         tmp = Path(tempfile.mkdtemp())
         today = now.strftime("%Y-%m-%d")
         days = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]
@@ -209,7 +209,7 @@ def numbers():
             if n == split:
                 wrong = prev[n] * 1.5
             rows.append({"symbol": "EGX:" + n, "name": n, "description": f"Company {n}", "close": c, "change": (c / wrong - 1) * 100 if not still else 3.3,
-                         "change_abs": 0, "volume": 5000 + i, "Value.Traded": 4e6 + i * 1e6, "open": c, "high": c * 1.01, "low": c * 0.99,
+                         "change_abs": 0, "volume": 5000 + i, "Value.Traded": 4e6 + i * 1e6, "open": prev[n] if opens else c * 0.995, "high": c * 1.01, "low": c * 0.99,
                          "market_cap_basic": 1e9 + i * 1e7, "sector": "Finance" if i % 2 else "Utilities", "Perf.W": true[n]})
         (tmp / "last_prices.json").write_text(json.dumps({"date": past[-1] if past else "", "rows": {
             r["symbol"]: [prev[r["name"]], r["volume"] if r["name"] in idle else 77, r["open"] if r["name"] in idle else 1, r["high"], r["low"]] for r in rows}}))
@@ -219,6 +219,9 @@ def numbers():
                          "price_52_week_high": 56937.0, "price_52_week_low": 40232.0}}
         moved_on = [days[-1]] if week else [d for d in days if d >= today]
         hist = {n: {d: prev[n] for d in ["2026-12-17"] + days if d not in moved_on} | {d: prev[n] * (1 + true[n] / 100) for d in moved_on if n not in idle} for n in names}
+        if opens:              # the top riser, a stock with a wrong previous close and 20 more are not on Yahoo
+            for n in names[9:13] + names[80:100]:
+                hist.pop(n)
         put = {"now_cairo": lambda: now, "indices": lambda: copy.deepcopy(idx), "stocks": lambda lang="en": copy.deepcopy(rows),
                "fx": lambda: None, "cbe_rates": lambda: None, "metals_global": lambda: None, "gold_local": lambda: None,
                "ar_name": lambda n, d=None: "شركة تجريبية", "news": lambda lg: [], "news_for": lambda s, lg: None}
@@ -260,6 +263,15 @@ def numbers():
         if not isinstance(D, str):
             D["lesson"], D["money"] = BASE["lesson"], BASE["money"]
             check("made-up market", D)
+        tmp, last = world(at, opens=True)
+        O = run("stocks that Yahoo does not have still get the exchange's previous close", right, collect.build, cfg, tmp)
+        if not isinstance(O, str):
+            heat = {h["name"]: h["change"] for h in O["heatmap"]}
+            off = [n for n in names[80:100] if n in heat and abs(heat[n] - true[n]) > 0.01]
+            run("  and each of their moves is right", [], lambda: off or ([] if any(n in heat for n in names[80:100]) else ["none checked"]))
+            kept = json.loads((tmp / "closes.json").read_text())
+            run("  and their closes are kept for the weekly review", True, lambda: abs(kept["2026-12-22"][names[12]] - prev[names[12]]) < 1e-9
+                and names[25] not in kept["2026-12-23"] and set(truth.with_ours({}, tmp / "closes.json")[names[12]]) == {"2026-12-22", "2026-12-23"})
         tmp, last = world(at, yahoo=False)
         run("Yahoo not answering: our own stored closes are used", right, collect.build, cfg, tmp)
         tmp, last = world(at, y_close=49000.0)

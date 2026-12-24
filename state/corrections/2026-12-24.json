@@ -1,0 +1,21 @@
+{
+ "source": "Halan Borsa (EGX), checked 24 Dec 2026 after the close",
+ "breadth": {
+  "up": 132,
+  "down": 63,
+  "flat": 35
+ },
+ "value_traded": 4181306701.02,
+ "stocks": {
+  "HBCO": {
+   "change": -2.5611,
+   "change_abs": -0.22
+  },
+  "QNBE": {
+   "change": -0.1417
+  },
+  "VLMR": {
+   "change": 0.321
+  }
+ }
+}
