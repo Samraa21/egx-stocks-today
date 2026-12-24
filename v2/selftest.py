@@ -416,7 +416,7 @@ def gates():
     """every pack passes the final check before it can be offered on Telegram, with no way around it"""
     for wf in ("daily.yml", "morning.yml"):
         s = (ROOT / ".github" / "workflows" / wf).read_text()
-        at, up = s.find("guard.py pack out"), s.find("name: EGX_")
+        at, up = s.find("guard.py pack out"), s.find("EGX_$")
         step = s[s.rfind("- name:", 0, at):at]
         ok = 0 < at < up and (wf != "daily.yml" or "if:" not in step)
         print("  ✓" if ok else "  ✗", wf, "checks the finished videos before offering them")
