@@ -69,7 +69,7 @@ def fetch(force=False):
 
 
 def explainer_data(force=False):
-    """Friday's 2-minute money explainer (21 Dec 2026): a topic from money.EXPLAINERS, on the latest close's data file
+    """Friday's money explainer (21 Dec 2026): a topic from money.EXPLAINERS, on the latest close's data file
     (the Short's header shows today's date; no market numbers are spoken)"""
     import money
     now = collect.now_cairo()

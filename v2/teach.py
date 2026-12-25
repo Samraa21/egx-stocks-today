@@ -89,8 +89,8 @@ def draw(kind, app, lang, D, F, C, p, t, thumb):
         L = F["teach"][which]
         money_ = which != "lesson"
         tag = {"money": ("60-SECOND MONEY LESSON", "درس فلوس في 60 ثانية"), "lesson": ("BEGINNER LESSON", "درس للمبتدئين"),
-               "explainer": ("2-MINUTE MONEY EXPLAINER", "شرح فلوس في دقيقتين")}[which][0 if en else 1]
-        badge = {"money": "60s", "lesson": "101", "explainer": "2 min"}[which]
+               "explainer": ("60-SECOND MONEY EXPLAINER", "شرح فلوس في 60 ثانية")}[which][0 if en else 1]
+        badge = {"money": "60s", "lesson": "101", "explainer": "60s"}[which]
         rc = anim.ACC if money_ else anim.WHITE
         ry = top + 110 + off(0, 3)
         C.d.ellipse([cx - 92, ry - 92, cx + 92, ry + 92], outline=A(rc, 0.25 * a), width=12)

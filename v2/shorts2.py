@@ -126,8 +126,8 @@ def teach_scenes(F, which, lang, lead, cta, app):
     L = F["teach"][which]
     en = lang == "en"
     if which == "explainer":
-        intro = _v(F, ["Money explained in 2 minutes: {n}.", "Two minutes on {n}.", "Let's explain {n}."] if en else
-                   ["شرح فلوس في دقيقتين: {n}.", "دقيقتين عن {n}.", "تعالى نشرح {n}."])
+        intro = _v(F, ["Money explained in one minute: {n}.", "One minute on {n}.", "Let's explain {n}."] if en else
+                   ["شرح فلوس في دقيقة: {n}.", "دقيقة عن {n}.", "تعالى نشرح {n}."])
     elif which == "money":
         intro = _v(F, ["60-second money lesson: {n}.", "Money in 60 seconds: {n}.", "One minute on {n}."] if en else
                    ["درس فلوس في 60 ثانية: {n}.", "الفلوس في دقيقة: {n}.", "دقيقة واحدة عن {n}."])
@@ -340,10 +340,10 @@ POST_KIND = {
     ("instagram", "week"): "{hook}\n\nWeekly review: the EGX30 closed the week at {close} ({chg} on the week). Full weekly review on YouTube, link in bio.\nData only, not investment advice. AI voice.\n\n#EGX #EGX30 #EgyptStocks #StockMarketForBeginners #EgyptEconomy",
     ("facebook", "week"): "{hook}\n\nالمراجعة الأسبوعية: EGX30 قفل الأسبوع عند {close} ({chg} في الأسبوع). المراجعة الكاملة على يوتيوب: https://www.youtube.com/@EGXStocksToday\nبيانات فقط وليست توصية. صوت بالذكاء الاصطناعي.",
     ("youtube", "week"): "TITLE: {hook}\n\nWeekly review: the EGX30 closed the week at {close} ({chg} on the week). Full weekly review: the linked video.\nData only, not investment advice. The voice is AI generated (altered or synthetic content: yes).\n\n#EGX #EGX30 #Shorts",
-    ("tiktok", "explainer"): "{hook}\n\nA 2-minute money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #LearnOnTikTok",
-    ("instagram", "explainer"): "{hook}\n\nSave this. A 2-minute money explainer every Friday, plus the EGX every trading day.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #FinancialLiteracy #Egypt #MoneyTips",
-    ("facebook", "explainer"): "{hook}\n\nشرح فلوس في دقيقتين كل جمعة. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز نشرح إيه الجمعة الجاية؟",
-    ("youtube", "explainer"): "TITLE: {hook}\n\nA 2-minute money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
+    ("tiktok", "explainer"): "{hook}\n\nA 60-second money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #MoneyTips #Egypt #LearnOnTikTok",
+    ("instagram", "explainer"): "{hook}\n\nSave this. A 60-second money explainer every Friday, plus the EGX every trading day.\nEducation only, not financial advice. AI voice.\n\n#PersonalFinance #FinancialLiteracy #Egypt #MoneyTips",
+    ("facebook", "explainer"): "{hook}\n\nشرح فلوس في دقيقة كل جمعة. الأرقام أمثلة للشرح.\nللتعليم فقط وليست نصيحة مالية. صوت بالذكاء الاصطناعي.\nقولنا في الكومنتات: عايز نشرح إيه الجمعة الجاية؟",
+    ("youtube", "explainer"): "TITLE: {hook}\n\nA 60-second money explainer every Friday. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
     ("youtube", "money"): "TITLE: {hook}\n\nA new 60-second money lesson every trading day. Teaching examples with round numbers.\nEducation only, not financial advice. The voice is AI generated (altered or synthetic content: yes).\n\n#PersonalFinance #Money #Shorts",
 }
 

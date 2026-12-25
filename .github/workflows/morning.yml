@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: "open = market-open Short; explainer = Friday 2-minute explainer"
+        description: "open = market-open Short; explainer = Friday money explainer"
         type: choice
         options: [explainer, open]
         default: explainer
