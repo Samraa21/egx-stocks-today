@@ -49,7 +49,7 @@ def draw(kind, app, lang, D, F, C, p, t, thumb):
     if kind.startswith("recap:"):
         which = kind.split(":")[1]
         L = F["teach"][which]
-        bigs = recap_points(L, en)
+        bigs = recap_points(L, en, which)
         C.t((cx, top + 60), "QUICK RECAP" if en else "الخلاصة بسرعة", 84, anim.ACC, st(0, 4))
         for j, big in enumerate(bigs):
             a = st(j + 1, 4)
@@ -192,8 +192,12 @@ def scene(kind, app, lang, D, F, thumb):
     return fn, SFX.get(key, SFX["tp"] if key == "recap" else [(0, "pop")])
 
 
-def recap_points(L, en):
-    """the first point of each part, for the recap scene"""
+def recap_points(L, en, which=""):
+    """what the recap scene shows: the first point of each part. The Friday explainer loses its later parts to stay
+    under a minute, so it recaps its opening points instead of numbers the viewer never saw (25 Dec 2026)."""
+    if which == "explainer":
+        part = L["parts"][0]
+        return [p[0] for p in (part[3] if en else part[4])][:4]
     out = []
     for part in L["parts"]:
         pts = part[3] if en else part[4]
@@ -222,10 +226,14 @@ def spec(app, name, lang, scenes, D, F, thumb):
     while len(parts) > 2 and sum(est(x[0], lang) + 0.35 for x in core + end) > styles.LIMIT + 4:
         del core[parts.pop()]                         # far too long: don't even voice the last part
     L = F["teach"][which]
-    pts = recap_points(L, lang == "en")
+    pts = recap_points(L, lang == "en", which)
     extra = []
     if len(pts) >= 2:
         line = ("Quick recap: " + "; ".join(pts) + ".") if lang == "en" else ("الخلاصة بسرعة: " + "، و".join(pts) + ".")
+        if which == "explainer":                      # its own written summary, one whole sentence
+            import money
+            part = L["parts"][-1]
+            line = money.first_sentences(part[1] if lang == "en" else part[2], 1)
         extra.append(sc(f"recap:{which}", line))
     drop = [i for i in parts[2:]]                     # if still over after voicing: the later parts go first
     return dict(name=f"{app}_{name}", style=which, lang=lang, mood=0.0, tag=tg, scenes=core, end=end, extra=extra,
