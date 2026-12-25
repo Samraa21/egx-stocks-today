@@ -276,8 +276,8 @@ MARKET_AR = {
 }
 
 
-# ---------------------------------------------------------------- Friday 2-minute explainers (21 Dec 2026)
-# One topic explained properly, about 2 minutes, vertical (a YouTube Short up to 3 minutes; TikTok, Reels, Facebook).
+# ---------------------------------------------------------------- Friday explainers (21 Dec 2026)
+# One topic explained in just under a minute, vertical (YouTube Shorts, TikTok, Reels, Facebook); teach.py keeps the parts that fit.
 # Each part: (tag, English, Arabic, English on-screen points, Arabic on-screen points). Tags: what, how, example,
 # why, care, recap. Teaching examples use round, made-up numbers and say so.
 def X(key, name_en, name_ar, title_en, title_ar, sub_en, sub_ar, hook_en, hook_ar, parts):
@@ -366,8 +366,8 @@ EXPLAINERS = [
 
     X("stock_market_start", "how the stock market works, from zero", "البورصة بتشتغل إزاي، من الصفر", "THE STOCK MARKET FROM ZERO", "البورصة من الصفر",
       "what a share is and why prices move", "يعني إيه سهم وليه السعر بيتحرك",
-      "You hear about the EGX every day. Here's what's actually happening there, in two minutes.",
-      "بتسمع عن البورصة كل يوم. تعالى نشوف إيه اللي بيحصل جوه بجد، في دقيقتين.",
+      "You hear about the EGX every day. Here's what's actually happening there, in one minute.",
+      "بتسمع عن البورصة كل يوم. تعالى نشوف إيه اللي بيحصل جوه بجد، في دقيقة.",
       [("what", "A share is a small piece of a company. Owning one share means you own a tiny part of its business, its profit and its risk.",
         "السهم هو جزء صغير من شركة. لما تملك سهم يبقى إنت مالك حتة صغيرة من نشاطها وربحها ومخاطرها.",
         [("A SHARE", "a piece of a company"), ("YOU OWN", "part of its profit and risk")], [("السهم", "جزء من شركة"), ("إنت مالك", "جزء من الربح والمخاطرة")]),

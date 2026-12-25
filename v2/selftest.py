@@ -422,6 +422,18 @@ def gates():
         print("  ✓" if ok else "  ✗", wf, "checks the finished videos before offering them")
         if not ok:
             fail("gates", f"{wf}: the final check can be skipped")
+    # 25 Dec 2026: the check wanted a 2-minute Friday explainer while every Short is made about 58 seconds long
+    lo, hi = guard.SHORT_SECS
+    ok = lo < styles.TARGET - 2.5 and styles.LIMIT <= hi
+    print("  ✓" if ok else "  ✗", "the length made is the length the final check accepts")
+    if not ok:
+        fail("gates", f"Shorts are made {styles.TARGET}-{styles.LIMIT} s long but the check wants {lo}-{hi}")
+    import re
+    old = [f.name for f in (ROOT / "v2").glob("*.py") if f.name not in ("selftest.py", "platforms.py", "weekly.py")
+           and re.search(r"(?i)\b2[- ]minute|two minutes|دقيقتين", f.read_text(encoding="utf-8"))]
+    print("  ✗" if old else "  ✓", "no video or caption promises two minutes")
+    if old:
+        fail("gates", f"still promises two minutes: {old}")
 
 
 if __name__ == "__main__":

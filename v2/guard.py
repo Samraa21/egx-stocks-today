@@ -251,6 +251,9 @@ def probe(f):
     return secs, int(s[1]) if s else 0, int(s[2]) if s else 0, "Audio:" in t, float(v[1]) if v else -99.0
 
 
+SHORT_SECS = (45, rules.MAX_SECS - 0.2)     # every Short, the Friday explainer too, is just under a minute
+
+
 def pack(folder):
     from PIL import Image
     p, out = Path(folder), []
@@ -259,8 +262,7 @@ def pack(folder):
     for f in (p / "shorts2").glob("posts*.json"):
         for m in json.loads(f.read_text(encoding="utf-8")):
             metas[(m["app"], m["name"])] = m
-    hi = 126 if D.get("phase") == "explainer" else rules.MAX_SECS - 0.2
-    lo = 80 if D.get("phase") == "explainer" else 45
+    lo, hi = SHORT_SECS
     close = f"{D['indices']['EGX30']['close']:,.0f}"
     for key, lang in expected(D).items():
         m, where = metas.get(key), " ".join(key)
