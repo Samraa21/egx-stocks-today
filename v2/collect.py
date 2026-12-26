@@ -245,8 +245,8 @@ def correct(D, state_dir):
     """numbers checked against the exchange by hand: state/corrections/<date>.json, {"breadth": .., "value_traded": ..,
     "stocks": {ticker: {"change": .., "change_abs": ..}}}"""
     f = state_dir / "corrections" / f"{D['session_date']}.json"
-    if not f.exists():
-        return D
+    if D.get("mode") or not f.exists():      # they are one day's numbers: a week has its own (26 Dec 2026: Thursday's
+        return D                             # 132 up / 63 down was shown as the whole week's)
     fix = json.loads(f.read_text())
     for k in ("breadth", "value_traded"):
         if k in fix:
@@ -406,6 +406,8 @@ def finish(data, state_dir, hist, notes, stamp):
     for n in notes:
         print("[truth]", n, flush=True)
     bad = truth.problems(data)
+    if data.get("mode") == "weekly":
+        bad += truth.shown_prices(data, state_dir / "closes.json")
     if bad:
         raise truth.NotSettled("; ".join(bad))
     state_dir.mkdir(parents=True, exist_ok=True)

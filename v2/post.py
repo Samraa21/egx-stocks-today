@@ -3,6 +3,8 @@
 Output: instagram_post.png and instagram_caption.txt (English + Arabic) in the day's folder.
 Every number comes from data.json through the same formatter (R) the videos use.
 """
+import datetime as dt
+
 from PIL import Image, ImageDraw, ImageFilter
 
 import anim
@@ -69,7 +71,9 @@ def instagram(D, R, out_dir):
         if k in D["indices"]:
             v = D["indices"][k]
             stats.append((k.replace(" EWI", ""), R.n(v["close"]), v["change"]))
-    stats.append(("TRADED", f"EGP {R.bn(D['value_traded'])}bn", None))
+    last = dt.date.fromisoformat(D["session_date"])
+    wk = D.get("mode") == "weekly"           # the money traded is always one day's
+    stats.append((f"TRADED {last:%a}".upper() if wk else "TRADED", f"EGP {R.bn(D['value_traded'])}bn", None))
     w = (980 - 20 * (len(stats) - 1)) / len(stats)
     for i, (lab, val, ch) in enumerate(stats):
         x = 50 + i * (w + 20)
@@ -117,12 +121,12 @@ def instagram(D, R, out_dir):
     date_en, date_ar = script.dlabel(D["session_date"], "en"), script.dlabel(D["session_date"], "ar")
     up_en = "rose" if c > 0 else "fell" if c < 0 else "was flat"
     cap = [f"EGX30 {up_en} {abs(c):.2f}% to {R.n(e['close'])} today ({date_en}).",
-           f"{R.n(b['up'])} stocks up, {R.n(b['down'])} down. Value traded EGP {R.bn(D['value_traded'])}bn."]
+           f"{R.n(b['up'])} stocks up, {R.n(b['down'])} down. Value traded{f' on {last:%A}' if wk else ''} EGP {R.bn(D['value_traded'])}bn."]
     if g0 and l0:
         cap.append(f"Top gainer {g0['name']} {R.p(g0['change'])} · Top loser {l0['name']} {R.p(l0['change'])}")
     cap += ["Full daily review (English + Arabic) on YouTube: @EGXStocksToday", "",
             f"إيجي إكس 30 {'ارتفع' if c > 0 else 'تراجع' if c < 0 else 'استقر'} {abs(c):.2f}% وقفل عند {R.n(e['close'])} النهارده ({date_ar}).",
-            f"{R.n(b['up'])} سهم طلعوا و{R.n(b['down'])} نزلوا. قيمة التداول {R.bn(D['value_traded'])} مليار جنيه.",
+            f"{R.n(b['up'])} سهم طلعوا و{R.n(b['down'])} نزلوا. قيمة التداول{f' يوم {script.AR_DAYS[last.weekday()]}' if wk else ''} {R.bn(D['value_traded'])} مليار جنيه.",
             "المراجعة الكاملة على يوتيوب: البورصة المصرية اليوم @EGXStocksToday", "",
             "Data only, not investment advice. | بيانات فقط وليست توصية.", "",
             "#EGX30 #EgyptStocks #EGX #البورصة_المصرية #البورصة_اليوم #الأسهم_المصرية #stockmarket"]

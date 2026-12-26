@@ -287,6 +287,20 @@ def numbers():
                 and len(D["week_days"]) == 4 and abs(D["indices"]["EGX30"]["Perf.W"] - (49530 / 47017 - 1) * 100) < 1e-6, collect.build_weekly, cfg, tmp)
         if not isinstance(W, str):
             check("made-up week", W)
+        # 26 Dec 2026: Thursday's hand corrections were shown as the week's, and Yahoo had an old price for a big stock
+        tmp, last = world(sat, tv_close=49530.0, y_close=49530.0, week=True)
+        big = names[118]
+        right_close = prev[big] * (1 + true[big] / 100)
+        (tmp / "closes.json").write_text(json.dumps({"2026-12-17": {big: prev[big]}, "2026-12-23": {big: right_close}}))
+        (tmp / "corrections").mkdir()
+        (tmp / "corrections" / "2026-12-23.json").write_text(json.dumps({"breadth": {"up": 1, "down": 2, "flat": 3}, "stocks": {big: {"change": 77.0}}}))
+        honest = truth.yahoo_closes(None)
+        stuck = {**honest, big: {d: prev[big] / 10 for d in honest[big]}}
+        truth.yahoo_closes = lambda t, rng="5d": stuck
+        run("a week keeps its own counts and moves, and a wrong Yahoo price is not used", lambda D: not isinstance(D, str)
+            and D["breadth"]["up"] > 20 and D["breadth"]["down"] > 20
+            and [s for s in D["most_traded"] if s["name"] == big and abs(s["change"] - true[big]) < 0.01 and abs(s["close"] - right_close) < 1e-6]
+            and not truth.shown_prices(D, tmp / "closes.json"), collect.build_weekly, cfg, tmp)
     finally:
         time.sleep = nap
         for m, v in saved.items():

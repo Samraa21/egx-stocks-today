@@ -68,6 +68,8 @@ def credits(D, scenes=None):
     cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text())
     if any(k in str(cfg.get("elevenlabs_model")) for k in ("flash", "turbo")):
         need //= 2                      # these models cost half a character each
+    elif "v4" in str(cfg.get("elevenlabs_model")):
+        need = int(need * 0.6)          # the balance falls by 0.48 to 0.53 per character (24 and 26 Dec 2026), plus a margin
     print(f"[guard] today's videos need about {need:,} ElevenLabs characters; {left:,} left", flush=True)
     return [f"ElevenLabs has {left:,} characters left and today's videos need about {need:,}"] if left < need else []
 

@@ -213,13 +213,29 @@ def keep_closes(f, st, today, last_session, by_open):
 
 
 def with_ours(closes, f):
-    """Yahoo's closes, and ours for the stocks it does not have"""
-    out = dict(closes)
-    for d, row in (json.loads(f.read_text()) if f.exists() else {}).items():
+    """Yahoo's closes, and ours for the stocks it does not have or has wrong (ORAS, 26 Dec 2026: Yahoo said 71.05, a real
+    close was 729.32, so the weekly review showed a wrong price and no move)"""
+    kept = json.loads(f.read_text()) if f.exists() else {}
+    wrong = set()
+    for t, c in closes.items():              # only the newest shared day counts: Yahoo adjusts older ones after a split
+        d = max((d for d in c if (kept.get(d) or {}).get(t)), default=None)
+        if d and abs(c[d] / kept[d][t] - 1) > 0.02:
+            wrong.add(t)
+    out = {t: c for t, c in closes.items() if t not in wrong}
+    for d, row in kept.items():
         for t, v in row.items():
-            if t not in closes:
+            if t not in closes or t in wrong:
                 out.setdefault(t, {})[d] = v
     return out
+
+
+def shown_prices(D, f):
+    """weekly review: every price on screen must be that day's own stored close"""
+    ours = (json.loads(f.read_text()) if f.exists() else {}).get(D["session_date"]) or {}
+    bad = {f"{s['name']} {s['close']} is not its close of {ours[s['name']]}"
+           for key in ("gainers", "losers", "most_traded", "ticker", "giants") for s in D.get(key) or []
+           if ours.get(s["name"]) and abs(s["close"] / ours[s["name"]] - 1) > 0.005}
+    return sorted(bad)
 
 
 def week_moves(st, closes, week_start, last_day, notes):
