@@ -52,8 +52,9 @@ def instagram(D, R, out_dir):
 
     # header
     d.text((60, 60), "EGX STOCKS TODAY", font=F(52, "x"), fill=WHITE)
-    d.text((60, 128), script.dlabel(D["session_date"], "en").upper(), font=F(28, "b"), fill=ACC)
-    d.text((PW - 60, 76), "DAILY CLOSE", font=F(28, "b"), fill=MUTED, anchor="ra")
+    week = D.get("mode") == "weekly"
+    d.text((60, 128), ("WEEK ENDING " if week else "") + script.dlabel(D["session_date"], "en").upper(), font=F(28, "b"), fill=ACC)
+    d.text((PW - 60, 76), "THE WEEK IN NUMBERS" if week else "DAILY CLOSE", font=F(28, "b"), fill=MUTED, anchor="ra")
 
     # EGX30 hero
     card([50, 200, 1030, 520], hl=col(c))
@@ -111,7 +112,7 @@ def instagram(D, R, out_dir):
         d.text((x + 28, 1114), lab, font=F(26, "b"), fill=MUTED)
         d.text((x + 28, 1150), val, font=F(48, "x"), fill=ACC if "GOLD" in lab else WHITE)
 
-    d.text((PW / 2, 1272), "Full daily review on YouTube · @EGXStocksToday", font=F(28, "b"), fill=WHITE, anchor="mm")
+    d.text((PW / 2, 1272), f"Full {'weekly' if week else 'daily'} review on YouTube · @EGXStocksToday", font=F(28, "b"), fill=WHITE, anchor="mm")
     d.text((PW / 2, 1312), "Data: TradingView · CBE · Egyptian gold sites  ·  Not investment advice", font=F(20, "r"),
            fill=MUTED, anchor="mm")
     Image.alpha_composite(base, ov).convert("RGB").save(out_dir / "instagram_post.png", quality=95)

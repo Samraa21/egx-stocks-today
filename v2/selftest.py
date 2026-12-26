@@ -393,6 +393,44 @@ def clock_test():
             fail("clock", f"{label}: {got}")
 
 
+def pictures():
+    """26 Dec 2026: the Saturday picture still said DAILY CLOSE and "Full daily review" over the week's move"""
+    import tempfile
+
+    import post
+    from PIL import ImageDraw
+    real = ImageDraw.ImageDraw.text
+    for name, D in days():
+        if D.get("mode") != "weekly" and name != "today":
+            continue
+        week, said = D.get("mode") == "weekly", []
+
+        def text(self, xy, t, *a, **k):
+            said.append(str(t))
+            return real(self, xy, t, *a, **k)
+        ImageDraw.ImageDraw.text = text
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                R = make.set_mode(D)[0](D)[1]
+                post.daily_posts(D, R, Path(tmp))
+                for lg in ("en", "ar"):   # the long review's cover: the week's move on Saturday, the day's otherwise
+                    n = len(said)
+                    make.thumbnail(D, R, Path(tmp) / "t.png", lg)
+                    e = D["indices"]["EGX30"]
+                    move = f"{abs(e['Perf.W'] if week else e['change']):.2f}%"
+                    if not any(move in t for t in said[n:]) or (week and not any(
+                            w in t for t in said[n:] for w in ("THIS WEEK", "الأسبوع ده"))):
+                        fail(name, f"{lg} cover says {said[n:]}, the move is {move}")
+                said += [f.read_text(encoding="utf-8") for f in Path(tmp).glob("*_caption.txt")]
+        finally:
+            ImageDraw.ImageDraw.text = real
+        wrong = [t for t in said if week and any(w in t.lower() for w in ("daily", "today (", "today's", "النهارده"))]
+        ok = said and not wrong
+        print("  ✓" if ok else "  ✗", f"{name}: the pictures and captions speak about the {'week' if week else 'day'}")
+        if not ok:
+            fail(name, f"picture says {wrong[:3]}")
+
+
 def draw(out=None):
     """every scene of every Short, at its start, middle and end; returns how many pictures were drawn"""
     import tempfile
@@ -464,6 +502,8 @@ if __name__ == "__main__":
     numbers()
     print("== the final check")
     gates()
+    print("== the pictures")
+    pictures()
     print("== the clock")
     clock_test()
     print("== broken on purpose")
