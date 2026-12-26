@@ -1259,12 +1259,15 @@ def next_slide(D):
         ch = y.get("chg", 0) or 0
         import datetime as dt       # "yesterday" only when it really was: on Sunday the last review is Thursday's
         one = dt.date.fromisoformat(D["session_date"]) - dt.date.fromisoformat(y["date"]) == dt.timedelta(days=1)
-        kicker = "YESTERDAY'S REVIEW" if one else "PREVIOUS REVIEW"
+        week = bool(y.get("weekly"))   # 26 Dec 2026: Saturday's review covers a week, so its slide says so
+        one = one and not week
+        kicker = "THE WEEKLY REVIEW" if week else "YESTERDAY'S REVIEW" if one else "PREVIOUS REVIEW"
         sg = '+' if ch > 0 else '−' if ch < 0 else ''
-        return {"kicker": kicker, "title": script.dlabel(y["date"], "en"),
-                "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%) · link in the description",
-                "kicker_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت",
-                "title_ar": script.dlabel(y["date"], "ar"), "sub_ar": f"EGX30 {y['close']:,.0f} · {sg}{abs(ch):.2f}%",
+        return {"kicker": kicker, "title": ("Week ending " if week else "") + script.dlabel(y["date"], "en"),
+                "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%{' on the week' if week else ''}) · link in the description",
+                "kicker_ar": "المراجعة الأسبوعية" if week else "مراجعة امبارح" if one else "المراجعة اللي فاتت",
+                "title_ar": ("الأسبوع المنتهي " if week else "") + script.dlabel(y["date"], "ar"),
+                "sub_ar": f"EGX30 {y['close']:,.0f} · {sg}{abs(ch):.2f}%" + (" في الأسبوع" if week else ""),
                 "say_en": "yesterday's review" if kicker.startswith("YESTERDAY") else "the previous review",
                 "say_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت"}
     return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session",

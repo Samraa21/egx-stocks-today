@@ -431,6 +431,26 @@ def pictures():
             fail(name, f"picture says {wrong[:3]}")
 
 
+def next_review():
+    """26 Dec 2026: after a Saturday the end slide must name the week and its move, never "yesterday" or the day's"""
+    f = Path(__file__).resolve().parent.parent / "state" / "published.json"
+    old = f.read_text()
+    note = {"id": "x", "date": "2026-12-24", "close": 50760.76}
+    cases = [("after a daily review", "2026-12-27", dict(note, chg=-0.09), "PREVIOUS REVIEW", "−0.09%"),
+             ("after a weekly review", "2026-12-27", dict(note, chg=1.46, weekly=True), "THE WEEKLY REVIEW", "+1.46% on the week"),
+             ("on the Saturday itself", "2026-12-24", dict(note, chg=-0.09), "MORE ON THE CHANNEL", "")]
+    try:
+        for label, day, last, kicker, move in cases:
+            f.write_text(json.dumps(dict(json.loads(old), last_long={"en": last, "ar": last})))
+            nx = make.next_slide({"session_date": day})
+            ok = nx["kicker"] == kicker and move in nx["sub"]
+            print("  ✓" if ok else "  ✗", f"end slide {label}: {nx['kicker']}, {nx['title']}")
+            if not ok:
+                fail("end slide", f"{label}: {nx}")
+    finally:
+        f.write_text(old)
+
+
 def draw(out=None):
     """every scene of every Short, at its start, middle and end; returns how many pictures were drawn"""
     import tempfile
@@ -504,6 +524,8 @@ if __name__ == "__main__":
     gates()
     print("== the pictures")
     pictures()
+    print("== the end slide")
+    next_review()
     print("== the clock")
     clock_test()
     print("== broken on purpose")
