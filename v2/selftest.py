@@ -393,6 +393,64 @@ def clock_test():
             fail("clock", f"{label}: {got}")
 
 
+def pictures():
+    """26 Dec 2026: the Saturday picture still said DAILY CLOSE and "Full daily review" over the week's move"""
+    import tempfile
+
+    import post
+    from PIL import ImageDraw
+    real = ImageDraw.ImageDraw.text
+    for name, D in days():
+        if D.get("mode") != "weekly" and name != "today":
+            continue
+        week, said = D.get("mode") == "weekly", []
+
+        def text(self, xy, t, *a, **k):
+            said.append(str(t))
+            return real(self, xy, t, *a, **k)
+        ImageDraw.ImageDraw.text = text
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                R = make.set_mode(D)[0](D)[1]
+                post.daily_posts(D, R, Path(tmp))
+                for lg in ("en", "ar"):   # the long review's cover: the week's move on Saturday, the day's otherwise
+                    n = len(said)
+                    make.thumbnail(D, R, Path(tmp) / "t.png", lg)
+                    e = D["indices"]["EGX30"]
+                    move = f"{abs(e['Perf.W'] if week else e['change']):.2f}%"
+                    if not any(move in t for t in said[n:]) or (week and not any(
+                            w in t for t in said[n:] for w in ("THIS WEEK", "الأسبوع ده"))):
+                        fail(name, f"{lg} cover says {said[n:]}, the move is {move}")
+                said += [f.read_text(encoding="utf-8") for f in Path(tmp).glob("*_caption.txt")]
+        finally:
+            ImageDraw.ImageDraw.text = real
+        wrong = [t for t in said if week and any(w in t.lower() for w in ("daily", "today (", "today's", "النهارده"))]
+        ok = said and not wrong
+        print("  ✓" if ok else "  ✗", f"{name}: the pictures and captions speak about the {'week' if week else 'day'}")
+        if not ok:
+            fail(name, f"picture says {wrong[:3]}")
+
+
+def next_review():
+    """26 Dec 2026: after a Saturday the end slide must name the week and its move, never "yesterday" or the day's"""
+    f = Path(__file__).resolve().parent.parent / "state" / "published.json"
+    old = f.read_text()
+    note = {"id": "x", "date": "2026-12-24", "close": 50760.76}
+    cases = [("after a daily review", "2026-12-27", dict(note, chg=-0.09), "PREVIOUS REVIEW", "−0.09%"),
+             ("after a weekly review", "2026-12-27", dict(note, chg=1.46, weekly=True), "THE WEEKLY REVIEW", "+1.46% on the week"),
+             ("on the Saturday itself", "2026-12-24", dict(note, chg=-0.09), "MORE ON THE CHANNEL", "")]
+    try:
+        for label, day, last, kicker, move in cases:
+            f.write_text(json.dumps(dict(json.loads(old), last_long={"en": last, "ar": last})))
+            nx = make.next_slide({"session_date": day})
+            ok = nx["kicker"] == kicker and move in nx["sub"]
+            print("  ✓" if ok else "  ✗", f"end slide {label}: {nx['kicker']}, {nx['title']}")
+            if not ok:
+                fail("end slide", f"{label}: {nx}")
+    finally:
+        f.write_text(old)
+
+
 def draw(out=None):
     """every scene of every Short, at its start, middle and end; returns how many pictures were drawn"""
     import tempfile
@@ -464,6 +522,10 @@ if __name__ == "__main__":
     numbers()
     print("== the final check")
     gates()
+    print("== the pictures")
+    pictures()
+    print("== the end slide")
+    next_review()
     print("== the clock")
     clock_test()
     print("== broken on purpose")

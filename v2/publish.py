@@ -302,7 +302,12 @@ def post_all(run_id, pack):
                     extra, lang = [], it["lang"]
                     # the video the end slide shows; with none noted, the end slide shows the playlist card instead,
                     # so no "review on the end slide" link then (20 Dec 2026)
-                    prev = (s.get("last_long", {}).get(lang) or {}).get("id")
+                    last = s.get("last_long", {}).get(lang) or {}
+                    try:   # Saturday's slide shows the playlist: the last review has the same date (Thursday)
+                        same = last.get("date", "") >= json.loads((pack / "data.json").read_text())["session_date"]
+                    except Exception:
+                        same = False
+                    prev = None if same else last.get("id")
                     try:
                         pl = platforms.yt_playlist(tok, lang, s)
                     except Exception as e:
@@ -349,6 +354,8 @@ def post_all(run_id, pack):
                         e30 = Dp["indices"]["EGX30"]
                         s.setdefault("last_long", {})[it["lang"]] = {"id": vid, "date": Dp["session_date"],
                                                                      "close": e30["close"], "chg": e30["change"]}
+                        if Dp.get("mode") == "weekly":
+                            s["last_long"][it["lang"]].update(weekly=True, chg=e30["Perf.W"])
                     except Exception as e:
                         lines.append(f"⚠️ could not note today's review for tomorrow's end slide: {e}")
                     srt = pack / f"review_{it['lang'].upper()}.srt"

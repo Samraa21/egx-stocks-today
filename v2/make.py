@@ -793,7 +793,8 @@ def thumbnail(D, R, out, lang="en"):
     from PIL import Image, ImageDraw, ImageFont
     import extra
     e = D["indices"]["EGX30"]
-    c = e["change"]
+    week = D.get("mode") == "weekly"
+    c = e["Perf.W"] if week else e["change"]   # 26 Dec 2026: Saturday's cover showed Thursday's move
     img = anim.background().convert("RGB").resize((1280, 720))
     d = ImageDraw.Draw(img, "RGBA")
     s = f"{anim.arrow(c)} {abs(c):.2f}%"
@@ -802,10 +803,15 @@ def thumbnail(D, R, out, lang="en"):
     T = extra.TOPICS.get(D.get("lesson") or "", {})
     if lang == "en":
         d.text((50, 40), "EGX STOCKS TODAY", font=anim.F(46, "x"), fill=anim.WHITE)
-        d.text((50, 100), script.dlabel(D["session_date"], "en").upper(), font=anim.F(30, "b"), fill=anim.ACC)
+        d.text((50, 100), ("WEEKLY REVIEW · WEEK ENDING " if week else "") + script.dlabel(D["session_date"], "en").upper(), font=anim.F(30, "b"), fill=anim.ACC)
         head = ("EGX30 RALLIES" if c >= 1 else "EGX30 EDGES UP" if c > 0 else "EGX30 SLIDES" if c <= -1
                 else "EGX30 DIPS" if c < 0 else "EGX30 FLAT")
-        d.text((50, 190), head, font=anim.F(96, "x"), fill=anim.WHITE)
+        if week:
+            head = f"EGX30 {'UP' if c > 0 else 'DOWN' if c < 0 else 'FLAT'} THIS WEEK"
+        hs = 96
+        while d.textlength(head, font=anim.F(hs, "x")) > 1170:
+            hs -= 4
+        d.text((50, 190), head, font=anim.F(hs, "x"), fill=anim.WHITE)
         d.rounded_rectangle([50, 330, 50 + w, 560], 60, fill=anim.col(c))
         d.text((50 + w / 2, 445), s, font=f, fill=(12, 12, 24), anchor="mm")
         sub = f"Close {R.n(e['close'])} · top movers" + (f" · lesson: {T['title'].title()}" if T else "")
@@ -815,10 +821,15 @@ def thumbnail(D, R, out, lang="en"):
         A = lambda n, k="ExtraBold": ImageFont.truetype(str(fonts / f"Tajawal-{k}.ttf"), n)
         R0 = 1230
         d.text((R0, 30), "البورصة المصرية اليوم", font=A(52), fill=anim.WHITE, anchor="ra", direction="rtl")
-        d.text((R0, 100), script.dlabel(D["session_date"], "ar"), font=A(34, "Bold"), fill=anim.ACC, anchor="ra", direction="rtl")
+        d.text((R0, 100), ("المراجعة الأسبوعية · الأسبوع المنتهي " if week else "") + script.dlabel(D["session_date"], "ar"), font=A(34, "Bold"), fill=anim.ACC, anchor="ra", direction="rtl")
         head = ("إيجي إكس 30 يقفز" if c >= 1 else "إيجي إكس 30 يرتفع" if c > 0 else "إيجي إكس 30 يهبط" if c <= -1
                 else "إيجي إكس 30 يتراجع" if c < 0 else "إيجي إكس 30 مستقر")
-        d.text((R0, 170), head, font=A(104), fill=anim.WHITE, anchor="ra", direction="rtl")
+        if week:
+            head = f"إيجي إكس 30 {'طلع' if c > 0 else 'نزل' if c < 0 else 'ثابت'} الأسبوع ده"
+        hs = 104
+        while d.textlength(head, font=A(hs), direction="rtl") > R0 - 60:   # never cut at the edge
+            hs -= 4
+        d.text((R0, 170), head, font=A(hs), fill=anim.WHITE, anchor="ra", direction="rtl")
         d.rounded_rectangle([R0 - w, 330, R0, 560], 60, fill=anim.col(c))
         d.text((R0 - w / 2, 445), s, font=f, fill=(12, 12, 24), anchor="mm")
         sub = f"الإقفال {R.n(e['close'])} · أكتر الأسهم حركة" + (f" · درس: {T['ar']}" if T else "")
@@ -1248,12 +1259,15 @@ def next_slide(D):
         ch = y.get("chg", 0) or 0
         import datetime as dt       # "yesterday" only when it really was: on Sunday the last review is Thursday's
         one = dt.date.fromisoformat(D["session_date"]) - dt.date.fromisoformat(y["date"]) == dt.timedelta(days=1)
-        kicker = "YESTERDAY'S REVIEW" if one else "PREVIOUS REVIEW"
+        week = bool(y.get("weekly"))   # 26 Dec 2026: Saturday's review covers a week, so its slide says so
+        one = one and not week
+        kicker = "THE WEEKLY REVIEW" if week else "YESTERDAY'S REVIEW" if one else "PREVIOUS REVIEW"
         sg = '+' if ch > 0 else '−' if ch < 0 else ''
-        return {"kicker": kicker, "title": script.dlabel(y["date"], "en"),
-                "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%) · link in the description",
-                "kicker_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت",
-                "title_ar": script.dlabel(y["date"], "ar"), "sub_ar": f"EGX30 {y['close']:,.0f} · {sg}{abs(ch):.2f}%",
+        return {"kicker": kicker, "title": ("Week ending " if week else "") + script.dlabel(y["date"], "en"),
+                "sub": f"EGX30 {y['close']:,.0f} ({sg}{abs(ch):.2f}%{' on the week' if week else ''}) · link in the description",
+                "kicker_ar": "المراجعة الأسبوعية" if week else "مراجعة امبارح" if one else "المراجعة اللي فاتت",
+                "title_ar": ("الأسبوع المنتهي " if week else "") + script.dlabel(y["date"], "ar"),
+                "sub_ar": f"EGX30 {y['close']:,.0f} · {sg}{abs(ch):.2f}%" + (" في الأسبوع" if week else ""),
                 "say_en": "yesterday's review" if kicker.startswith("YESTERDAY") else "the previous review",
                 "say_ar": "مراجعة امبارح" if kicker.startswith("YESTERDAY") else "المراجعة اللي فاتت"}
     return {"kicker": "MORE ON THE CHANNEL", "title": "Every EGX review in one playlist", "sub": "New review after every trading session",
