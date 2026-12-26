@@ -296,9 +296,12 @@ def numbers():
         (tmp / "corrections" / "2026-12-23.json").write_text(json.dumps({"breadth": {"up": 1, "down": 2, "flat": 3}, "stocks": {big: {"change": 77.0}}}))
         honest = truth.yahoo_closes(None)
         stuck = {**honest, big: {d: prev[big] / 10 for d in honest[big]}}
+        old = {n for n in names[50:60] if n != split}        # no close anywhere: only the feed's old "1 week" move
+        for n in old:
+            stuck.pop(n)
         truth.yahoo_closes = lambda t, rng="5d": stuck
         run("a week keeps its own counts and moves, and a wrong Yahoo price is not used", lambda D: not isinstance(D, str)
-            and D["breadth"]["up"] > 20 and D["breadth"]["down"] > 20
+            and D["breadth"]["up"] > 20 and D["breadth"]["down"] > 20 and sum(D["breadth"].values()) == len(names) - len(old)
             and [s for s in D["most_traded"] if s["name"] == big and abs(s["change"] - true[big]) < 0.01 and abs(s["close"] - right_close) < 1e-6]
             and not truth.shown_prices(D, tmp / "closes.json"), collect.build_weekly, cfg, tmp)
     finally:
