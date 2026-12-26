@@ -470,7 +470,9 @@ def build_weekly(cfg, state_dir: Path, force=False):
         s["day_change"] = s.get("change")
         s["change"] = s.get("Perf.W")          # this week's move
     truth.week_moves(st, closes, week_start, last_day, notes)
-    traded = [s for s in st if s.get("change") is not None and s.get("close")]
+    # only moves counted from real closes: the feed also lists rights and shares that last traded months ago, each with an
+    # old "1 week" move (26 Dec 2026: 194 up / 51 down was shown instead of 185 / 40)
+    traded = [s for s in st if s.get("change") is not None and s.get("close") and not s.get("unsure")]
     odd = [s for s in traded if abs(s["change"]) > 45]   # weekly limit-up/down streaks can reach ~40%
     for s in odd:
         print(f"[collect] skipping {s['name']}: {s['change']:+.1f}% this week looks like a data/split error", flush=True)
