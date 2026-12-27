@@ -12,8 +12,8 @@
   "EGX30": {
    "name": "EGX30",
    "close": 50716.6,
-   "change": -0.17615994929742687,
-   "change_abs": -89.5,
+   "change": -0.08699633338823398,
+   "change_abs": -44.16000000000349,
    "open": 50780.3,
    "high": 51018.9,
    "low": 50689,
@@ -53,11 +53,11 @@
   }
  },
  "breadth": {
-  "up": 84,
+  "up": 81,
   "down": 118,
-  "flat": 28
+  "flat": 31
  },
- "value_traded": 4388916187.746639,
+ "value_traded": 4505480355.42,
  "market_cap": 3939724349288.2544,
  "market_cap_change": -4547220230.24707,
  "gainers": [
@@ -1105,7 +1105,7 @@
   },
   {
    "date": "2026-12-24",
-   "close": 50806.1,
+   "close": 50760.76,
    "source": "TradingView"
   },
   {
