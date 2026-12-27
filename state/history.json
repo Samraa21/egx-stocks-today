@@ -417,7 +417,12 @@
 },
 {
 "date": "2026-12-24",
-"close": 50760.8,
+"close": 50806.1,
+"source": "TradingView"
+},
+{
+"date": "2026-12-27",
+"close": 50716.6,
 "source": "TradingView"
 }
 ],
@@ -651,6 +656,11 @@
 "date": "2026-12-24",
 "close": 16673.3,
 "source": "TradingView"
+},
+{
+"date": "2026-12-27",
+"close": 16717.4,
+"source": "TradingView"
 }
 ],
 "EGX100 EWI": [
@@ -882,6 +892,11 @@
 {
 "date": "2026-12-24",
 "close": 22305.2,
+"source": "TradingView"
+},
+{
+"date": "2026-12-27",
+"close": 22357.8,
 "source": "TradingView"
 }
 ],
