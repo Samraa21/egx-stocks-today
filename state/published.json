@@ -23,30 +23,9 @@
   "done": true,
   "at": "2026-12-15T16:07+02:00"
  },
- "queue": [],
  "51056337707": {
   "done": true,
   "at": "2026-12-22T18:02+02:00"
- },
- "last_long": {
-  "ar": {
-   "id": "x1zg3i15qxI",
-   "date": "2026-12-24",
-   "close": 50760.76,
-   "chg": 1.46,
-   "weekly": true
-  },
-  "en": {
-   "id": "52XpbN3kPJg",
-   "date": "2026-12-24",
-   "close": 50760.76,
-   "chg": 1.46,
-   "weekly": true
-  }
- },
- "yt_playlists": {
-  "en": "PLNbQjZ0tdNVM",
-  "ar": "PLP5RNyP7AS8E"
  },
  "51331110764": {
   "done": true,
@@ -83,5 +62,32 @@
  "51915919191": {
   "done": true,
   "at": "2026-12-26T19:05+02:00"
+ },
+ "52107841746": {
+  "done": true,
+  "at": "2026-12-27T16:45+02:00"
+ },
+ "52114062962": {
+  "done": true,
+  "at": "2026-12-27T16:45+02:00"
+ },
+ "last_long": {
+  "ar": {
+   "id": "W4tRu-gMePw",
+   "date": "2026-12-27",
+   "close": 50716.6,
+   "chg": -0.09
+  },
+  "en": {
+   "id": "6IlflkNEk3A",
+   "date": "2026-12-27",
+   "close": 50716.6,
+   "chg": -0.09
+  }
+ },
+ "queue": [],
+ "yt_playlists": {
+  "en": "PLNbQjZ0tdNVM",
+  "ar": "PLP5RNyP7AS8E"
  }
 }
