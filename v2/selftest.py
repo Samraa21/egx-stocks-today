@@ -281,6 +281,25 @@ def numbers():
         tmp, last = world(at, gap=True)
         run("a missed day is filled in", lambda D: not isinstance(D, str) and D["egx30_history"][-2] ["date"] == "2026-12-22"
             and abs(D["indices"]["EGX30"]["change"] - (50000 / last - 1) * 100) < 1e-6, collect.build, cfg, tmp)
+        # 27 Dec 2026: Yahoo's "previous close" was a day old and replaced our right one
+        day_move = lambda D: not isinstance(D, str) and abs(D["indices"]["EGX30"]["change"] - (50000 / last - 1) * 100) < 1e-6 and abs(D["egx30_history"][-2]["close"] - last) < 1
+        for label, kw, prev_y, dated, ours in (("Yahoo's previous close is a day old: ours stays", {}, 49300.0, {}, None),
+                                               ("  also on a missed day, from Yahoo's dated prices", {"gap": True}, 49300.0, {"2026-12-22": "last"}, None),
+                                               ("our own stored close is wrong: the two others correct it", {}, "last", {}, 49300.0)):
+            tmp, last = world(at, **kw)
+            val = lambda v: last if v == "last" else v
+            truth.yahoo_index = lambda: {"date": "2026-12-23", "close": 50000.0, "prev": val(prev_y), "days": {k: val(v) for k, v in dated.items()}}
+            if ours:
+                h = json.loads((tmp / "history.json").read_text())
+                h["EGX30"][-1]["close"] = ours
+                (tmp / "history.json").write_text(json.dumps(h))
+            run(label, day_move, collect.build, cfg, tmp)
+        tmp, last = world(at)
+        truth.yahoo_index = lambda: {"date": "2026-12-23", "close": 50000.0, "prev": 49300.0, "days": {"2026-12-22": 48000.0}}
+        h = json.loads((tmp / "history.json").read_text())
+        h["EGX30"][-1]["close"] = 47500.0
+        (tmp / "history.json").write_text(json.dumps(h))
+        run("no two sources agree on the last close: no video", "NotSettled", collect.build, cfg, tmp)
         sat = dt.datetime(2026, 12, 26, 9, 31, tzinfo=collect.CAIRO)
         tmp, last = world(sat, tv_close=49530.0, y_close=49530.0, week=True)
         W = run("a week that ended on Wednesday (Thursday was a holiday)", lambda D: not isinstance(D, str) and D["session_date"] == "2026-12-23"

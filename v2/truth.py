@@ -52,9 +52,18 @@ def yahoo_index():
     try:
         m = _get("/v8/finance/chart/%5ECASE30", range="1d", interval="1d")["chart"]["result"][0]["meta"]
         return {"date": _day(m["regularMarketTime"]), "close": float(m["regularMarketPrice"]),
-                "prev": float(m["chartPreviousClose"])}
+                "prev": float(m["chartPreviousClose"]), "days": yahoo_index_days()}
     except (TypeError, KeyError, IndexError, ValueError):
         return None
+
+
+def yahoo_index_days():
+    """{date: EGX30 close} from the hourly prices, which carry their own date"""
+    try:
+        r = _get("/v8/finance/chart/%5ECASE30", range="5d", interval="1h")["chart"]["result"][0]
+        return {_day(t): float(c) for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c}
+    except (TypeError, KeyError, IndexError, ValueError):
+        return {}
 
 
 def yahoo_closes(tickers, rng="5d"):
@@ -105,19 +114,35 @@ def had_session(e, y, today, hist):
     return not same
 
 
-def heal(hist, today, days, y, notes):
-    """fill in the last session if the pipeline missed it, and keep its exact close"""
+def heal(hist, today, days, y, notes, e=None):
+    """fill in the last session if the pipeline missed it, and keep its exact close. 27 Dec 2026: Yahoo's "previous close"
+    was still Wednesday's on a Sunday, so a right Thursday close was replaced and the day's move came out as -0.18%
+    instead of -0.09%. Now no single source decides: a close counts only when two of them agree on it."""
     old = [r for r in hist if r["date"] < today]
     prev_day = max((d for d in days if d < today), default=None)
     if not y or y["date"] != today or not prev_day:
         return hist
     row = next((r for r in old if r["date"] == prev_day), None)
+    votes = {"TradingView": e["close"] - e["change_abs"] if e and e.get("change_abs") is not None else None,
+             "Yahoo Finance": (y.get("days") or {}).get(prev_day), "Yahoo Finance's previous close": y["prev"]}
+    votes = {k: v for k, v in votes.items() if v}
+    if row:
+        votes = {"our stored close": row["close"], **votes}
+
+    def near(a, b):
+        return abs(a - b) / b <= IDX_TOL
+    right = next((v for k, v in votes.items() if any(near(v, w) for j, w in votes.items() if j != k)), None)
+    said = ", ".join(f"{k} {v:,.1f}" for k, v in votes.items())
+    if right is None:
+        raise NotSettled(f"no two sources agree on the EGX30 close of {prev_day}: {said}")
     if row is None:
-        hist = sorted(hist + [{"date": prev_day, "close": y["prev"], "source": "Yahoo Finance"}], key=lambda r: r["date"])
-        notes.append(f"the missing close of {prev_day} was filled in")
-    elif abs(row["close"] - y["prev"]) / y["prev"] > IDX_TOL:
-        notes.append(f"stored close of {prev_day} corrected from {row['close']} to {y['prev']}")
-        row["close"] = y["prev"]
+        hist = sorted(hist + [{"date": prev_day, "close": right, "source": "Yahoo Finance"}], key=lambda r: r["date"])
+        notes.append(f"the missing close of {prev_day} was filled in ({said})")
+    elif not near(row["close"], right):
+        notes.append(f"stored close of {prev_day} corrected to {right:,.1f} ({said})")
+        row["close"] = right
+    elif not all(near(v, right) for v in votes.values()):
+        notes.append(f"the EGX30 close of {prev_day} is {right:,.1f}; one source had another figure ({said})")
     return hist
 
 
@@ -315,6 +340,8 @@ def problems(D):
         if any(not s.get("close") or not s.get("name") for s in D.get(key) or []):
             out.append(f"a stock in {key} has no price or name")
     h = D.get("egx30_history") or []
+    if not week and len(h) > 1 and abs((e["close"] / h[-2]["close"] - 1) * 100 - e["change"]) > 0.03:
+        out.append(f"the EGX30 move {e['change']:+.2f}% does not fit the stored close of {h[-2]['date']}")
     if not h or h[-1]["date"] != D["session_date"] or [r["date"] for r in h] != sorted({r["date"] for r in h}):
         out.append("the stored daily closes don't end with this session")
     elif abs(h[-1]["close"] - e["close"]) > e["close"] * 0.0005:
