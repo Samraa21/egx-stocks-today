@@ -1,0 +1,13 @@
+{
+ "source": "Halan Borsa (EGX), checked 27 Dec 2026 after the close",
+ "breadth": {
+  "up": 81,
+  "down": 118,
+  "flat": 31
+ },
+ "value_traded": 4505480355.42,
+ "egx30_closes": {
+  "2026-12-24": 50760.76
+ },
+ "keep_news": true
+}

@@ -243,7 +243,7 @@ def drop_stale(st, state_dir, today):
 
 def correct(D, state_dir):
     """numbers checked against the exchange by hand: state/corrections/<date>.json, {"breadth": .., "value_traded": ..,
-    "stocks": {ticker: {"change": .., "change_abs": ..}}}"""
+    "stocks": {ticker: {"change": .., "change_abs": ..}}, "egx30_closes": {date: close}, "keep_news": true}"""
     f = state_dir / "corrections" / f"{D['session_date']}.json"
     if D.get("mode") or not f.exists():      # they are one day's numbers: a week has its own (26 Dec 2026: Thursday's
         return D                             # 132 up / 63 down was shown as the whole week's)
@@ -251,6 +251,11 @@ def correct(D, state_dir):
     for k in ("breadth", "value_traded"):
         if k in fix:
             D[k] = fix[k]
+    for r in D.get("egx30_history") or []:
+        r["close"] = (fix.get("egx30_closes") or {}).get(r["date"], r["close"])
+    if fix.get("egx30_closes") and len(D["egx30_history"]) > 1:      # the day's move follows from the corrected closes
+        e, before = D["indices"]["EGX30"], D["egx30_history"][-2]["close"]
+        e["change_abs"], e["change"] = e["close"] - before, (e["close"] / before - 1) * 100
     for tk, v in (fix.get("stocks") or {}).items():
         for key in ("gainers", "losers", "most_traded", "heatmap", "ticker"):
             for s in D.get(key) or []:
@@ -267,6 +272,13 @@ def refresh(D, state_dir):
     if D.get("mode") or D["session_date"] != now_cairo().strftime("%Y-%m-%d"):
         return D
     correct(D, state_dir)
+    import truth
+    bad = truth.problems(D)
+    if bad:
+        raise truth.NotSettled("; ".join(bad))
+    f = state_dir / "corrections" / f"{D['session_date']}.json"
+    if f.exists() and json.loads(f.read_text()).get("keep_news"):   # same headlines: fewer lines to voice again
+        return D
     for lang in ("en", "ar"):
         D[f"news_{lang}"] = _safe(news, lang) or D.get(f"news_{lang}") or []
     D["movers_news"] = {s["name"]: {"en": news_for(s, "en"), "ar": news_for(s, "ar")} for s in D["gainers"][:3] + D["losers"][:3]}
@@ -325,7 +337,7 @@ def build(cfg, state_dir: Path, force=False):
     saved_date, saved = drop_stale(st, state_dir, today)
     closes = _safe(truth.yahoo_closes, [s["name"] for s in st] + list(truth.CALENDAR)) or {}
     days = truth.sessions(closes)
-    hist["EGX30"] = truth.heal(hist["EGX30"], today, days, y, notes)
+    hist["EGX30"] = truth.heal(hist["EGX30"], today, days, y, notes, idx["EGX30"])
     prev_day = max([r["date"] for r in hist["EGX30"] if r["date"] < today], default="")
     by_open = truth.official_moves(st, closes, saved if saved_date == prev_day else {}, today, prev_day, notes)
     truth.keep_closes(state_dir / "closes.json", st, today, prev_day, by_open)
