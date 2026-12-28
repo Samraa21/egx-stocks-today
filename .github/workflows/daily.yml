@@ -60,7 +60,7 @@ jobs:
           python - <<'PY'
           import sys; sys.path.insert(0, "v2")
           import keys
-          r = keys.eleven()
+          r = keys.eleven(speak=False)   # costs no characters
           print("ElevenLabs:", r)
           sys.exit(0 if r.startswith("OK") else 1)
           PY

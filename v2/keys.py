@@ -21,7 +21,8 @@ def env(k):
     return v.strip() if v and v.strip() else None
 
 
-def eleven():
+def eleven(speak=True):
+    """speak=False (the daily and morning pre-checks): no test lines, so the check itself costs no characters"""
     if not env("ELEVENLABS_API_KEY"):
         return "missing: ELEVENLABS_API_KEY (the daily run waits for it and makes no videos with the wrong voice)"
     H = {"xi-api-key": env("ELEVENLABS_API_KEY")}
@@ -42,6 +43,8 @@ def eleven():
             names.append(f"{lang.upper()} {j.get('name')} ({j.get('category')}, {(j.get('labels') or {}).get('language') or (j.get('labels') or {}).get('accent') or '-'})")
         if not r.ok:
             bad.append(f"{lang} voice not in your account ({r.status_code})")
+        if not speak:
+            continue
         t = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_128", headers=H,
                           json={"text": "EGX." if lang == "en" else "البورصة.", "model_id": cfg.get("elevenlabs_model")}, timeout=60)
         if t.ok and len(t.content) > 500:
@@ -65,7 +68,7 @@ def eleven():
     if s.ok:
         j = s.json()
         left = f", plan {j.get('tier')}, {j.get('character_limit', 0) - j.get('character_count', 0):,} characters left"
-    return ("OK, both voices speak: " + "; ".join(names) + left) if not bad else "problem: " + "; ".join(bad) + left
+    return (("OK, both voices speak: " if speak else "OK, both voices found: ") + "; ".join(names) + left) if not bad else "problem: " + "; ".join(bad) + left
 
 
 def meta():
