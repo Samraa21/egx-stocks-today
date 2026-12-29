@@ -10,6 +10,7 @@ makes sure the guard says no. GitHub runs it on every change (checks.yml). --dra
 import copy
 import datetime as dt
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -470,6 +471,133 @@ def next_review():
         f.write_text(old)
 
 
+def one_tap():
+    """29 Dec 2026: one tap posts to every app by itself. Every app is played by a stand-in here: nothing is posted"""
+    import contextlib
+    import io
+    import tempfile
+
+    import platforms
+    import publish
+    import requests
+    import rules
+    seen, bad = [], {}
+
+    class Reply:
+        def __init__(self, j, code=200, headers=None):
+            self.j, self.status_code, self.text, self.headers, self.ok = j, code, json.dumps(j), headers or {}, code < 400
+
+        def json(self):
+            return self.j
+
+    def web(method, url, **k):
+        data, q = k.get("data"), (k.get("json") or {})
+        seen.append((method, url, data if isinstance(data, dict) else {}, q))
+        if "telegram" in url:
+            return Reply({"ok": True, "result": {}})
+        if "oauth2.googleapis" in url:
+            return Reply({"error": "invalid_grant"}, 400) if bad.get("youtube") else Reply({"access_token": "t"})
+        if "upload/youtube/v3/videos" in url:
+            return Reply({}, headers={"Location": "https://up.googleapis/x"})
+        if "up.googleapis" in url:
+            return Reply({"id": f"yt{len(seen)}"})
+        if "googleapis" in url:
+            return Reply({"items": [{"id": "c", "processingDetails": {}}], "id": "x"})
+        if url.endswith("/me/accounts"):
+            return Reply({"data": [{"id": "PAGE", "name": "EGX Stocks Today", "access_token": "pt", "instagram_business_account": {"id": "IG"}}]})
+        if url.endswith("/PAGE/video_reels"):
+            if data["upload_phase"] == "start":
+                return Reply({"video_id": f"fb{len(seen)}", "upload_url": "https://rupload.facebook.com/x"})
+            return Reply({"error": {"code": 100, "message": "bad place"}}, 400) if bad.get("place") and "place" in data else Reply({"success": True})
+        if url.endswith("/IG/media"):
+            return Reply({"id": "box", "uri": "https://rupload.facebook.com/y"})
+        if url.endswith("/media_publish"):
+            if bad.get("ig_silent"):
+                bad["ig_up"] = True
+                raise requests.ReadTimeout("no answer")
+            return Reply({"id": f"ig{len(seen)}"})
+        if url.endswith("/box"):
+            return Reply({"status_code": "PUBLISHED" if bad.get("ig_up") else "FINISHED"})
+        if url == platforms.BUFFER_UPLOAD:
+            return Reply({"id": "as", "status": "ready"}, 201)
+        if url == platforms.BUFFER:
+            t = q["query"]
+            return Reply({"data": {"account": {"organizations": [{"id": "o"}]}} if "organizations" in t else
+                          {"channels": [{"id": "ch", "name": "egx", "service": "tiktok"}]} if "channels(" in t else
+                          {"createPost": {"post": {"id": "bp", "status": "sending"}}} if "createPost" in t else
+                          {"post": {"status": "sent", "externalLink": "https://tiktok/x"}}})
+        return Reply({"success": True, "id": "x", "permalink": "https://ig/x"})
+
+    keep = (requests.post, requests.get, requests.put, publish.time.sleep, publish.STATE, publish.dt.datetime, dict(os.environ))
+    clock = [keep[5](2026, 12, 29, 14, 30, tzinfo=publish.CAIRO)]
+
+    class Now(keep[5]):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+
+    def sleep(sec):
+        clock[0] += publish.dt.timedelta(seconds=sec)
+
+    def play(label, want, **trouble):
+        seen.clear()
+        bad.clear()
+        bad.update(trouble)
+        platforms._META.clear()
+        publish.STATE.write_text("{}")
+        with contextlib.redirect_stdout(io.StringIO()):
+            publish.post_all("1", pack)
+            if trouble.get("youtube"):      # the key is renewed, then the second tap: only YouTube is left
+                bad.clear()
+                publish.post_all("1", pack)
+        got = {"youtube": sum("upload/youtube/v3/videos" in u for _, u, _, _ in seen),
+               "facebook": sum(d.get("upload_phase") == "finish" for _, _, d, _ in seen),
+               "instagram": sum(u.endswith("/media_publish") for _, u, _, _ in seen),
+               "tiktok": sum("createPost(" in q.get("query", "") for _, _, _, q in seen),
+               "comments": sum(u.endswith("/comments") or "/commentThreads" in u for _, u, _, _ in seen)}
+        ok = got == want and json.loads(publish.STATE.read_text())["1"].get("done")
+        print("  ✓" if ok else "  ✗", label, "" if ok else f"{got}, wanted {want}")
+        if not ok:
+            fail("one tap", f"{label}: {got}, wanted {want}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            os.environ.update({k: "x" for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "YT_CLIENT_ID", "YT_CLIENT_SECRET",
+                                                "YT_REFRESH_TOKEN", "META_PAGE_TOKEN", "BUFFER_API_KEY")})
+            for k in ("GITHUB_ACTIONS", "GITHUB_TOKEN", "META_PAGE_ID", "IG_USER_ID"):
+                os.environ.pop(k, None)
+            requests.post, requests.get, requests.put = (lambda u, _m=m, **k: web(_m, u, **k) for m in ("post", "get", "put"))
+            publish.time.sleep, publish.dt.datetime = sleep, Now
+            pack, publish.STATE = Path(tmp) / "pack", Path(tmp) / "state.json"
+            (pack / "shorts2").mkdir(parents=True)
+            for lang in ("en", "ar"):
+                (pack / f"youtube_{lang}.txt").write_text(f"TITLE:\nReview {lang}\n\nDESCRIPTION:\ntext\n\nTAGS:\nEGX\n\n")
+                (pack / f"review_{lang.upper()}.mp4").write_bytes(b"0" * 100)
+                posts = []
+                for app, langs in rules.LANGS.items():
+                    for name in ("close", "lesson", "money") if lang in langs else ():
+                        n = f"{name}_{lang}"
+                        f = f"{app}_{n}"
+                        (pack / "shorts2" / f"{f}.mp4").write_bytes(b"0" * 100)
+                        (pack / "shorts2" / f"{f}_cover.jpg").write_bytes(b"0")
+                        posts.append({"app": app, "name": n, "lang": lang, "secs": 58, "file": f"{f}.mp4", "cover": f"{f}_cover.jpg",
+                                      "caption": f, "title": f})
+                (pack / "shorts2" / f"posts_{lang}.json").write_text(json.dumps(posts))
+            day = {"youtube": 8, "facebook": 3, "instagram": 3, "tiktok": 3, "comments": 12}
+            play("a full day: every app, each video once, first comments under them", day)
+            place = [d.get("place") or d.get("location_id") for _, u, d, _ in seen if d.get("upload_phase") == "finish" or u.endswith("/IG/media")]
+            if set(place) != {platforms.CAIRO_PLACE}:
+                fail("one tap", f"location missing on a post: {place}")
+            play("the YouTube key is dead: the other apps still go out, a second tap posts only YouTube", day, youtube=True)
+            play("Instagram doesn't answer after publishing: no second copy", dict(day, comments=9), ig_silent=True)
+            play("Facebook doesn't take the location: the post still goes out", dict(day, facebook=6), place=True)
+        finally:
+            requests.post, requests.get, requests.put, publish.time.sleep, publish.STATE, publish.dt.datetime = keep[:6]
+            os.environ.clear()
+            os.environ.update(keep[6])
+            platforms._META.clear()
+
+
 def draw(out=None):
     """every scene of every Short, at its start, middle and end; returns how many pictures were drawn"""
     import tempfile
@@ -547,6 +675,8 @@ if __name__ == "__main__":
     next_review()
     print("== the clock")
     clock_test()
+    print("== one tap")
+    one_tap()
     print("== broken on purpose")
     broken()
     if "--draw" in sys.argv:

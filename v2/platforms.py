@@ -1,18 +1,22 @@
-"""Posting to TikTok, Instagram and Facebook, plus YouTube extras (new plan, 17 Dec 2026).
+"""Posting to TikTok, Instagram and Facebook, plus YouTube extras.
 
 Mr Samra taps "Post it" once (Telegram) and everything goes out on its own:
-    YouTube    long review AR + EN (public), 3 Shorts AR + 3 Shorts EN (scheduled), subtitles, playlist, watermark
-    TikTok     the 3 English Shorts           (TIKTOK_* secrets)
-    Instagram  the 3 English Shorts as Reels  (META_PAGE_TOKEN + IG_USER_ID)
-    Facebook   the 3 Arabic Shorts as Reels   (META_PAGE_TOKEN + META_PAGE_ID)
-TikTok / Instagram / Facebook posts are queued at Cairo times and posted by the 10-minute timer job, so they
-don't all land at once. A platform without its secrets is skipped and its Shorts go to Telegram as before.
+    YouTube    long reviews and Shorts, AR + EN (public), covers, subtitles, playlist, first comments   (YT_* secrets)
+    Instagram  the English Shorts as Reels: cover, Cairo, AI label, first comment        (META_PAGE_TOKEN)
+    Facebook   the Arabic Shorts as Reels: cover, Cairo, AI label, first comment         (META_PAGE_TOKEN)
+    TikTok     the English Shorts: cover, AI label                                       (BUFFER_API_KEY)
+A platform without its key is skipped and its Shorts go to Telegram as before.
+
+Why TikTok goes through Buffer (checked 29 Dec 2026): TikTok only lets apps it has audited post publicly, and its
+rules refuse apps made for one's own account. Buffer is an approved app; its free plan includes the key.
+TikTok gives no app a way to set the location or write a comment, so those two stay in the TikTok app.
 
 Secrets (GitHub > Settings > Secrets and variables > Actions), never printed, never in this public repo:
-    META_PAGE_TOKEN, META_PAGE_ID, IG_USER_ID            (Meta app with a long-lived Page token)
-    TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REFRESH_TOKEN   (TikTok app with Content Posting API)
-Optional: IG_LOCATION_ID (a Facebook place id for Cairo), META_GRAPH_VERSION (default v24.0).
+    META_PAGE_TOKEN   one Meta token (a system user's, which doesn't expire). The Page and Instagram ids are read from it
+    BUFFER_API_KEY    lasts at most 1 year
+Optional: META_PAGE_ID, IG_USER_ID (only if the token opens several Pages), META_PLACE_ID, META_GRAPH_VERSION.
 """
+import base64
 import json
 import os
 import re
@@ -43,14 +47,11 @@ def env(k, d=None):
     return v.strip() if v and v.strip() else d
 
 
+KEY = {"tiktok": "BUFFER_API_KEY", "instagram": "META_PAGE_TOKEN", "facebook": "META_PAGE_TOKEN"}
+
+
 def connected(platform):
-    if platform == "tiktok":
-        return all(env(k) for k in ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN"))
-    if platform == "instagram":
-        return bool(env("META_PAGE_TOKEN") and env("IG_USER_ID"))
-    if platform == "facebook":
-        return bool(env("META_PAGE_TOKEN") and env("META_PAGE_ID"))
-    return False
+    return bool(env(KEY.get(platform, "")))
 
 
 NAME = {"tiktok": "TikTok", "instagram": "Instagram", "facebook": "Facebook"}
@@ -67,8 +68,62 @@ def caption(platform, it):
 
 
 # ---------------------------------------------------------------- Meta (Facebook Page Reels, Instagram Reels)
+CAIRO_PLACE = "115351105145884"   # Facebook's place "Cairo, Egypt" (opened and checked 29 Dec 2026); Instagram uses the same ids
+
+
+def version():
+    return env("META_GRAPH_VERSION", "v27.0")
+
+
 def graph(path):
-    return f"https://graph.facebook.com/{env('META_GRAPH_VERSION', 'v24.0')}/{path}"
+    return f"https://graph.facebook.com/{version()}/{path}"
+
+
+def place():
+    return env("META_PLACE_ID", CAIRO_PLACE)
+
+
+def _json(r):
+    """the reply as a dictionary, also when a server sends an error page"""
+    try:
+        j = r.json()
+        return j if isinstance(j, dict) else {"error": {"message": str(j)[:200]}}
+    except ValueError:
+        return {"error": {"message": f"no proper answer ({r.status_code})"}}
+
+
+def why(j):
+    e = j.get("error")
+    return str((e.get("error_user_msg") or e.get("message")) if isinstance(e, dict) else e or j)[:300]
+
+
+_META = {}
+
+
+def meta_account():
+    """{"page", "name", "token", "ig"}: the Page's own token and the Instagram account linked to it, read from the one
+    saved token, so nobody has to look up ids. A Page token pasted directly works too."""
+    tok = env("META_PAGE_TOKEN")
+    if _META.get("saved") == tok and _META.get("page"):
+        return _META
+    fields = "id,name,access_token,instagram_business_account"
+    r = _json(requests.get(graph("me/accounts"), params={"fields": fields, "limit": 100, "access_token": tok}, timeout=60))
+    pages = r.get("data") or []
+    if not pages:       # already a Page's own token
+        me = _json(requests.get(graph("me"), params={"fields": "id,name,instagram_business_account", "access_token": tok}, timeout=60))
+        if "id" not in me:
+            raise RuntimeError(f"Meta refused the token: {why(me)}" if "error" in r else
+                               "the Meta token opens no Facebook Page: give its system user the Page, then make the token again")
+        pages = [me]
+    want = env("META_PAGE_ID")
+    page = next((p for p in pages if p["id"] == want), None) if want else (
+        pages[0] if len(pages) == 1 else next((p for p in pages if "egx" in p.get("name", "").lower()), None))
+    if not page:
+        raise RuntimeError("the Meta token doesn't open the EGX Stocks Today Page")
+    _META.clear()
+    _META.update(saved=tok, page=page["id"], name=page.get("name", ""), token=page.get("access_token") or tok,
+                 ig=env("IG_USER_ID") or (page.get("instagram_business_account") or {}).get("id"))
+    return _META
 
 
 def _rupload(url, path, token):
@@ -80,6 +135,36 @@ def _rupload(url, path, token):
         raise RuntimeError(f"upload refused ({r.status_code}): {r.text[:300]}")
 
 
+def with_labels(path, data, place_field):
+    """sends it with the Cairo location and the AI label. If Meta doesn't accept one of them, the post still goes out
+    without that one, and the report says so. Returns (reply, note)"""
+    loc, ai, first = {place_field: place()}, {"is_ai_generated": "true"}, ""
+    for extra, lost in (({**loc, **ai}, ""), (ai, "location"), (loc, "AI label"), ({}, "location and AI label")):
+        r = _json(requests.post(graph(path), data={**data, **extra}, timeout=120))
+        if r.get("id") or r.get("success") or (r.get("error") or {}).get("code") != 100:   # 100 = a field it doesn't accept
+            break
+        first = first or why(r)[:120]
+    return r, f" ({lost} not set, please add it in the app: {first})" if lost else ""
+
+
+def meta_comment(post_id, text, tok, tries=5, wait=20):
+    """the first comment under a new post. Never fails the post; returns a note for the report"""
+    err = ""
+    for k in range(tries):   # a Reel that is still processing can refuse it at first
+        try:
+            r = _json(requests.post(graph(f"{post_id}/comments"), data={"message": text, "access_token": tok}, timeout=60))
+            if r.get("id"):
+                return ""
+            err = why(r)[:120]
+        except requests.ConnectionError as e:
+            err = type(e).__name__
+        except requests.RequestException as e:   # no answer in time: it may be there, a second one would be a double
+            return f" (check its first comment: {type(e).__name__})"
+        if k < tries - 1:
+            time.sleep(wait)
+    return f" (first comment not added: {err})"
+
+
 def facebook_cover(vid, cover, tok, tries=4, wait=20):
     """the designed cover as the Reel's preferred thumbnail. Meta documents this for Page videos, not for Reels by
     name, so it never fails the post: without it Facebook picks a frame itself. Returns a note for the report."""
@@ -87,11 +172,11 @@ def facebook_cover(vid, cover, tok, tries=4, wait=20):
     for k in range(tries):   # a Reel that is still processing can refuse it at first
         try:
             with open(cover, "rb") as f:
-                r = requests.post(graph(f"{vid}/thumbnails"), data={"is_preferred": "true", "access_token": tok},
-                                  files={"source": ("cover.jpg", f, "image/jpeg")}, timeout=120).json()
+                r = _json(requests.post(graph(f"{vid}/thumbnails"), data={"is_preferred": "true", "access_token": tok},
+                                        files={"source": ("cover.jpg", f, "image/jpeg")}, timeout=120))
             if r.get("success"):
                 return ""
-            err = str((r.get("error") or {}).get("message", r))[:120]
+            err = why(r)[:120]
         except Exception as e:
             err = type(e).__name__   # never the message: it can hold the address with the token
         if k < tries - 1:
@@ -99,99 +184,178 @@ def facebook_cover(vid, cover, tok, tries=4, wait=20):
     return f" (check its cover: Facebook didn't take ours: {err})"
 
 
-def facebook_reel(path, text, cover=None):
-    tok, page = env("META_PAGE_TOKEN"), env("META_PAGE_ID")
-    r = requests.post(graph(f"{page}/video_reels"), data={"upload_phase": "start", "access_token": tok}, timeout=60).json()
+def facebook_reel(path, text, cover=None, comment=""):
+    m = meta_account()
+    tok, page = m["token"], m["page"]
+    r = _json(requests.post(graph(f"{page}/video_reels"), data={"upload_phase": "start", "access_token": tok}, timeout=60))
     if "video_id" not in r:
-        raise RuntimeError(f"Facebook refused the Reel: {str(r)[:300]}")
+        raise RuntimeError(f"Facebook refused the Reel: {why(r)}")
     vid = r["video_id"]
-    _rupload(r.get("upload_url") or f"https://rupload.facebook.com/video-upload/{env('META_GRAPH_VERSION', 'v24.0')}/{vid}",
-             path, tok)
-    r = requests.post(graph(f"{page}/video_reels"), data={"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
-                                                         "description": text, "access_token": tok}, timeout=120).json()
+    _rupload(r.get("upload_url") or f"https://rupload.facebook.com/video-upload/{version()}/{vid}", path, tok)
+    done = {"upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED", "description": text, "access_token": tok}
+    try:
+        r, note = with_labels(f"{page}/video_reels", done, "place")
+    except requests.RequestException:    # it may be published: trying again could post it twice
+        return f"https://www.facebook.com/reel/{vid} (please check it: Facebook didn't confirm in time)"
     if not r.get("success"):
-        raise RuntimeError(f"Facebook didn't publish the Reel: {str(r)[:300]}")
-    note = facebook_cover(vid, cover, tok) if cover and Path(cover).exists() else ""
+        raise RuntimeError(f"Facebook didn't publish the Reel: {why(r)}")
+    if cover and Path(cover).exists():
+        note += facebook_cover(vid, cover, tok)
+    if comment:
+        note += meta_comment(vid, comment, tok)
     return f"https://www.facebook.com/reel/{vid}{note}"
 
 
-def instagram_reel(path, text, cover=None):   # its cover is the first frame (COVER_MS), so no file needed
-    tok, ig = env("META_PAGE_TOKEN"), env("IG_USER_ID")
+def _ig_status(cid, tok):
+    return _json(requests.get(graph(cid), params={"fields": "status_code,status", "access_token": tok}, timeout=60))
+
+
+def instagram_reel(path, text, cover=None, comment=""):   # its cover is the first frame (COVER_MS), so no file needed
+    m = meta_account()
+    tok, ig = m["token"], m["ig"]
+    if not ig:
+        raise RuntimeError("no Instagram account is linked to the Page this token opens")
     data = {"media_type": "REELS", "upload_type": "resumable", "caption": text, "share_to_feed": "true",
             "thumb_offset": str(COVER_MS), "access_token": tok}
-    if env("IG_LOCATION_ID"):
-        data["location_id"] = env("IG_LOCATION_ID")
-    r = requests.post(graph(f"{ig}/media"), data=data, timeout=60).json()
+    r, note = with_labels(f"{ig}/media", data, "location_id")
     if "id" not in r:
-        raise RuntimeError(f"Instagram refused the Reel: {str(r)[:300]}")
+        raise RuntimeError(f"Instagram refused the Reel: {why(r)}")
     cid = r["id"]
-    _rupload(r.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{env('META_GRAPH_VERSION', 'v24.0')}/{cid}", path, tok)
+    _rupload(r.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{version()}/{cid}", path, tok)
     for _ in range(60):   # Instagram processes the video first (usually under 2 minutes)
-        st = requests.get(graph(cid), params={"fields": "status_code,status", "access_token": tok}, timeout=60).json()
+        st = _ig_status(cid, tok)
         if st.get("status_code") == "FINISHED":
             break
         if st.get("status_code") in ("ERROR", "EXPIRED"):
-            raise RuntimeError(f"Instagram couldn't process the video: {st.get('status', '')[:200]}")
+            raise RuntimeError(f"Instagram couldn't process the video: {str(st.get('status', ''))[:200]}")
         time.sleep(10)
-    r = requests.post(graph(f"{ig}/media_publish"), data={"creation_id": cid, "access_token": tok}, timeout=120).json()
+    try:
+        r = _json(requests.post(graph(f"{ig}/media_publish"), data={"creation_id": cid, "access_token": tok}, timeout=120))
+    except requests.RequestException:
+        r = {}
     if "id" not in r:
-        raise RuntimeError(f"Instagram didn't publish the Reel: {str(r)[:300]}")
-    link = requests.get(graph(r["id"]), params={"fields": "permalink", "access_token": tok}, timeout=60).json()
-    return link.get("permalink") or f"instagram media {r['id']}"
-
-
-# ---------------------------------------------------------------- TikTok (Content Posting API, direct post)
-TT = "https://open.tiktokapis.com/v2"
-
-
-def tiktok_token():
-    r = requests.post(f"{TT}/oauth/token/", data={"client_key": env("TIKTOK_CLIENT_KEY"), "client_secret": env("TIKTOK_CLIENT_SECRET"),
-                                                  "grant_type": "refresh_token", "refresh_token": env("TIKTOK_REFRESH_TOKEN")},
-                      headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=60).json()
-    if "access_token" not in r:
-        raise RuntimeError("TikTok sign-in failed: the TIKTOK_REFRESH_TOKEN secret may need renewing")
-    return r["access_token"]
-
-
-def tiktok_post(path, text, cover=None):   # its cover is the first frame (COVER_MS), so no file needed
-    tok = tiktok_token()
-    h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"}
-    info = requests.post(f"{TT}/post/publish/creator_info/query/", headers=h, timeout=60).json().get("data") or {}
-    opts = info.get("privacy_level_options") or ["SELF_ONLY"]
-    # an app TikTok hasn't audited yet may only post privately; then the post is made private and we say so
-    privacy = "PUBLIC_TO_EVERYONE" if "PUBLIC_TO_EVERYONE" in opts else opts[0]
-    size = Path(path).stat().st_size
-    chunk = size if size <= 64_000_000 else 10_000_000
-    total = 1 if chunk == size else size // chunk
-    body = {"post_info": {"title": text[:2200], "privacy_level": privacy, "disable_duet": False, "disable_comment": False,
-                          "disable_stitch": False, "video_cover_timestamp_ms": COVER_MS, "is_aigc": True,
-                          "brand_content_toggle": False, "brand_organic_toggle": False},
-            "source_info": {"source": "FILE_UPLOAD", "video_size": size, "chunk_size": chunk, "total_chunk_count": total}}
-    r = requests.post(f"{TT}/post/publish/video/init/", headers=h, json=body, timeout=60).json()
-    if (r.get("error") or {}).get("code", "ok") != "ok":
-        raise RuntimeError(f"TikTok refused the post: {r['error'].get('message', '')[:300]}")
-    url, pid = r["data"]["upload_url"], r["data"]["publish_id"]
-    with open(path, "rb") as f:
-        for k in range(total):
-            a = k * chunk
-            part = f.read(chunk if k < total - 1 else size - a)
-            up = requests.put(url, data=part, timeout=1800, headers={
-                "Content-Type": "video/mp4", "Content-Length": str(len(part)),
-                "Content-Range": f"bytes {a}-{a + len(part) - 1}/{size}"})
-            if up.status_code not in (200, 201, 206):
-                raise RuntimeError(f"TikTok upload failed ({up.status_code})")
-    for _ in range(60):
-        st = requests.post(f"{TT}/post/publish/status/fetch/", headers=h, json={"publish_id": pid}, timeout=60).json().get("data") or {}
-        if st.get("status") == "PUBLISH_COMPLETE":
-            break
-        if st.get("status") == "FAILED":
-            raise RuntimeError(f"TikTok couldn't post it: {st.get('fail_reason', '')}")
         time.sleep(10)
-    note = "" if privacy == "PUBLIC_TO_EVERYONE" else " (posted as private: TikTok hasn't approved the app for public posts yet)"
-    return f"TikTok post {pid}{note}"
+        try:                    # never a second copy of a Reel that did go up
+            up = _ig_status(cid, tok).get("status_code") == "PUBLISHED"
+        except requests.RequestException:
+            up = not r
+        if up:
+            return "posted (please check its first comment: Instagram didn't confirm in time)" + note
+        raise RuntimeError(f"Instagram didn't publish the Reel: {why(r)}")
+    if comment:
+        note += meta_comment(r["id"], comment, tok)
+    try:
+        link = _json(requests.get(graph(r["id"]), params={"fields": "permalink", "access_token": tok}, timeout=60)).get("permalink")
+    except requests.RequestException:   # it is up: a missing link must never post it again
+        link = None
+    return (link or f"instagram media {r['id']}") + note
+
+
+# ---------------------------------------------------------------- TikTok (through Buffer's API)
+BUFFER = "https://api.buffer.com"
+BUFFER_UPLOAD = "https://uploads.buffer.com/uploads"
+
+
+def buffer(query, **variables):
+    r = requests.post(BUFFER, headers={"Authorization": f"Bearer {env('BUFFER_API_KEY')}"},
+                      json={"query": query, "variables": variables}, timeout=90)
+    j = _json(r)
+    if r.status_code == 401:
+        raise RuntimeError("Buffer refused the key: BUFFER_API_KEY needs renewing (it lasts at most 1 year)")
+    if j.get("errors") or j.get("error") or not j.get("data"):
+        e = j.get("errors") or [{}]
+        if ((e[0] or {}).get("extensions") or {}).get("code") == "UNAUTHORIZED":
+            raise RuntimeError("Buffer refused the key: BUFFER_API_KEY needs renewing (it lasts at most 1 year)")
+        raise RuntimeError(f"Buffer said no: {(e[0].get('message') if e[0] else None) or why(j)}"[:300])
+    return j["data"]
+
+
+def buffer_tiktok():
+    """(organization id, TikTok channel) behind the key"""
+    seen = []
+    for o in buffer("query { account { organizations { id } } }")["account"]["organizations"]:
+        for c in buffer("query($i: ChannelsInput!) { channels(input: $i) { id name displayName service isDisconnected isQueuePaused } }",
+                        i={"organizationId": o["id"]})["channels"]:
+            seen.append(c["service"])
+            if str(c["service"]).lower() == "tiktok":
+                if c.get("isDisconnected"):
+                    raise RuntimeError("TikTok is signed out in Buffer: open Buffer > Channels and reconnect it")
+                return o["id"], c
+    raise RuntimeError("TikTok isn't connected in Buffer" + (f" (connected there: {', '.join(seen)})" if seen else ""))
+
+
+def buffer_upload(org, path):
+    b64 = lambda t: base64.b64encode(t.encode()).decode()
+    size = Path(path).stat().st_size
+    if size > 100_000_000:
+        raise RuntimeError("the video is over Buffer's 100 MB limit for one upload")
+    with open(path, "rb") as f:
+        r = requests.post(BUFFER_UPLOAD, data=f, timeout=1800, headers={
+            "Authorization": f"Bearer {env('BUFFER_API_KEY')}", "Tus-Resumable": "1.0.0", "Upload-Length": str(size),
+            "Content-Type": "application/offset+octet-stream",
+            "Upload-Metadata": f"filename {b64(Path(path).name)},organizationId {b64(org)}"})
+    if r.status_code == 403:
+        raise RuntimeError("the Buffer key may not upload videos: make a new key with every permission ticked")
+    a = _json(r)
+    if r.status_code != 201 or "id" not in a:
+        raise RuntimeError(f"Buffer didn't take the video ({r.status_code}): {r.text[:200]}")
+    for k in range(12):
+        if a.get("status") == "ready":
+            return a["id"]
+        if a.get("status") == "failed":
+            break
+        time.sleep(min(60, 5 * 2 ** k))
+        edges = buffer("query($i: AssetsInput!) { assets(input: $i) { edges { node { id status } } } }",
+                       i={"organizationId": org, "ids": [a["id"]]})["assets"]["edges"]
+        a = next((e["node"] for e in edges if e["node"]["id"] == a["id"]), a)
+    raise RuntimeError(f"Buffer couldn't prepare the video ({a.get('status')})")
+
+
+def tiktok_post(path, text, cover=None, comment=""):   # its cover is the first frame (COVER_MS), so no file needed
+    org, ch = buffer_tiktok()
+    asset = buffer_upload(org, path)
+    ask = """mutation($i: CreatePostInput!) { createPost(input: $i) {
+        ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }"""
+    try:
+        r = buffer(ask, i={"channelId": ch["id"], "text": text[:2200], "schedulingType": "automatic", "mode": "shareNow",
+                           "assets": [{"video": {"id": asset, "metadata": {"thumbnailOffset": COVER_MS}}}],
+                           "metadata": {"tiktok": {"isAiGenerated": True}}})["createPost"]
+    except requests.RequestException:    # it may be on its way: trying again could post it twice
+        return "sent to TikTok (please check it: Buffer didn't confirm in time)"
+    if "post" not in r:
+        raise RuntimeError(f"Buffer refused the post: {r.get('message', r)}"[:300])
+    pid, p = r["post"]["id"], {}
+    for _ in range(40):     # from here the post exists: only a clear "error" may lead to another try
+        time.sleep(15)
+        try:
+            p = buffer("query($i: PostInput!) { post(input: $i) { status externalLink error { message } } }", i={"id": pid})["post"]
+        except Exception as e:
+            print("Buffer status:", type(e).__name__)
+            continue
+        if p.get("status") == "sent":
+            return p.get("externalLink") or f"TikTok post {pid}"
+        if p.get("status") == "error":
+            raise RuntimeError(f"TikTok didn't take it: {(p.get('error') or {}).get('message', '')}"[:300])
+    return f"TikTok is still processing it (Buffer post {pid}); please check it in a few minutes"
 
 
 POSTERS = {"tiktok": tiktok_post, "instagram": instagram_reel, "facebook": facebook_reel}
+
+
+def problem(platform):
+    """said before the tap, not after it: why this app would not post today ("" when its key works). Posts nothing"""
+    try:
+        if platform == "tiktok":
+            buffer_tiktok()
+        elif platform == "instagram" and not meta_account()["ig"]:
+            return "no Instagram account is linked to the Page"
+        elif platform == "facebook":
+            meta_account()
+        return ""
+    except requests.RequestException as e:
+        return f"no connection ({type(e).__name__})"   # never the message: it can hold the address with the token
+    except Exception as e:
+        return str(e)[:300]
 
 
 # ---------------------------------------------------------------- YouTube extras
@@ -224,12 +388,11 @@ def yt_wait_processed(tok, vid, limit=600, blind=180):
 def yt_short_covers(tok, shorts):
     """after all uploads: give every Short its designed cover. shorts = [(video id, cover file, title)]; returns warnings"""
     out = []
-    if shorts:   # the last one uploaded is the last one processed
+    for vid, cover, title in shorts:   # YouTube (Dec 2026): a Short's cover may not stick before its processing has succeeded
         try:
-            yt_wait_processed(tok, shorts[-1][0])
+            yt_wait_processed(tok, vid)
         except Exception as e:
-            out.append(f"⚠️ YouTube processing check: {e}")
-    for vid, cover, title in shorts:
+            out.append(f"⚠️ YouTube processing check: {type(e).__name__}")
         for k in range(3):
             try:
                 yt_thumbnail(tok, vid, cover)
@@ -297,3 +460,11 @@ def yt_watermark(tok):
                       data=body, timeout=120)
     if r.status_code not in (200, 204):
         raise RuntimeError(f"watermark not set ({r.status_code}): {r.text[:200]}")
+
+
+def yt_comment(tok, vid, text):
+    """the first comment under a YouTube video (needs the youtube.force-ssl permission)"""
+    r = requests.post(f"{YT}/commentThreads?part=snippet", headers={"Authorization": f"Bearer {tok}"}, timeout=60,
+                      json={"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": text}}}})
+    if r.status_code != 200:
+        raise RuntimeError(f"first comment not added ({r.status_code}): {r.text[:200]}")
