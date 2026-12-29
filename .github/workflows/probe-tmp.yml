@@ -5,11 +5,15 @@ on:
     paths: ["tmp/**"]
 permissions:
   contents: read
+  actions: read
+  checks: read
 jobs:
   p:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q requests pillow
-      - run: python -u tmp/probe.py
+      - run: python -u tmp/probe.py 2026-12-27 2026-12-26 2026-12-28 2026-12-29

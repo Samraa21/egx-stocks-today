@@ -1,19 +1,19 @@
-import io, json, requests
-from PIL import Image
-H = {"User-Agent": "egx-upload-check/1.0"}
-for v in ("4wlNtkrL3EY", "MAryP7Lz2Cs", "B506KHwB8RY", "ZMnAHJbf2fE", "6IlflkNEk3A", "W4tRu-gMePw", "zzzzzzzzzzz"):
-    r = requests.get("https://www.youtube.com/oembed", params={"format": "json", "url": "https://www.youtube.com/watch?v=" + v}, headers=H, timeout=30)
-    print("oembed", v, r.status_code, r.text[:200])
-    for f in ("maxresdefault", "hqdefault", "oardefault", "sddefault"):
-        r = requests.get(f"https://i.ytimg.com/vi/{v}/{f}.jpg", headers=H, timeout=20)
-        im = Image.open(io.BytesIO(r.content)).convert("L") if r.ok else None
-        print("  ", f, r.status_code, len(r.content), im and im.size)
-        if im and f in ("oardefault", "maxresdefault"):
-            t = im.resize((36, 20) if im.width > im.height else (18, 32))
-            print("   ", "".join(" .:-=+*#%@"[p * 9 // 255] for p in t.getdata()))
-for v in ("7722512437576011030", "7722512437576011031"):
-    r = requests.get("https://www.tiktok.com/oembed", params={"url": "https://www.tiktok.com/@egxstockstoday/video/" + v}, headers=H, timeout=30)
-    print("tiktok", r.status_code, r.text[:1500])
-    try:
-        im = Image.open(io.BytesIO(requests.get(r.json()["thumbnail_url"], headers=H, timeout=30).content)); print("thumb", im.size)
-    except Exception as e: print("no thumb", type(e).__name__)
+import json, os, sys
+sys.path.insert(0, "v2")
+import audit, publish
+real = audit.cover_match
+def loud(f, urls):
+    c = real(f, urls); print("   cover", f.name, c and round(c, 3)); return c
+audit.check_app.__defaults__  # (playlists, cover, comments)
+audit.check_app.__defaults__ = (None, loud, audit.comments)
+for d in sys.argv[1:]:
+    print("=====", d); print(audit.report(d, audit.run_day(d)))
+# calibration: every live cover of 27 Dec against every designed one
+from pathlib import Path
+want = [w for w in audit.wanted(Path("/tmp/audit_2026-12-27")) if w["app"] == "youtube"]
+posts, _ = audit.seen_youtube(); got, _ = audit.pair(want, posts)
+print("=== scores: right pair, then the best wrong one")
+for i, w in enumerate(want):
+    if i in got:
+        s = [round(real(x["cover"], got[i]["cover"]) or 0, 3) for x in want]
+        print(audit.label(w), s[i], max(v for k, v in enumerate(s) if k != i), got[i]["at"].isoformat())
