@@ -103,6 +103,13 @@ YT_SHORTS2 = ["open_ar", "open_en", "close_ar", "close_en", "lesson_ar", "lesson
               "explainer_ar", "explainer_en", "week1_ar", "week1_en", "week2_ar", "week2_en", "week3_ar", "week3_en"]   # 21 Dec 2026: + the open Short, the money lesson, Friday's explainer
 
 
+def first_comment(m):
+    """the comment posted under a Short; YouTube's packs don't carry one, so it comes from the same rules"""
+    import rules
+    kind = "week" if re.match(r"week\d", m["name"]) else m["name"].split("_")[0]
+    return m.get("first_comment") or rules.FIRST_COMMENT.get(kind, rules.FIRST_COMMENT["close"])[m["lang"]]
+
+
 def shorts2_posts(pack):
     """what shorts2.py made for each app (posts_en.json + posts_ar.json): file, cover, caption, title"""
     out = []
@@ -136,7 +143,8 @@ def plan(pack):
             items.append({"kind": "short", "file": pack / "shorts2" / m["file"], "cover": pack / "shorts2" / m["cover"],
                           "name": f"youtube_{m['name']}", "lang": m["lang"],
                           "slot": SHORT_SLOTS_CAIRO[k % len(SHORT_SLOTS_CAIRO)], "title": m["title"],
-                          "desc": m["caption"], "social": "", "tags": ["EGX", "EGX30", "البورصة المصرية"]})
+                          "desc": m["caption"], "social": "", "tags": ["EGX", "EGX30", "البورصة المصرية"],
+                          "first_comment": first_comment(m)})
         return items
     slot = 0
     for name in YT_SHORTS:
@@ -171,6 +179,7 @@ def yt_token():
 
 
 _late = [0]
+STARTED, LIMIT = time.time(), 325 * 60     # publish.yml stops the job at 345 minutes
 NOW = [True]   # Mr Samra's standing rule (14 Dec 2026): after the tap everything goes public at once, in order, 1 min apart
 
 
@@ -185,6 +194,10 @@ def publish_at(slot):
     return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def yt_lang(it):
+    return it.get("lang") or ("ar" if re.search("[؀-ۿ]", it["title"]) else "en")
+
+
 def yt_upload(tok, it):
     status = {"selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     if it["kind"] == "short":
@@ -192,12 +205,10 @@ def yt_upload(tok, it):
     else:
         status["privacyStatus"] = "public"
     body = {"snippet": {"title": it["title"][:100], "description": it["desc"][:4900], "tags": it["tags"],
-                        "categoryId": "25", "defaultLanguage": "ar" if re.search("[؀-ۿ]", it["title"]) else "en"},
-            "status": status,
-            "recordingDetails": {"locationDescription": "Cairo, Egypt",
-                                 "location": {"latitude": 30.0444, "longitude": 31.2357}}}
+                        "categoryId": "25", "defaultLanguage": yt_lang(it), "defaultAudioLanguage": yt_lang(it)},
+            "status": status, "paidProductPlacementDetails": {"hasPaidProductPlacement": False}}   # YouTube ignores a location sent by an app
     h = {"Authorization": f"Bearer {tok}"}
-    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,recordingDetails",
+    r = requests.post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status,paidProductPlacementDetails",
                       headers={**h, "Content-Type": "application/json", "X-Upload-Content-Type": "video/mp4"},
                       json=body, timeout=60)
     if r.status_code != 200:
@@ -225,6 +236,27 @@ def load_state():
 
 def save_state(s):
     STATE.write_text(json.dumps(s, indent=1, ensure_ascii=False))
+
+
+def push_state():
+    """Save what is already posted to main right away, not only when the job ends: if the job is stopped halfway,
+    the next one must know, or it would post those videos again."""
+    if not env("GITHUB_ACTIONS"):
+        return
+    sh = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    try:
+        sh("config", "user.name", "egx-bot")
+        sh("config", "user.email", "egx-bot@users.noreply.github.com")
+        sh("add", "state/published.json")
+        sh("commit", "-qm", "state: published")
+        for _ in range(3):
+            if sh("pull", "--rebase", "-X", "theirs", "-q").returncode == 0 and sh("push", "-q").returncode == 0:
+                return
+            sh("rebase", "--abort")
+            time.sleep(5)
+        print("state not saved to main yet; the job's last step tries again")
+    except Exception as e:
+        print("state:", type(e).__name__)
 
 
 def refresh_state():
@@ -267,22 +299,16 @@ def post_all(run_id, pack):
     if s.get(str(run_id), {}).get("done"):
         tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="Already posted, nothing sent twice.")
         return
-    items, lines, yt_covers = plan(pack), [], []
+    items, lines, yt_covers, yt_comments, yt_ok, tok = plan(pack), [], [], [], True, None
     if env("YT_REFRESH_TOKEN"):
         try:
             tok = yt_token()
-        except Exception as e:      # the sign-in expired: say so and keep the button, instead of silence after the tap
+        except Exception as e:      # the sign-in expired: the other apps still go out, and the button comes back for YouTube
             print(e)
-            tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="YouTube didn't let me sign in, so nothing went up there yet. "
-               f"The YT_REFRESH_TOKEN secret in GitHub needs renewing.\n\n{str(e)[:300]}\n\nThen tap Post it again.",
-               reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"}]]})
-            hand = [p for p in platforms.TARGETS if not platforms.connected(p)]
-            me = s.setdefault(str(run_id), {})
-            if hand and not me.get("by_hand"):      # the other apps' files don't have to wait for YouTube
-                me["by_hand"] = True
-                save_state(s)
-                send_shorts(items, hand)
-            return
+            yt_ok = False
+            lines.append("⚠️ YouTube didn't let me sign in, so nothing went up there yet. The YT_REFRESH_TOKEN secret in GitHub "
+                         f"needs renewing; then tap Post it again and only YouTube goes out.\n{str(e)[:300]}")
+    if tok:
         sent = s.setdefault(str(run_id), {}).setdefault("yt", {})   # what is already up, so a second tap never repeats it
         long_ids = {k[5:]: v for k, v in sent.items() if k.startswith("long_")}
         if not s.get("yt_watermark"):
@@ -345,6 +371,8 @@ def post_all(run_id, pack):
                     lines.append(f"⚠️ YouTube cover: {it['title'][:60]}\n{it['cover_error']}")
                 if it["kind"] != "long" and it.get("cover") and it["cover"].exists():
                     yt_covers.append((vid, it["cover"], it["title"]))
+                if it["kind"] != "long" and it.get("first_comment"):
+                    yt_comments.append((vid, it["first_comment"], it["title"]))
                 if NOW[0]:
                     time.sleep(60)  # 1 min apart so they show in order
                 if it["kind"] == "long":
@@ -370,28 +398,59 @@ def post_all(run_id, pack):
                 lines.append(f"✅ YouTube {when}: {it['title'][:60]}\nhttps://youtu.be/{vid}")
             except Exception as e:  # keep going with the rest
                 lines.append(f"⚠️ YouTube: {it['title'][:60]}\n{e}")
-    else:
+    elif yt_ok:
         lines.append("YouTube not connected yet: nothing uploaded there.")
     # TikTok / Instagram / Facebook: queued at their Cairo times, posted by the timer job
     queued, manual = queue_social(s, run_id, items), []
     for plat in platforms.TARGETS:
         if platforms.connected(plat):
             q = [x for x in queued if x["platform"] == plat]
-            lines.append(f"🕒 {platforms.NAME[plat]}: {len(q)} Shorts queued at " + ", ".join(x["slot"] for x in q) + " Cairo")
+            if q:
+                lines.append(f"🕒 {platforms.NAME[plat]}: {len(q)} Shorts queued at " + ", ".join(x["slot"] for x in q) + " Cairo")
         else:
             manual.append(plat)
     if manual:
         lines.append(", ".join(platforms.NAME[m] for m in manual) + ": not connected yet, their Shorts follow below to post by hand.")
-    s[str(run_id)] = {**s.get(str(run_id), {}), "done": True, "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
+    s[str(run_id)] = {**s.get(str(run_id), {}), **({"done": True} if yt_ok else {}), "at": dt.datetime.now(CAIRO).isoformat(timespec="minutes")}
     save_state(s)
+    push_state()
     if yt_covers:   # after the state is saved, so a slow wait can never cause a second upload
         bad = platforms.yt_short_covers(tok, yt_covers)
         lines += bad or [f"✅ YouTube covers set on {len(yt_covers)} Shorts"]
+    missed = 0
+    for vid, text, title in yt_comments:
+        try:
+            platforms.yt_comment(tok, vid, text)
+        except Exception as e:
+            missed += 1
+            print(f"{title[:60]}: {e}")
+    if yt_comments:
+        lines.append(f"⚠️ YouTube first comments: {missed} of {len(yt_comments)} not added" if missed else
+                     f"✅ YouTube first comments added on {len(yt_comments)} Shorts")
     print("\n".join(lines))
-    tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines), disable_web_page_preview=True)
+    again = {} if yt_ok else {"reply_markup": {"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"}]]}}
+    tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text="\n\n".join(lines)[:4000], disable_web_page_preview=True, **again)
     if manual and not s[str(run_id)].get("by_hand"):
+        s[str(run_id)]["by_hand"] = True
+        save_state(s)
         send_shorts(items, manual)
-    run_queue(lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}"))
+    pack_for = lambda r: pack if r == str(run_id) else download_pack(r, f"/tmp/pack_{r}")
+    run_queue(pack_for)
+    if yt_ok:       # otherwise the caller goes on watching for the second tap, and posts the queue meanwhile
+        finish_queue(run_id, pack_for)
+
+
+def finish_queue(run_id, pack_for):
+    """One tap posts everything: the job that saw the tap stays until this run's later Shorts (1 and 2 hours after the
+    first) are out, because GitHub's timer can be hours late. What is left at the job's time limit, the timer posts."""
+    while True:
+        left = [e for e in load_state().get("queue", []) if e["run"] == str(run_id) and not e.get("done") and e["tries"] < 3
+                and platforms.connected(e["platform"])]
+        if not left or time.time() > STARTED + LIMIT:
+            print(f"{len(left)} post(s) left for the timer." if left else "Everything is out.")
+            return
+        time.sleep(30)
+        run_queue(pack_for)
 
 
 def queue_social(s, run_id, items):
@@ -413,9 +472,11 @@ def queue_social(s, run_id, items):
                 if NOW[0] or due < now:   # close video right after the tap, the lesson about 1 hour later (20 Dec 2026)
                     due = now + dt.timedelta(minutes=60 * late)
                     late += 1
+                if any(x["run"] == str(run_id) and x["name"] == f"{plat}_{m['name']}" for x in q):
+                    continue    # a second tap never queues the same Short twice
                 e = {"run": str(run_id), "platform": plat, "name": f"{plat}_{m['name']}", "file": f"shorts2/{m['file']}",
                      "cover": f"shorts2/{m['cover']}",
-                     "caption": m["caption"], "due": due.isoformat(timespec="minutes"), "slot": due.strftime("%H:%M"),
+                     "caption": m["caption"], "comment": first_comment(m), "due": due.isoformat(timespec="minutes"), "slot": due.strftime("%H:%M"),
                      "title": m["caption"].split("\n")[0][:80], "desc": "", "tries": 0}
                 q.append(e)
                 added.append(e)
@@ -432,6 +493,8 @@ def queue_social(s, run_id, items):
             if NOW[0] or due < now:   # late approval: one now, then 40 minutes apart
                 due = now + dt.timedelta(minutes=40 * late)
                 late += 1
+            if any(x["run"] == str(run_id) and x["platform"] == plat and x["name"] == name for x in q):
+                continue
             e = {"run": str(run_id), "platform": plat, "name": name, "due": due.isoformat(timespec="minutes"),
                  "slot": due.strftime("%H:%M"), "title": by_name[name]["title"], "social": by_name[name].get("social", ""),
                  "desc": by_name[name]["desc"], "tries": 0}
@@ -460,12 +523,17 @@ def run_queue(pack_for):
             if not f or not f.exists():
                 raise RuntimeError("video file not found (older than 14 days?)")
             res = platforms.POSTERS[e["platform"]](f, e.get("caption") or platforms.caption(e["platform"], e),
-                                                   cover=pack / e["cover"] if e.get("cover") else None)
+                                                   cover=pack / e["cover"] if e.get("cover") else None,
+                                                   comment=e.get("comment", ""))
             e["done"], e["result"] = True, res
             msgs.append(f"✅ {platforms.NAME[e['platform']]} {e['name']}: {res}")
         except Exception as ex:
+            if isinstance(ex, requests.RequestException):   # its message can hold the address with the token
+                ex = f"no connection ({type(ex).__name__})"
             msgs.append(f"⚠️ {platforms.NAME[e['platform']]} {e['name']} (try {e['tries']} of 3): {ex}")
+            e["due"] = (dt.datetime.now(CAIRO) + dt.timedelta(minutes=5)).isoformat(timespec="minutes")
         save_state(s)
+        push_state()
     # keep the queue short: drop finished entries older than 3 days
     cut = now - dt.timedelta(days=3)
     s["queue"] = [e for e in q if not (e.get("done") or e["tries"] >= 3) or dt.datetime.fromisoformat(e["due"]) > cut]
@@ -592,16 +660,22 @@ def show_before_tap(me, pack, items):
             tg("sendVideo", chat_id=me, caption=f"Preview: {ms[0]['app']} {ms[0]['name']}", _files={"video": f})
 
 
-def yt_warning():
-    """said before the tap, not after it"""
+def key_warnings():
+    """said before the tap, not after it: which apps would not post today, and which key to renew"""
+    out = []
     if env("YT_REFRESH_TOKEN"):
         try:
             yt_token()
         except Exception as e:
             print(e)
-            return ("\n\n⚠️ YouTube won't let me sign in, so the YouTube videos can't go up by themselves until YT_REFRESH_TOKEN is "
-                    "renewed in GitHub. The tap still sends you the other apps' files.")
-    return ""
+            out.append("⚠️ YouTube won't let me sign in, so its videos can't go up by themselves until YT_REFRESH_TOKEN is "
+                       "renewed in GitHub.")
+    for plat in platforms.TARGETS:
+        if platforms.connected(plat):
+            e = platforms.problem(plat)
+            if e:
+                out.append(f"⚠️ {platforms.NAME[plat]} won't post by itself: {e} (GitHub secret: {platforms.KEY[plat]})")
+    return "".join("\n\n" + x for x in out) + ("\nThe tap still posts to the other apps." if out else "")
 
 
 def ask(run_id, pack, wait_min):
@@ -646,7 +720,7 @@ def ask(run_id, pack, wait_min):
             + "\n".join(f"▶️ {i['title']}" for i in longs)
             + "\n\nYouTube Shorts (public right after the tap, 1 min apart):\n" + "\n".join(f"• {i['title']}" for i in shorts)
             + "\n\nOther apps:\n" + "\n".join(social)
-            + yt_warning() + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
+            + key_warnings() + f"\n\nAll files: https://github.com/{env('GITHUB_REPOSITORY')}/actions/runs/{run_id}")
     show_before_tap(me, pack, items)
     tg("sendMessage", chat_id=me, text=text[:4000], disable_web_page_preview=True,
        reply_markup={"inline_keyboard": [[{"text": "✅ Post it", "callback_data": f"ok:{run_id}"},

@@ -10,4 +10,4 @@ The one video pipeline for the channel. Full guide: the "Pipeline guide" and "Th
 `collect.py` data · `script.py` + `script_writer.py` scripts · `speak.py` voice text · `make.py` long review and voice · `anim.py`, `anim_v.py`, `anim_x.py` drawing · `shorts2.py` per-app Shorts · `intro.py` intros · `lesson.py` beginner lesson · `weekly.py` Saturday review · `extra.py` thumbnails · `publish.py` Telegram ask and uploads · `platforms.py` TikTok, Instagram, Facebook · `preflight.py` secrets check.
 
 ## Secrets (GitHub → Settings → Secrets and variables → Actions)
-`ELEVENLABS_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `META_PAGE_TOKEN`, `META_PAGE_ID`, `IG_USER_ID`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`. Never commit keys or videos: this repo is public.
+`ELEVENLABS_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, `META_PAGE_TOKEN` (Facebook + Instagram), `BUFFER_API_KEY` (TikTok). Never commit keys or videos: this repo is public.

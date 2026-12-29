@@ -2,7 +2,7 @@
 
 Run it from GitHub: Actions > EGX auto-post > Run workflow > cmd: keys.
 It only reads: ElevenLabs plan and voices, the Facebook Page and Instagram account the Meta token opens,
-and whether TikTok signs in and may post publicly. Prints a short report and sends it to Telegram.
+and whether Buffer has the TikTok account connected. Prints a short report and sends it to Telegram.
 Never prints a key."""
 import json
 import os
@@ -72,52 +72,45 @@ def eleven(speak=True):
 
 
 def meta():
-    tok, page, ig = env("META_PAGE_TOKEN"), env("META_PAGE_ID"), env("IG_USER_ID")
-    v = env("META_GRAPH_VERSION") or "v24.0"
-    G = f"https://graph.facebook.com/{v}"
-    out = {}
-    if not tok:
+    if not env("META_PAGE_TOKEN"):
         return {"Facebook": "missing: META_PAGE_TOKEN", "Instagram": "missing: META_PAGE_TOKEN"}
-    if page:
-        r = requests.get(f"{G}/{page}", params={"fields": "name,instagram_business_account", "access_token": tok}, timeout=30).json()
-        out["Facebook"] = f"OK, Page: {r['name']}" if "name" in r else f"problem: {r.get('error', {}).get('message', r)}"
-        linked = (r.get("instagram_business_account") or {}).get("id")
-        if ig and linked and linked != ig:
-            out["Facebook"] += f" (note: this Page's Instagram id is {linked}, not the IG_USER_ID secret)"
+    out = {}
+    try:
+        m = platforms.meta_account()
+    except Exception as e:
+        t = f"problem: {type(e).__name__ if isinstance(e, requests.RequestException) else e}"
+        return {"Facebook": t, "Instagram": t}
+    out["Facebook"] = f"OK, Page: {m['name']}"
+    get = lambda path, **p: platforms._json(requests.get(platforms.graph(path), params={**p, "access_token": m["token"]}, timeout=30))
+    if m["ig"]:
+        r = get(m["ig"], fields="username")
+        out["Instagram"] = f"OK, @{r['username']}" if "username" in r else f"problem: {platforms.why(r)}"
     else:
-        out["Facebook"] = "missing: META_PAGE_ID"
-    if ig:
-        r = requests.get(f"{G}/{ig}", params={"fields": "username", "access_token": tok}, timeout=30).json()
-        out["Instagram"] = f"OK, @{r['username']}" if "username" in r else f"problem: {r.get('error', {}).get('message', r)}"
-    else:
-        out["Instagram"] = "missing: IG_USER_ID"
-    d = requests.get(f"{G}/debug_token", params={"input_token": tok, "access_token": tok}, timeout=30).json().get("data") or {}
+        out["Instagram"] = "problem: no Instagram account is linked to the Page this token opens"
+    r = get(platforms.place(), fields="name,location")
+    out["Location"] = f"OK, {r['name']}" if "name" in r else f"couldn't be read ({platforms.why(r)[:120]}); the first post will show"
+    d = platforms._json(requests.get(platforms.graph("debug_token"), params={"input_token": env("META_PAGE_TOKEN"),
+                                                                             "access_token": env("META_PAGE_TOKEN")}, timeout=30)).get("data") or {}
     if d:
-        need = {"pages_show_list", "pages_read_engagement", "pages_manage_posts", "instagram_basic", "instagram_content_publish"}
+        need = {"pages_show_list", "pages_read_engagement", "pages_manage_posts", "pages_manage_engagement", "pages_read_user_content",
+                "instagram_basic", "instagram_content_publish", "instagram_manage_comments"}
         miss = sorted(need - set(d.get("scopes") or []))
         if miss:
             out["Meta permissions"] = "missing: " + ", ".join(miss)
         if d.get("expires_at"):
-            out["Meta token"] = "expires (use a long-lived Page token that never expires)"
+            import datetime as dt
+            out["Meta token"] = f"stops on {dt.date.fromtimestamp(d['expires_at'])}: make one that never expires (system user)"
     return out
 
 
 def tiktok():
     if not platforms.connected("tiktok"):
-        miss = [k for k in ("TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN") if not env(k)]
-        return "missing: " + ", ".join(miss) + " (TikTok Shorts come to Telegram to post by hand)"
+        return "missing: BUFFER_API_KEY (TikTok Shorts come to Telegram to post by hand)"
     try:
-        tok = platforms.tiktok_token()
+        c = platforms.buffer_tiktok()[1]
     except Exception as e:
-        return f"problem: {e}"
-    h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"}
-    info = requests.post(f"{platforms.TT}/post/publish/creator_info/query/", headers=h, timeout=60).json()
-    d = info.get("data") or {}
-    if not d:
-        return f"problem: {info.get('error', {}).get('message', info)}"
-    opts = d.get("privacy_level_options") or []
-    who = d.get("creator_username") or d.get("creator_nickname") or "account"
-    return f"OK, @{who}, " + ("can post publicly" if "PUBLIC_TO_EVERYONE" in opts else "private only until TikTok audits the app")
+        return f"problem: {type(e).__name__ if isinstance(e, requests.RequestException) else e}"
+    return f"OK, @{c.get('name') or c.get('displayName')}, through Buffer"
 
 
 def youtube():
@@ -135,10 +128,13 @@ def youtube():
             why = r.text[:160]
         return f"problem: Google refused the sign-in ({why}). The YT_REFRESH_TOKEN needs renewing."
     tok = r.json()["access_token"]
+    have = set(r.json().get("scope", "").split())
+    note = "" if any(x.endswith("/youtube.force-ssl") for x in have) else \
+        " (subtitles and first comments need the youtube.force-ssl permission: tick it when renewing)"
     c = requests.get("https://www.googleapis.com/youtube/v3/channels", params={"part": "snippet", "mine": "true"},
                      headers={"Authorization": f"Bearer {tok}"}, timeout=60).json()
     items = c.get("items") or []
-    return f"OK, channel: {items[0]['snippet']['title']}" if items else f"signed in, but no channel found ({str(c)[:120]})"
+    return f"OK, channel: {items[0]['snippet']['title']}{note}" if items else f"signed in, but no channel found ({str(c)[:120]})"
 
 
 def main():
