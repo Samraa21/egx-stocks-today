@@ -11,5 +11,5 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests
+      - run: pip install -q requests pillow
       - run: python -u tmp/probe.py
