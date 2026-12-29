@@ -413,6 +413,100 @@ def clock_test():
             fail("clock", f"{label}: {got}")
 
 
+def audit_test():
+    """audit.py against made-up apps: a perfect day says nothing is wrong, and every kind of mistake is named"""
+    import tempfile
+    import os
+    os.environ.setdefault("GITHUB_REPOSITORY", "x/y")
+    os.environ.setdefault("GITHUB_TOKEN", "x")
+    import audit
+    import clock
+    import rules
+    D = on(copy.deepcopy(BASE), "2026-12-27")
+    e, day = D["indices"]["EGX30"], "2026-12-27"
+    close = f"{e['close']:,.0f}"
+    days_ = {"2026-12-24": e["close"] / (1 + e["change"] / 100), day: e["close"]}
+    T = {"en": {"close": "The EGX30 moved today, and most stocks followed", "lesson": "Beginner lesson: the 52-week high and low",
+                "money": "60-second money lesson: real return"},
+         "ar": {"close": "السوق اتحرك النهارده والأسهم معاه", "lesson": "درس النهارده للمبتدئين: أعلى وأقل سعر", "money": "درس فلوس في 60 ثانية: العائد الحقيقي"}}
+
+    def play(app=None, change=None, state=None, hand=None, can=None, cover=1.0, comments=1, index=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            (p / "shorts2").mkdir()
+            (p / "data.json").write_text(json.dumps(D))
+            metas = []
+            for a, langs in rules.LANGS.items():
+                for lg in langs:
+                    for kind in ("close", "lesson", "money"):
+                        text = T[lg][kind] + "\n\n" + (f"EGX30 {close}" if kind == "close" else "every trading day")
+                        metas.append({"app": a, "name": f"{kind}_{lg}" if a == "youtube" else kind, "lang": lg, "file": "x.mp4", "cover": "x.jpg", "caption": text,
+                                      **({"title": T[lg][kind] + " #Shorts"} if a == "youtube" else {}), **rules.for_post(a, kind, lg)})
+            (p / "shorts2" / "posts.json").write_text(json.dumps(metas))
+            for lg, t in (("en", f"EGX30 {close} | Daily Review"), ("ar", f"البورصة المصرية اليوم | {close}")):
+                (p / f"youtube_{lg}.txt").write_text(f"TITLE:\n{t}\n\nDESCRIPTION:\nEGX30 {close}\n\nTAGS:\na,b\n\n", encoding="utf-8")
+                (p / f"review_{lg.upper()}.mp4").write_text("x")
+            up = {a: [] for a in audit.APPS}
+            for w in audit.wanted(p):
+                k = len(up[w["app"]])
+                up[w["app"]].append({"id": f"{w['app']}{k}", "link": f"https://x/{w['app']}{k}", "title": w["title"], "text": w["text"], "cover": [],
+                                     "at": audit.when("2026-12-27T14:00:00Z") + dt.timedelta(minutes=k)})
+            if change:
+                up[app] = change(up[app])
+            oldest = audit.when("2026-12-20T14:00:00Z")
+            first = {w["comment"] for w in audit.wanted(p) if w["comment"]}
+            return audit.audit(day, p, state or {}, ["1"], hand or {}, index or days_, {}, seen={a: lambda a=a: (up[a], oldest) for a in up},
+                               playlists={"en": {"youtube0", "youtube1"}, "ar": {"youtube0", "youtube1"}}, can=can or (lambda a: True),
+                               cover=lambda f, u: cover, comments=lambda a, pid: sorted(first) * comments)
+
+    def but(k, **kw):
+        return lambda posts: [{**x, **kw} if i == k else x for i, x in enumerate(posts)]
+    old = f"EGX30 {float(e['close']) + 900:,.0f}"
+    noted = {"tiktok": {"close": "u", "lesson": "u", "money": "u"}, "instagram": {"close": "u"}}
+    q = [{"run": "1", "platform": "tiktok", "name": f"tiktok_{k}", "tries": t, "slot": "19:00", **x}
+         for k, t, x in (("close", 1, {"done": True, "result": "ok"}), ("lesson", 0, {}), ("money", 3, {}))]
+    keyless = lambda a: a == "youtube"       # noqa: E731
+    for label, r, want in (
+            ("a perfect day", play(), []),
+            ("one Short missing", play("tiktok", lambda x: x[1:]), ["TikTok, close: not up"]),
+            ("nothing up on one app", play("facebook", lambda x: []), ["Facebook: none of the 3"]),
+            ("posted twice", play("instagram", lambda x: x + [{**x[0], "id": "9", "link": "z", "at": x[-1]["at"]}]), ["Instagram, close: posted twice"]),
+            ("yesterday's number in the text", play("youtube", but(1, text=old)), ["these numbers"]),
+            ("Arabic video on TikTok", play("tiktok", lambda x: x + [{**x[0], "title": T["ar"]["money"], "text": T["ar"]["money"]}]), ["TikTok: a post in the wrong language"]),
+            ("wrong order", play("tiktok", lambda x: [{**p, "at": x[-1 - i]["at"]} for i, p in enumerate(x)]), ["wrong order"]),
+            ("not in the playlist", play("youtube", but(0, id="other")), ["not in the reviews playlist"]),
+            ("private, AI label off", play("youtube", but(2, public=False, ai=False)), ["not public", "AI label"]),
+            ("a random frame as the cover", play(cover=0.87), ["cover"] * 14),
+            ("first comment twice", play(comments=2), ["there 2 times"] * 6),
+            ("no first comment on YouTube", play("youtube", but(3, ai=True), comments=0), ["YouTube", *["Instagram"] * 3, *["Facebook"] * 3]),
+            ("posted by hand, not in Buffer", play("tiktok", lambda x: [], hand=noted), []),
+            ("posted without its location", play(state={"queue": [{**q[0], "result": "https://x (location not set, please add it in the app)"}]}), ["location not set"]),
+            ("wrong EGX30", play(index={**days_, day: e["close"] * 1.004}), ["Numbers: the videos say EGX30", "Yahoo Finance's closes"]),
+            ("no keys, noted by hand", play(can=keyless, hand=noted), ["Instagram: only 1 of 3"]),
+            ("no keys, the posting queue", play(can=keyless, state={"queue": q}), ["TikTok, money tip: could not be posted"])):
+        bad = r["bad"]
+        ok = len(bad) == len(want) and all(any(w in b for b in bad) for w in want)
+        print("  ✓" if ok else "  ✗", label)
+        if not ok:
+            fail("upload check", f"{label}: {bad}")
+        if label == "no keys, noted by hand" and not any("Facebook" in u for u in r["unknown"]):
+            fail("upload check", "an app it can't see is not mentioned")
+        if label == "no keys, the posting queue" and not any("lesson" in u for u in r["waiting"]):
+            fail("upload check", "a queued Short is not shown as still to come")
+    keep = clock.runs, clock.notes, clock.failed_jobs
+    run = {"status": "completed", "head_branch": "main", "created_at": f"{day}T12:22:00Z", "id": 1, "html_url": "u"}
+    clock.notes, clock.failed_jobs = lambda j: [("EGX check", "not enough voice credits")], lambda i: []
+    for label, rs, ds, want in (("the build failed", [{**run, "conclusion": "failure"}], days_, "not enough voice credits"), ("never started", [], days_, "never started"),
+                                ("a holiday", [{**run, "conclusion": "success"}], {}, None)):
+        clock.runs = lambda wf, t, rs=rs: rs
+        bad, _ = audit.not_made(day, ds)
+        ok = bad is None if want is None else want in (bad or "")
+        print("  ✓" if ok else "  ✗", label)
+        if not ok:
+            fail("upload check", f"{label}: {bad}")
+    clock.runs, clock.notes, clock.failed_jobs = keep
+
+
 def pictures():
     """26 Dec 2026: the Saturday picture still said DAILY CLOSE and "Full daily review" over the week's move"""
     import tempfile
@@ -673,6 +767,8 @@ if __name__ == "__main__":
     pictures()
     print("== the end slide")
     next_review()
+    print("== the upload check")
+    audit_test()
     print("== the clock")
     clock_test()
     print("== one tap")

@@ -12,7 +12,7 @@ After a video run it looks at how it ended (23 Dec 2026):
   broke       it tries again, up to 3 times. If the numbers and voices were fine, only the failed parts run again, so no
               ElevenLabs credits are spent twice
   a check     said no (guard.py), or 3 tries failed: Mr Samra gets a plain Telegram message with the reason
-Nothing is ever posted without the tap.
+Nothing is ever posted without the tap. In the evening it starts the bot that checks every upload (audit.py).
 """
 import datetime as dt
 import json
@@ -38,6 +38,8 @@ JOBS = [
     ("weekly", {5}, 7, 31, "daily.yml", {"weekly": "true"}),
     ("explainer", {4}, 9, 40, "morning.yml", {"kind": "explainer"}),
 ]
+# the bot that checks every upload (29 Dec 2026, audit.py): 20:00 Cairo, and 23:00 if something was still open
+CHECKS = [("1", 18, 0), ("2", 21, 0)]
 WINDOW = dt.timedelta(hours=3)        # a job may still start up to 3 h after its time
 WATCH = dt.timedelta(hours=7)         # and is looked after until it is ready and offered
 TRIES = 3
@@ -198,6 +200,15 @@ def tick(mem, now):
             look(name, wf, inputs, t, now, mem)
 
 
+def check_uploads(now):
+    """every evening, also on a day when nothing was made: that is the day it must not be silent"""
+    for slot, hh, mm in CHECKS:
+        t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if t <= now <= t + dt.timedelta(hours=2) and not any(
+                r["event"] == "schedule" or (r.get("display_title") or "").endswith(f" {slot}") for r in runs("audit.yml", t)):
+            dispatch("audit.yml", {"slot": slot})
+
+
 def main():
     start = BORN[0]
     mem = {}
@@ -207,6 +218,10 @@ def main():
             tick(mem, dt.datetime.now(UTC))
         except Exception as e:   # the clock must keep going whatever happens
             print("clock error:", repr(e), flush=True)
+        try:
+            check_uploads(dt.datetime.now(UTC))
+        except Exception as e:
+            print("clock error (upload check):", repr(e), flush=True)
         time.sleep(60)
     if "--no-chain" not in sys.argv:
         dispatch("clock.yml", {})

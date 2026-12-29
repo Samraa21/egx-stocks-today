@@ -1,0 +1,72 @@
+name: EGX upload check
+run-name: "EGX upload check ${{ inputs.date }} ${{ inputs.slot }}"
+
+# The bot that looks at every app after the day's posting and tells Mr Samra on Telegram what is up, missing or wrong
+# (v2/audit.py). It only reads: nothing is posted or changed on any app, and no ElevenLabs credits are spent.
+# clock.py starts it at 18:00 UTC (slot 1) and 21:00 UTC (slot 2, says something only if slot 1 left anything open).
+# The crons are backups: a slot that was already checked is skipped.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "a day to check again, like 2026-12-27 (empty = today)"
+        required: false
+        default: ""
+      slot:
+        description: "1 or 2 (used by the clock); empty = check now, whatever was checked before"
+        required: false
+        default: ""
+      quiet:
+        description: "only write the result in the log, no Telegram message"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "25 18 * * *"
+    - cron: "25 21 * * *"
+
+permissions:
+  contents: write
+  actions: read
+  checks: read
+
+concurrency:
+  group: egx-audit
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || vars.TELEGRAM_CHAT_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DATE: ${{ inputs.date }}
+      SLOT: ${{ inputs.slot }}
+      CRON: ${{ github.event.schedule }}
+      QUIET: ${{ inputs.quiet }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow
+      - name: Look at every app
+        run: |
+          case "$CRON" in "25 18"*) SLOT=1;; "25 21"*) SLOT=2;; esac
+          python -u v2/audit.py ${DATE:+--date "$DATE"} ${SLOT:+--slot "$SLOT"} $([ "$QUIET" = "true" ] && echo --quiet)
+      - name: Remember what was open
+        run: |
+          git config user.name "egx-bot"
+          git config user.email "egx-bot@users.noreply.github.com"
+          git add state/audit.json 2>/dev/null || true
+          git diff --cached --quiet && exit 0
+          git commit -qm "state: upload check"
+          for i in 1 2 3; do git pull --rebase -X theirs -q && git push -q && exit 0; sleep 5; done
