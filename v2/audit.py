@@ -8,15 +8,18 @@ open. It posts nothing, changes nothing on any app and spends no ElevenLabs cred
   posted      is every video of the set up on every app, once, in order?
   right       title and caption as made, the designed cover, the app's language, the playlist, no old numbers
   numbers     does the set's EGX30 and do its top movers still equal Yahoo Finance now that the day has settled?
-  rules       Cairo, AI label, subtitles, first comment (rules.py), where an app lets us read them
+  rules       AI label, subtitles, first comment (rules.py), where an app lets us read them
 
 What it can see
   YouTube     without any key: the channel's public feed, covers and playlists. With a key that may read (youtube.readonly
-              or youtube.force-ssl): also private or stuck videos, location, AI label, language, subtitles
-  TikTok, Instagram, Facebook    only with their keys. Until then: what was noted down, and it says "not seen by me".
+              or youtube.force-ssl): also private or stuck videos, AI label, language, subtitles, first comments
+  Instagram, Facebook    with META_PAGE_TOKEN: captions, covers, first comments
+  TikTok      with BUFFER_API_KEY: only what went out through Buffer, its caption and whether TikTok took it
+  Without its key an app can't be read: what was noted down, and it says "not seen by me".
               Whoever posts by hand notes it in state/by_hand/<date>.json, e.g.
               {"tiktok": {"close": "https://www.tiktok.com/...", "lesson": "...", "money": "..."}, "facebook": {...}}
-  No app shows everything: Instagram's location and AI label and TikTok's comments can't be read by any key.
+  No key can read the location and AI label on Instagram and Facebook (publish.py reports it when they could not be set), or
+  the cover, location and comments on TikTok.
 """
 import argparse
 import datetime as dt
@@ -34,6 +37,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import platforms  # noqa: E402
 import publish  # noqa: E402
+import rules  # noqa: E402
 import truth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,7 +75,8 @@ def wanted(pack):
     for m in publish.shorts2_posts(pack):
         out.append({"app": m["app"], "kind": m["name"].split("_")[0], "lang": m["lang"],
                     "title": m.get("title") or m["caption"].split("\n")[0], "text": m["caption"],
-                    "cover": pack / "shorts2" / m["cover"], "comment": m.get("first_comment") or ""})
+                    "cover": pack / "shorts2" / m["cover"], "comment": m.get("first_comment") or rules.FIRST_COMMENT.get(
+                        "week" if m["name"].startswith("week") else m["name"].split("_")[0], rules.FIRST_COMMENT["close"])[m["lang"]]})
     return sorted(out, key=lambda w: (APPS.index(w["app"]), ORDER.index(w["kind"]) if w["kind"] in ORDER else 99, w["lang"]))
 
 
@@ -112,7 +117,7 @@ def seen_youtube():
     if posts and publish.env("YT_REFRESH_TOKEN"):
         try:        # what only the owner can read; a key that may only upload is refused here, and that is fine
             r = requests.get(f"{platforms.YT}/videos", headers={"Authorization": f"Bearer {publish.yt_token()}"}, timeout=60,
-                             params={"part": "snippet,status,contentDetails,recordingDetails", "id": ",".join(p["id"] for p in posts)})
+                             params={"part": "snippet,status,contentDetails", "id": ",".join(p["id"] for p in posts)})
             more = {v["id"]: v for v in r.json().get("items", [])} if r.ok else {}
         except Exception as e:
             print("YouTube details:", type(e).__name__)
@@ -121,15 +126,14 @@ def seen_youtube():
             v = more.get(p["id"])
             if v:
                 p.update(public=v["status"].get("privacyStatus") == "public", ai=v["status"].get("containsSyntheticMedia"),
-                         lang=(v["snippet"].get("defaultLanguage") or "")[:2], subtitles=v["contentDetails"].get("caption") == "true",
-                         place=bool((v.get("recordingDetails") or {}).get("location") or (v.get("recordingDetails") or {}).get("locationDescription")))
+                         lang=(v["snippet"].get("defaultLanguage") or "")[:2], subtitles=v["contentDetails"].get("caption") == "true")
     return posts, min((p["at"] for p in posts), default=None)
 
 
 def meta_get(path, **params):
     """Meta's answer; an error never carries the address, which holds the token"""
     try:
-        j = requests.get(platforms.graph(path), params={**params, "access_token": platforms.env("META_PAGE_TOKEN")}, timeout=60).json()
+        j = requests.get(platforms.graph(path), params={**params, "access_token": account()["token"]}, timeout=60).json()
     except (requests.RequestException, ValueError) as e:
         raise CantSee(type(e).__name__) from None
     if "error" in j:
@@ -137,16 +141,31 @@ def meta_get(path, **params):
     return j
 
 
-def comments(pid, field):
-    """[(text)] under a post, or None if the key may not read them"""
+def account():
     try:
+        return platforms.meta_account()
+    except requests.RequestException as e:
+        raise CantSee(type(e).__name__) from None
+    except RuntimeError as e:
+        raise CantSee(str(e)[:160]) from None
+
+
+def comments(app, pid):
+    """[text] under a post, or None if the key may not read them"""
+    try:
+        if app == "youtube":
+            r = requests.get(f"{platforms.YT}/commentThreads", params={"part": "snippet", "videoId": pid, "maxResults": 50},
+                             headers={"Authorization": f"Bearer {publish.yt_token()}"}, timeout=60)
+            return [c["snippet"]["topLevelComment"]["snippet"]["textOriginal"] for c in r.json().get("items", [])] if r.ok else None
+        field = "text" if app == "instagram" else "message"
         return [c.get(field) or "" for c in meta_get(f"{pid}/comments", fields=field, limit=50).get("data", [])]
-    except CantSee:
+    except Exception as e:
+        print("comments:", type(e).__name__)
         return None
 
 
 def seen_facebook():
-    rows = meta_get(f"{platforms.env('META_PAGE_ID')}/video_reels", limit=25,
+    rows = meta_get(f"{account()['page']}/video_reels", limit=25,
                     fields="id,description,created_time,permalink_url,published,thumbnails{uri,is_preferred}").get("data", [])
     out = []
     for r in rows:
@@ -162,7 +181,7 @@ def seen_facebook():
 
 
 def seen_instagram():
-    rows = meta_get(f"{platforms.env('IG_USER_ID')}/media", limit=25,
+    rows = meta_get(f"{account()['ig']}/media", limit=25,
                     fields="id,caption,permalink,timestamp,thumbnail_url,media_product_type").get("data", [])
     out = [{"id": r["id"], "title": (r.get("caption") or "").split("\n")[0], "text": r.get("caption") or "", "at": when(r["timestamp"]),
             "link": r.get("permalink"), "cover": [r["thumbnail_url"]] if r.get("thumbnail_url") else []}
@@ -171,17 +190,18 @@ def seen_instagram():
 
 
 def seen_tiktok():
+    """what Buffer sent to TikTok; a video posted by hand in the app is not in this list"""
     try:
-        r = requests.post(f"{platforms.TT}/video/list/", params={"fields": "id,create_time,cover_image_url,share_url,video_description"},
-                          headers={"Authorization": f"Bearer {platforms.tiktok_token()}"}, json={"max_count": 20}, timeout=60).json()
-    except Exception as e:
-        raise CantSee(str(e)[:160] if isinstance(e, RuntimeError) else type(e).__name__) from None
-    if (r.get("error") or {}).get("code", "ok") != "ok":
-        raise CantSee(str(r["error"].get("message", ""))[:160])
-    out = [{"id": v["id"], "title": (v.get("video_description") or "").split("\n")[0], "text": v.get("video_description") or "",
-            "at": when(v["create_time"]), "link": v.get("share_url"), "cover": [v["cover_image_url"]] if v.get("cover_image_url") else []}
-           for v in r.get("data", {}).get("videos", [])]
-    return out, min((p["at"] for p in out), default=None)
+        org, ch = platforms.buffer_tiktok()
+        ids = f'organizationId: {json.dumps(org)}, sort: [{{field: dueAt, direction: desc}}], filter: {{status: [sent], channelIds: [{json.dumps(ch["id"])}]}}'
+        rows = platforms.buffer(f"query {{ posts(input: {{{ids}}}) {{ edges {{ node {{ id text sentAt externalLink }} }} }} }}")["posts"]["edges"]
+    except (RuntimeError, KeyError, TypeError) as e:
+        raise CantSee(str(e)[:160]) from None
+    except requests.RequestException as e:
+        raise CantSee(type(e).__name__) from None
+    out = [{"id": v["id"], "title": (v["text"] or "").split("\n")[0], "text": v["text"] or "", "at": when(v["sentAt"]),
+            "link": v.get("externalLink") or "(no link from Buffer)", "cover": []} for v in (e["node"] for e in rows) if v.get("sentAt")]
+    return out, None
 
 
 SEEN = {"youtube": seen_youtube, "tiktok": seen_tiktok, "instagram": seen_instagram, "facebook": seen_facebook}
@@ -248,7 +268,7 @@ def cover_match(f, urls):
 
 
 # ---------------------------------------------------------------- the checks
-def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match, comments=comments):
+def check_app(app, want, posts, oldest, start, playlists=None, noted=(), cover=cover_match, comments=comments):
     """compare one app with the day's set. -> (problems, unknown, live count)"""
     bad, unknown = [], []
     mine = [p for p in posts if p["at"] >= start]
@@ -256,7 +276,9 @@ def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match
     for i, w in enumerate(want):
         p, what = got.get(i), f"{NAME[app]}, {label(w)}"
         if not p:
-            if oldest and oldest > start and len(posts) >= 15:
+            if app == "tiktok" and w["kind"] in noted:
+                unknown.append(f"{what}: noted as posted by hand, which Buffer can't show me")
+            elif oldest and oldest > start and len(posts) >= 15:
                 unknown.append(f"{what}: too long ago for me to see")
             else:
                 bad.append(f"{what}: not up")
@@ -269,7 +291,7 @@ def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match
             bad.append(here + f"these numbers from the video are not in its text: {', '.join(sorted(lost)[:4])}. {p['link']}")
         if bool(ARABIC.search(p["title"])) != (w["lang"] == "ar"):
             bad.append(here + f"the text is in the wrong language. {p['link']}")
-        c = cover(w["cover"], p.get("cover") or [])
+        c = 1 if app == "tiktok" else cover(w["cover"], p.get("cover") or [])
         if c is None:
             unknown.append(here + "couldn't compare the cover")
         elif c < SAME_COVER:
@@ -277,15 +299,14 @@ def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match
         if app == "youtube":
             if w["kind"] == "long" and playlists and playlists.get(w["lang"]) is not None and p["id"] not in playlists[w["lang"]]:
                 bad.append(here + f"not in the reviews playlist. {p['link']}")
-            for key, says in (("place", "no Cairo location"), ("ai", "the AI label is off")):
-                if key in p and not p[key]:
-                    bad.append(here + f"{says}. {p['link']}")
+            if "ai" in p and not p["ai"]:
+                bad.append(here + f"the AI label is off. {p['link']}")
             if p.get("lang") and p["lang"] != w["lang"]:
                 bad.append(here + f"its language is set to {p['lang']}. {p['link']}")
             if w["kind"] == "long" and p.get("subtitles") is False:
                 bad.append(here + f"no subtitles. {p['link']}")
-        elif app != "tiktok" and w["comment"]:
-            cs = comments(p["id"], "text" if app == "instagram" else "message")
+        if w["comment"] and (app in ("instagram", "facebook") or app == "youtube" and "ai" in p):
+            cs = comments(app, p["id"])
             n = None if cs is None else sum(plain(w["comment"])[:40] in plain(c) for c in cs)
             if n is None:
                 unknown.append(here + "couldn't read the comments")
@@ -305,20 +326,20 @@ def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match
 
 
 def check_noted(app, want, run_ids, state, hand):
-    """no key to look with: what the poster or a person wrote down. -> (problems, waiting, noted count)"""
-    bad, waiting, n = [], [], 0
+    """no key to look with: what the poster or a person wrote down. -> (problems, waiting, noted, warnings the poster left)"""
+    bad, waiting, n, warned = [], [], [], []
     q = {e["name"].split("_", 1)[-1]: e for e in state.get("queue", []) if e["platform"] == app and str(e["run"]) in run_ids}
     for w in want:
         e, h = q.get(w["kind"]), (hand.get(app) or {}).get(w["kind"])
         if h or e and e.get("done"):
-            n += 1
-            if e and re.search("private|check its cover", str(e.get("result"))):
-                bad.append(f"{NAME[app]}, {label(w)}: {e['result']}")
+            n.append(w["kind"])
+            if e and re.search(r" \(|please", str(e.get("result"))):       # e.g. "location not set, please add it in the app"
+                warned.append(f"{NAME[app]}, {label(w)}: {e['result']}")
         elif e and e.get("tries", 0) >= 3:
             bad.append(f"{NAME[app]}, {label(w)}: could not be posted after 3 tries")
         elif e:
             waiting.append(f"{NAME[app]}, {label(w)}: goes out at {e['slot']}")
-    return bad, waiting, n
+    return bad, waiting, n, warned
 
 
 def check_numbers(D, days, closes):
@@ -393,11 +414,12 @@ def audit(date, pack, state, run_ids, hand, days, closes, seen=SEEN, playlists=N
         if not mine:
             continue
         why = "no key yet"
-        bad, waiting, noted = check_noted(app, mine, run_ids, state, hand)
+        bad, waiting, noted, warned = check_noted(app, mine, run_ids, state, hand)
+        out["bad"] += warned
         if can(app):
             try:
                 posts, oldest = seen[app]()
-                b, unknown, live = check_app(app, mine, posts, oldest, start, playlists, **fake)
+                b, unknown, live = check_app(app, mine, posts, oldest, start, playlists, (hand.get(app) or {}).keys(), **fake)
                 late = {x.split(": ")[0] for x in waiting}      # still in the queue: not missing yet
                 b = [x for x in b if not (x.endswith(": not up") and x.split(": ")[0] in late)]
                 if not live and not waiting and sum(x.endswith(": not up") for x in b) == len(mine):
@@ -405,7 +427,9 @@ def audit(date, pack, state, run_ids, hand, days, closes, seen=SEEN, playlists=N
                 out["bad"] += b
                 out["waiting"] += waiting
                 out["unknown"] += unknown
-                if not b and live:
+                if app == "tiktok" and live:
+                    out["unknown"].append("TikTok: the location and the first comment can only be added in the app.")
+                if not b and not warned and live:
                     out["fine"].append(f"{NAME[app]}: {live} of {len(mine)} up and right.")
                 continue
             except CantSee as e:
@@ -413,10 +437,10 @@ def audit(date, pack, state, run_ids, hand, days, closes, seen=SEEN, playlists=N
         out["bad"] += bad
         out["waiting"] += waiting
         done = any((state.get(r) or {}).get("done") and not (state.get(r) or {}).get("skipped") for r in run_ids)
-        if noted == len(mine):
-            out["unknown"].append(f"{NAME[app]}: noted as posted ({noted} of {noted}), not seen by me ({why}).")
-        elif noted and noted + len(waiting) + len(bad) < len(mine):
-            out["bad"].append(f"{NAME[app]}: only {noted} of {len(mine)} noted as posted")
+        if len(noted) == len(mine):
+            out["unknown"].append(f"{NAME[app]}: noted as posted ({len(noted)} of {len(mine)}), not seen by me ({why}).")
+        elif noted and len(noted) + len(waiting) + len(bad) < len(mine):
+            out["bad"].append(f"{NAME[app]}: only {len(noted)} of {len(mine)} noted as posted")
         elif not waiting and not bad:
             out["unknown"].append(f"{NAME[app]}: " + ("the day is marked as posted, but not seen by me" if done else "I can't tell if anything is up") + f" ({why}).")
     b, line = check_numbers(D, days, closes)

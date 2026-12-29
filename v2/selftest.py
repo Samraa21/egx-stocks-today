@@ -456,7 +456,7 @@ def audit_test():
             first = {w["comment"] for w in audit.wanted(p) if w["comment"]}
             return audit.audit(day, p, state or {}, ["1"], hand or {}, index or days_, {}, seen={a: lambda a=a: (up[a], oldest) for a in up},
                                playlists={"en": {"youtube0", "youtube1"}, "ar": {"youtube0", "youtube1"}}, can=can or (lambda a: True),
-                               cover=lambda f, u: cover, comments=lambda pid, field: sorted(first) * comments)
+                               cover=lambda f, u: cover, comments=lambda a, pid: sorted(first) * comments)
 
     def but(k, **kw):
         return lambda posts: [{**x, **kw} if i == k else x for i, x in enumerate(posts)]
@@ -474,9 +474,12 @@ def audit_test():
             ("Arabic video on TikTok", play("tiktok", lambda x: x + [{**x[0], "title": T["ar"]["money"], "text": T["ar"]["money"]}]), ["TikTok: a post in the wrong language"]),
             ("wrong order", play("tiktok", lambda x: [{**p, "at": x[-1 - i]["at"]} for i, p in enumerate(x)]), ["wrong order"]),
             ("not in the playlist", play("youtube", but(0, id="other")), ["not in the reviews playlist"]),
-            ("private, no location, AI label off", play("youtube", but(2, public=False, place=False, ai=False)), ["not public", "Cairo", "AI label"]),
-            ("a random frame as the cover", play(cover=0.87), ["cover"] * 17),
+            ("private, AI label off", play("youtube", but(2, public=False, ai=False)), ["not public", "AI label"]),
+            ("a random frame as the cover", play(cover=0.87), ["cover"] * 14),
             ("first comment twice", play(comments=2), ["there 2 times"] * 6),
+            ("no first comment on YouTube", play("youtube", but(3, ai=True), comments=0), ["YouTube", *["Instagram"] * 3, *["Facebook"] * 3]),
+            ("posted by hand, not in Buffer", play("tiktok", lambda x: [], hand=noted), []),
+            ("posted without its location", play(state={"queue": [{**q[0], "result": "https://x (location not set, please add it in the app)"}]}), ["location not set"]),
             ("wrong EGX30", play(index={**days_, day: e["close"] * 1.004}), ["Numbers: the videos say EGX30", "Yahoo Finance's closes"]),
             ("no keys, noted by hand", play(can=keyless, hand=noted), ["Instagram: only 1 of 3"]),
             ("no keys, the posting queue", play(can=keyless, state={"queue": q}), ["TikTok, money tip: could not be posted"])):
