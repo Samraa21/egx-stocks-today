@@ -34,7 +34,6 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import platforms  # noqa: E402
 import publish  # noqa: E402
-import rules  # noqa: E402
 import truth  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +45,8 @@ UA = {"User-Agent": "egx-upload-check/1.0"}
 APPS = ("youtube", "tiktok", "instagram", "facebook")
 NAME = {"youtube": "YouTube", **platforms.NAME}
 ARABIC = re.compile("[\u0621-\u064a]")
-SAME_TEXT, SAME_COVER = 0.72, 0.80
+SAME_TEXT = 0.72
+SAME_COVER = 0.93       # 26 and 27 Dec 2026: the right cover scores 0.999 to 1, the nearest wrong one 0.87
 KIND = {"close": "close", "lesson": "lesson", "money": "money tip", "explainer": "money explainer", "open": "market open",
         "week1": "weekly Short 1", "week2": "weekly Short 2", "week3": "weekly Short 3", "long": "long review"}
 ORDER = ["long", "open", "close", "lesson", "money", "explainer", "week1", "week2", "week3"]
@@ -108,7 +108,7 @@ def feed(**which):
 def seen_youtube():
     posts = feed(channel_id=CHANNEL)
     for p in posts:
-        p["cover"] = [f"https://i.ytimg.com/vi/{p['id']}/{f}.jpg" for f in ("oardefault", "maxresdefault")]
+        p["cover"] = [f"https://i.ytimg.com/vi/{p['id']}/maxresdefault.jpg"]     # a Short's cover stands in the middle of it
     if posts and publish.env("YT_REFRESH_TOKEN"):
         try:        # what only the owner can read; a key that may only upload is refused here, and that is fine
             r = requests.get(f"{platforms.YT}/videos", headers={"Authorization": f"Bearer {publish.yt_token()}"}, timeout=60,
@@ -206,9 +206,10 @@ def numbers(s):
 
 def pair(want, posts):
     """{index of the wanted video: its live post}, best matches first, and the posts left over"""
-    score = sorted(((alike(w, p), i, k) for i, w in enumerate(want) for k, p in enumerate(posts)), reverse=True)
+    score = sorted((-alike(w, p), p["at"], i, k) for i, w in enumerate(want) for k, p in enumerate(posts))     # a tie: the first one posted
     got, used = {}, set()
-    for s, i, k in score:
+    for s, _, i, k in score:
+        s = -s
         if s >= SAME_TEXT and i not in got and k not in used:
             got[i] = posts[k]
             used.add(k)
@@ -238,6 +239,9 @@ def cover_match(f, urls):
             im = Image.open(io.BytesIO(r.content)) if r.ok else None
         except (requests.RequestException, OSError):
             im = None
+        if im and im.width > im.height and not wide:       # YouTube puts a Short's cover on a wide picture
+            w = im.height * ours.width // ours.height
+            im = im.crop(((im.width - w) // 2, 0, (im.width + w) // 2, im.height))
         if im and (im.width > im.height) == wide:
             return sum(a * b for a, b in zip(shape(ours, wide), shape(im, wide)))
     return None
@@ -260,7 +264,7 @@ def check_app(app, want, posts, oldest, start, playlists=None, cover=cover_match
         here = f"{what}: "
         if p.get("public") is False:
             bad.append(here + f"it is not public. {p['link']}")
-        lost = numbers(w["title"] + "\n" + w["text"]) - numbers(p["title"] + "\n" + p["text"])
+        lost = (numbers(w["title"]) - numbers(p["title"])) | (numbers(w["text"]) - numbers(p["text"]))
         if lost:
             bad.append(here + f"these numbers from the video are not in its text: {', '.join(sorted(lost)[:4])}. {p['link']}")
         if bool(ARABIC.search(p["title"])) != (w["lang"] == "ar"):
@@ -411,7 +415,7 @@ def audit(date, pack, state, run_ids, hand, days, closes, seen=SEEN, playlists=N
         done = any((state.get(r) or {}).get("done") and not (state.get(r) or {}).get("skipped") for r in run_ids)
         if noted == len(mine):
             out["unknown"].append(f"{NAME[app]}: noted as posted ({noted} of {noted}), not seen by me ({why}).")
-        elif noted:
+        elif noted and noted + len(waiting) + len(bad) < len(mine):
             out["bad"].append(f"{NAME[app]}: only {noted} of {len(mine)} noted as posted")
         elif not waiting and not bad:
             out["unknown"].append(f"{NAME[app]}: " + ("the day is marked as posted, but not seen by me" if done else "I can't tell if anything is up") + f" ({why}).")
@@ -482,6 +486,9 @@ def main():
         r = run_day(date)
     except CantSee as e:
         r = {"bad": [f"I couldn't check this day: {e}"], "waiting": [], "unknown": [], "fine": []}
+    except Exception as e:      # the checker itself broke: say that too, silence would look like "all fine"
+        print(repr(e), flush=True)
+        r = {"bad": [f"I couldn't check this day, the checker itself broke ({type(e).__name__})"], "waiting": [], "unknown": [], "fine": []}
     msgs = [report(date, r, old if a.slot > "1" else None)]
     if not a.date and a.slot == "1":        # yesterday ended with something open: say once if it is fixed since
         y = (dt.date.fromisoformat(date) - dt.timedelta(days=1)).isoformat()
@@ -491,8 +498,8 @@ def main():
                 if not again["bad"]:
                     msgs.append(report(y, again, notes[y]))
                 notes[y] = {**again, "slot": "3"}
-            except CantSee as e:
-                print("yesterday:", e)
+            except Exception as e:
+                print("yesterday:", repr(e))
     for m in msgs:
         print(m, "\n", flush=True)
         if not a.quiet:
