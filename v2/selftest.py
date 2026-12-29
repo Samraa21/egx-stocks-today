@@ -639,10 +639,10 @@ if __name__ == "__main__":
     pictures()
     print("== the end slide")
     next_review()
-    print("== the clock")
-    clock_test()
     print("== the upload check")
     audit_test()
+    print("== the clock")
+    clock_test()
     print("== broken on purpose")
     broken()
     if "--draw" in sys.argv:
