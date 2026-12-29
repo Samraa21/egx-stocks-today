@@ -1,0 +1,15 @@
+name: probe tmp
+on:
+  push:
+    branches: [claude/project-thread-ah7rt1]
+    paths: ["tmp/**"]
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests
+      - run: python -u tmp/probe.py
