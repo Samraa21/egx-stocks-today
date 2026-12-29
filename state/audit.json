@@ -6,6 +6,15 @@
   "waiting": [],
   "unknown": [],
   "fine": [],
-  "slot": "2"
+  "slot": "3"
+ },
+ "2026-12-30": {
+  "bad": [
+   "The videos were not made: the build never started."
+  ],
+  "waiting": [],
+  "unknown": [],
+  "fine": [],
+  "slot": "1"
  }
 }
