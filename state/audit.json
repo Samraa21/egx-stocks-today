@@ -19,11 +19,20 @@
  },
  "2026-12-31": {
   "bad": [
+   "The videos were not made: ElevenLabs has 3,417 characters left and today's videos need about 7,143\nhttps://github.com/Samraa21/egx-stocks-today/actions/runs/53034847050"
+  ],
+  "waiting": [],
+  "unknown": [],
+  "fine": [],
+  "slot": "3"
+ },
+ "2027-01-01": {
+  "bad": [
    "The videos were not made: the build never started."
   ],
   "waiting": [],
   "unknown": [],
   "fine": [],
-  "slot": "2"
+  "slot": "1"
  }
 }
