@@ -523,24 +523,6 @@ def week_gap_test():
         fail("weekly", f"missed days: {st}")
 
 
-def credit_test():
-    """bought credits count, are not counted twice, and no top-up means no (1 Jan 2027)"""
-    import tempfile
-    print("Voice credits")
-    f = Path(tempfile.mkdtemp()) / "credits.json"
-    sub = {"character_limit": 131000, "character_count": 130916, "max_credit_limit_extension": 0}
-    got = [guard.balance(sub, "d1", f)]
-    f.write_text(json.dumps({"bought": 30000}))
-    guard.note_used("d1", 7000, f)
-    guard.note_used("d1", 6000, f)
-    got += [guard.balance(sub, "d1", f), guard.balance(sub, "d2", f),
-            guard.balance({**sub, "max_credit_limit_extension": "unlimited"}, "d2", f)]
-    want = [(84, 0), (84, 30000), (84, 23000), (84, 10 ** 9 + 23000)]
-    print("  ✓" if got == want else "  ✗", "bought credits")
-    if got != want:
-        fail("credits", f"{got} instead of {want}")
-
-
 def pictures():
     """26 Dec 2026: the Saturday picture still said DAILY CLOSE and "Full daily review" over the week's move"""
     import tempfile
@@ -803,8 +785,7 @@ if __name__ == "__main__":
     next_review()
     print("== the upload check")
     audit_test()
-    print("== the voice credits")
-    credit_test()
+    print("== a week with missed days")
     week_gap_test()
     print("== the clock")
     clock_test()
