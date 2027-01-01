@@ -56,6 +56,7 @@ jobs:
       - name: Check the voice key first (a failed check leaves the backup runs free to try again)
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python - <<'PY'
           import sys; sys.path.insert(0, "v2")
@@ -76,6 +77,7 @@ jobs:
       - name: Fetch the numbers (waits for the close), check every video's words before anything is voiced
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           FLAGS=""
           if [ "${{ github.event.inputs.force }}" = "true" ]; then FLAGS="$FLAGS --force"; fi
@@ -123,6 +125,7 @@ jobs:
         lang: [en, ar]
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       VOICE_CACHE: voice_cache
       REQUIRE_ELEVENLABS: "1"
     steps:
@@ -183,6 +186,7 @@ jobs:
           - { lang: ar, part: shorts, extras: "" }
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       VOICE_CACHE: voice_cache
       REQUIRE_ELEVENLABS: "1"
     steps:

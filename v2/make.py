@@ -232,7 +232,10 @@ def tts_many(jobs, silent=False, workers=6):
         cdir.mkdir(parents=True, exist_ok=True)
 
         def key(j):
-            who = (eleven_voice(j[1]) + "|" + eleven_cfg()[0]) if eleven_voice(j[1]) else VOICES[j[1]]
+            if engine(j[1]) == "gemini":
+                who = "gemini|" + "|".join(gemini_cfg(j[1]))
+            else:
+                who = (eleven_voice(j[1]) + "|" + eleven_cfg()[0]) if eleven_voice(j[1]) else VOICES[j[1]]
             return cdir / hashlib.sha1(f"{who}|{j[1]}|{speak.for_voice(j[0], j[1])}".encode()).hexdigest()
         todo = []
         for j in jobs:
@@ -255,7 +258,15 @@ def tts_many(jobs, silent=False, workers=6):
                         shutil.copy(words, k.with_suffix(".json"))
         print(f"[tts] {len(jobs) - len(todo)} of {len(jobs)} lines from the shared voice cache", flush=True)
         return [dur(j[2]) for j in jobs]
-    if eleven_voice("en") or eleven_voice("ar"):
+    gem = [j for j in jobs if engine(j[1]) == "gemini"]
+    if gem:
+        import gemini_voice
+        gemini_voice.many(gem)
+        rest = [j for j in jobs if engine(j[1]) != "gemini"]
+        if rest:
+            tts_many(rest, silent, workers)
+        return [dur(j[2]) for j in jobs]
+    if any(eleven_voice(lg) for lg in {j[1] for j in jobs}):
         el = [j for j in jobs if eleven_voice(j[1])]
         rest = [j for j in jobs if not eleven_voice(j[1])]
         eleven_many(el, workers=3)
@@ -299,6 +310,22 @@ def tts_many(jobs, silent=False, workers=6):
         await asyncio.gather(*(one(*j) for j in jobs))
     asyncio.run(go())
     return [dur(j[2]) for j in jobs]
+
+
+def engine(lang):
+    """which service voices this language: "elevenlabs" (Mark and Mawardy) unless config.json voice_engine says
+    "gemini" (1 Jan 2027: ready but switched off until Mr Samra picks a Google voice)"""
+    try:
+        e = (json.loads((ROOT / "config.json").read_text()).get("voice_engine") or {}).get(lang)
+    except Exception:
+        e = None
+    return "gemini" if e == "gemini" else "elevenlabs"
+
+
+def gemini_cfg(lang):
+    """(model, voice, style) for a Google voice, from config.json"""
+    c = json.loads((ROOT / "config.json").read_text()).get("gemini") or {}
+    return c.get("model") or "gemini-3.8-flash-tts", (c.get("voices") or {}).get(lang) or "", (c.get("style") or {}).get(lang) or ""
 
 
 def eleven_voice(lang):

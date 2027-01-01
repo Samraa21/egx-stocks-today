@@ -35,6 +35,7 @@ jobs:
     timeout-minutes: 60
     env:
       ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY || secrets.ELEVEN_LABS_API_KEY || secrets.ELEVENLABS_KEY || secrets.ELEVENLABS || secrets.XI_API_KEY || vars.ELEVENLABS_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       REQUIRE_ELEVENLABS: "1"
       VOICE_CACHE: ${{ github.workspace }}/voice_cache
     steps:

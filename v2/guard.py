@@ -47,31 +47,69 @@ def run(main):
         raise
 
 
+def rate(model):
+    """about how many credits one character really costs: v4 took 0.48 to 0.53 (24 and 26 Dec 2026), plus a margin;
+    v4 Turbo is half the price of v4 (ElevenLabs' own rates, 1 Jan 2027)"""
+    m = str(model)
+    if "v4" in m:
+        return 0.3 if "turbo" in m else 0.6
+    return 0.5 if any(k in m for k in ("flash", "turbo")) else 1.0
+
+
+def bought_credits(key, left, texts, cfg):
+    """True when credits were bought on top of the plan. ElevenLabs does not show them in its API (checked 1 Jan 2027),
+    so once the plan is almost empty, one line that the plan can't pay for is voiced: if that works, there are more."""
+    import requests
+    import make
+    if cfg.get("elevenlabs_topup") is True:
+        print("[guard] config.json says credits were bought: going on", flush=True)
+        return True
+    if left > 300:
+        return False
+    model = make.eleven_cfg()[0]
+    text, want = "", left / (rate(model) * 0.6) + 50
+    for lang, t in sorted(texts, key=lambda x: (x[0] != "en", -len(x[1]))):
+        if lang != "en" or len(text) >= want:
+            break
+        text += t + " "
+    if len(text) < want:
+        return False
+    try:
+        r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{make.eleven_voice('en')}?output_format=mp3_44100_128",
+                          headers={"xi-api-key": key}, json={"text": text.strip(), "model_id": model}, timeout=180)
+    except Exception:
+        return False
+    print(f"[guard] plan almost empty; asked for a line it can't pay for: {r.status_code}", flush=True)
+    return r.status_code == 200
+
+
 def credits(D, scenes=None):
     """enough ElevenLabs characters for the whole day, before the first one is spent (needs the key; else skipped)"""
     import os
     import requests
+    import make
     import script
     import speak
     key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text())
     if not key:
         return []
     lines = {(lang, t) for lang, _, main, end in shorts(D).values() for t in main + end}
     lines |= {(lg, script.cut(s[lg], "e")) for s in scenes or [] for lg in ("en", "ar")}
-    need = sum(len(speak.for_voice(t, lg)) for lg, t in lines)
+    texts = [(lg, speak.for_voice(t, lg)) for lg, t in lines if make.engine(lg) == "elevenlabs"]
+    if not texts:
+        return []
+    need = int(sum(len(t) for _, t in texts) * rate(make.eleven_cfg()[0]))
     try:
         j = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": key}, timeout=30).json()
         left = j["character_limit"] - j["character_count"]
     except Exception:
         print("[guard] could not read the ElevenLabs balance", flush=True)
         return []
-    cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text())
-    if any(k in str(cfg.get("elevenlabs_model")) for k in ("flash", "turbo")):
-        need //= 2                      # these models cost half a character each
-    elif "v4" in str(cfg.get("elevenlabs_model")):
-        need = int(need * 0.6)          # the balance falls by 0.48 to 0.53 per character (24 and 26 Dec 2026), plus a margin
     print(f"[guard] today's videos need about {need:,} ElevenLabs characters; {left:,} left", flush=True)
-    return [f"ElevenLabs has {left:,} characters left and today's videos need about {need:,}"] if left < need else []
+    if left >= need or bought_credits(key, left, texts, cfg):
+        return []
+    return [f"ElevenLabs has {left:,} characters left and today's videos need about {need:,}"]
 
 
 def say(lines, lang, where):
