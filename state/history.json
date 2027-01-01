@@ -424,6 +424,26 @@
 "date": "2026-12-27",
 "close": 50716.6,
 "source": "TradingView"
+},
+{
+"date": "2026-12-28",
+"close": 50669.39,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-29",
+"close": 50818.34,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-30",
+"close": 51034.93,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-31",
+"close": 51328.75,
+"source": "Halan Borsa"
 }
 ],
 "EGX70 EWI": [
@@ -661,6 +681,26 @@
 "date": "2026-12-27",
 "close": 16717.4,
 "source": "TradingView"
+},
+{
+"date": "2026-12-28",
+"close": 16679.75,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-29",
+"close": 16794.88,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-30",
+"close": 16970.04,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-31",
+"close": 16942.31,
+"source": "Halan Borsa"
 }
 ],
 "EGX100 EWI": [
@@ -898,6 +938,26 @@
 "date": "2026-12-27",
 "close": 22357.8,
 "source": "TradingView"
+},
+{
+"date": "2026-12-28",
+"close": 22338.91,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-29",
+"close": 22459.22,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-30",
+"close": 22653.33,
+"source": "Halan Borsa"
+},
+{
+"date": "2026-12-31",
+"close": 22641.65,
+"source": "Halan Borsa"
 }
 ],
 "year_end": {

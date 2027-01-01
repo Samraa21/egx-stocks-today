@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rules  # noqa: E402
 
+CREDITS = Path(__file__).resolve().parent.parent / "state" / "credits.json"
 BROKEN = re.compile(r"\{[A-Za-z_]*\}|\bNone\b|\bnan\b|\binf\b|⟦|⟧|undefined", re.I)
 AR_LETTER = re.compile(r"[\u0621-\u064a]")
 FOLLOW = {"en": re.compile(r"\b(follow|subscribe)\b", re.I), "ar": re.compile("تابع|اشترك")}
@@ -47,31 +48,59 @@ def run(main):
         raise
 
 
+def balance(j, day=None, f=None):
+    """credits left on the plan, and credits that can be used after it. ElevenLabs' answer (its API has no field for it)
+    does not show credits bought on top of the plan, so those are noted in state/credits.json: {"bought": N, "used": {date: n}}.
+    Until 1 Jan 2027 only the plan was counted, so a day would have been refused right after a top-up."""
+    left = max(0, j["character_limit"] - j["character_count"])
+    more = j.get("max_credit_limit_extension") or 0            # usage-based billing, where a plan still has it
+    more = 10 ** 9 if more == "unlimited" else max(0, int(more) + min(0, j["character_limit"] - j["character_count"]))
+    f = f or CREDITS
+    c = json.loads(f.read_text()) if f.exists() else {}
+    spent = sum(n for d, n in (c.get("used") or {}).items() if d != day)      # a second try of the same day is not counted twice
+    return left, more + max(0, (c.get("bought") or 0) - spent)
+
+
+def note_used(day, n, f=None):
+    """bought credits this day takes (the largest need of the day's tries)"""
+    f = f or CREDITS
+    c = json.loads(f.read_text()) if f.exists() else {}
+    if n > 0 and c.get("bought"):
+        u = c.setdefault("used", {})
+        u[day] = max(u.get(day, 0), n)
+        f.write_text(json.dumps(c, indent=1))
+
+
 def credits(D, scenes=None):
     """enough ElevenLabs characters for the whole day, before the first one is spent (needs the key; else skipped)"""
     import os
     import requests
     import script
     import speak
-    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
-    if not key:
-        return []
     lines = {(lang, t) for lang, _, main, end in shorts(D).values() for t in main + end}
     lines |= {(lg, script.cut(s[lg], "e")) for s in scenes or [] for lg in ("en", "ar")}
     need = sum(len(speak.for_voice(t, lg)) for lg, t in lines)
-    try:
-        j = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": key}, timeout=30).json()
-        left = j["character_limit"] - j["character_count"]
-    except Exception:
-        print("[guard] could not read the ElevenLabs balance", flush=True)
-        return []
     cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text())
     if any(k in str(cfg.get("elevenlabs_model")) for k in ("flash", "turbo")):
         need //= 2                      # these models cost half a character each
     elif "v4" in str(cfg.get("elevenlabs_model")):
         need = int(need * 0.6)          # the balance falls by 0.48 to 0.53 per character (24 and 26 Dec 2026), plus a margin
-    print(f"[guard] today's videos need about {need:,} ElevenLabs characters; {left:,} left", flush=True)
-    return [f"ElevenLabs has {left:,} characters left and today's videos need about {need:,}"] if left < need else []
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        print(f"[guard] these videos need about {need:,} ElevenLabs characters (no key here, balance not read)", flush=True)
+        return []
+    day = D.get("review_date") or D["session_date"]
+    try:
+        j = requests.get("https://api.elevenlabs.io/v1/user/subscription", headers={"xi-api-key": key}, timeout=30).json()
+        left, more = balance(j, day)
+    except Exception:
+        print("[guard] could not read the ElevenLabs balance", flush=True)
+        return []
+    print(f"[guard] today's videos need about {need:,} ElevenLabs characters; {left:,} left on the plan, {more:,} more", flush=True)
+    if left + more < need:
+        return [f"ElevenLabs has {left + more:,} characters left and today's videos need about {need:,}"]
+    note_used(day, need - left)
+    return []
 
 
 def say(lines, lang, where):
