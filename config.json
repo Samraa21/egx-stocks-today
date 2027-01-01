@@ -19,5 +19,21 @@
     "ar",
     "en"
   ],
-  "elevenlabs_model": "eleven_v4"
+  "elevenlabs_model": "eleven_v4",
+  "elevenlabs_topup": false,
+  "voice_engine": {
+    "en": "elevenlabs",
+    "ar": "elevenlabs"
+  },
+  "gemini": {
+    "model": "gemini-3.8-flash-tts",
+    "voices": {
+      "en": "",
+      "ar": ""
+    },
+    "style": {
+      "en": "",
+      "ar": ""
+    }
+  }
 }

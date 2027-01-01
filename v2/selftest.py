@@ -752,7 +752,64 @@ def gates():
         fail("gates", f"still promises two minutes: {old}")
 
 
+def voices():
+    """1 Jan 2027: credits bought on top of the plan count, and the Google voices work but stay off until picked.
+    Every web call here is a stand-in: nothing is voiced or paid for."""
+    import base64
+    import os
+    import tempfile
+    from types import SimpleNamespace as NS
+    import requests
+    import gemini_voice
+    import speak
+    def ok(yes, what):
+        print("  ✓" if yes else "  ✗", what)
+        if not yes:
+            fail("voices", what)
+    D = next(days())[1]
+    real, env = (requests.get, requests.post, make.gemini_cfg), dict(os.environ)
+    sent = []
+
+    def plan(left, status):
+        requests.get = lambda *a, **k: NS(json=lambda: {"character_limit": 131000, "character_count": 131000 - left})
+        requests.post = lambda u, **k: sent.append(k["json"]) or NS(status_code=status)
+        sent.clear()
+        return guard.credits(D)
+    try:
+        os.environ["ELEVENLABS_API_KEY"] = "test"
+        ok(plan(100000, 500) == [] and not sent, "enough credits on the plan: goes on, no extra request")
+        ok(bool(plan(84, 401)), "plan empty and nothing bought: stops")
+        ok(plan(84, 200) == [] and len(sent[0]["text"]) * 0.3 > 84, "plan empty but credits bought: goes on")
+        ok(bool(plan(2000, 200)) and not sent, "plan half used: no paid test, still stops")
+        ok(guard.rate("eleven_v4_turbo") == guard.rate("eleven_v4") / 2, "v4 Turbo counts as half of v4")
+        ok(all(make.engine(x) == "elevenlabs" for x in ("en", "ar")), "Mark and Mawardy are the voices in use")
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            make.run([make.ff(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=200:r=24000:d=1.5", "-af",
+                      "adelay=300,apad=pad_dur=0.5", str(t / "s.wav")])
+            wav = base64.b64encode((t / "s.wav").read_bytes()).decode()
+            reply = {"steps": [{"type": "model_output", "content": [{"type": "audio", "data": wav}]}]}
+            requests.post = lambda u, **k: sent.append(k["json"]) or NS(status_code=200, json=lambda: reply, text="")
+            make.gemini_cfg = lambda lang: ("gemini-3.8-flash-tts", "Charon", "warm")
+            os.environ["GEMINI_API_KEY"] = "test"
+            sent.clear()
+            gemini_voice.many([("The EGX30 rose today", "en", t / "a.mp3")])
+            w = json.loads((t / "a.json").read_text())
+            c = sent[0]["input"][0]["content"][0]
+            ok([x[2] for x in w] == speak.for_voice("The EGX30 rose today", "en").split() and w[0][0] > 0.2
+               and w[-1][0] + w[-1][1] < 2.0 and all(a[0] < b[0] for a, b in zip(w, w[1:])),
+               "a Google line gets word times inside the spoken part")
+            ok(c["text"] == speak.for_voice("The EGX30 rose today", "en") and "warm" not in c["text"],
+               "the style is sent apart from the words")
+    finally:
+        requests.get, requests.post, make.gemini_cfg = real
+        os.environ.clear()
+        os.environ.update(env)
+
+
 if __name__ == "__main__":
+    print("== the voices")
+    voices()
     print("== the week")
     for name, D in days():
         print("·", name, "ok" if check(name, D) else "FAILED", flush=True)
