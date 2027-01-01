@@ -467,7 +467,7 @@ def build_weekly(cfg, state_dir: Path, force=False):
     if not inside:
         raise NoNewSession("The exchange was closed all week.")
     last_day = inside[-1]
-    closes = truth.fill_last(closes, yahoo, st, last_day, state_dir / "closes.json")
+    closes = truth.fill_last(closes, yahoo, st, last_day)
     keep_prices(st, state_dir, last_day)
     have = {r["date"] for r in hist["EGX30"]}
     if last_day not in have:

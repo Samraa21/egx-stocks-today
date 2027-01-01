@@ -254,15 +254,13 @@ def with_ours(closes, f):
     return out
 
 
-def fill_last(closes, yahoo, st, last_day, f):
+def fill_last(closes, yahoo, st, last_day):
     """a week whose last day was never made (28-31 Dec 2026, no voice credits): for stocks that only our own list has, the
     week would silently end at the last stored day. The feed still shows the week's last close on Friday and Saturday."""
-    kept = json.loads(f.read_text()) if f.exists() else {}
-    if last_day not in kept:
-        for s in st:
-            c = closes.get(s["name"])
-            if c and c is not yahoo.get(s["name"]) and last_day not in c and s.get("close"):
-                c[last_day] = s["close"]
+    for s in st:
+        c = closes.get(s["name"])
+        if c and c is not yahoo.get(s["name"]) and last_day not in c and s.get("close"):
+            c[last_day] = s["close"]
     return closes
 
 
