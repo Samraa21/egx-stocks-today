@@ -507,6 +507,22 @@ def audit_test():
     clock.runs, clock.notes, clock.failed_jobs = keep
 
 
+def week_gap_test():
+    """a week whose last days were never made: stocks Yahoo does not have get Thursday's close, not the last stored one"""
+    import tempfile
+    import truth
+    f = Path(tempfile.mkdtemp()) / "closes.json"
+    f.write_text(json.dumps({"2026-12-24": {"CRST": 1.0, "COMI": 100.0}, "2026-12-27": {"CRST": 1.1, "COMI": 101.0}}))
+    yahoo = {"COMI": {"2026-12-24": 100.0, "2026-12-27": 101.0, "2026-12-31": 104.0}}
+    st = [{"name": "CRST", "close": 1.2, "change": 5.0}, {"name": "COMI", "close": 104.0, "change": 3.0}]
+    closes = truth.fill_last(truth.with_ours(yahoo, f), yahoo, st, "2026-12-31")
+    truth.week_moves(st, closes, "2026-12-27", "2026-12-31", [])
+    ok = abs(st[0]["change"] - 20) < 1e-6 and st[0]["close"] == 1.2 and abs(st[1]["change"] - 4) < 1e-6
+    print("  ✓" if ok else "  ✗", "a week with missed days")
+    if not ok:
+        fail("weekly", f"missed days: {st}")
+
+
 def pictures():
     """26 Dec 2026: the Saturday picture still said DAILY CLOSE and "Full daily review" over the week's move"""
     import tempfile
@@ -769,6 +785,8 @@ if __name__ == "__main__":
     next_review()
     print("== the upload check")
     audit_test()
+    print("== a week with missed days")
+    week_gap_test()
     print("== the clock")
     clock_test()
     print("== one tap")

@@ -110,6 +110,23 @@ jobs:
             sleep 5
           done
 
+      # the day's numbers are kept also when the videos can't be voiced (28-31 Dec 2026: four closes were lost when the
+      # credits ran out). last_snapshot / last_weekly are NOT saved, so the day can still be made.
+      - name: Keep the day's closing prices when the videos could not be made
+        if: failure() && hashFiles('videos/LATEST') != ''
+        run: |
+          mkdir /tmp/keep && cp state/history.json state/closes.json state/last_prices.json /tmp/keep/
+          git config user.name "egx-bot"
+          git config user.email "egx-bot@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main && cp /tmp/keep/*.json state/
+            git add state/history.json state/closes.json state/last_prices.json
+            git diff --cached --quiet && break
+            git commit -qm "state: closing prices kept, no videos made"
+            git push origin HEAD:main && break
+            sleep 5
+          done
+
   # each voice line is made once per language and shared by the review and Shorts machines
   # (Mr Samra's ElevenLabs clone is billed per character; until its secret exists this uses the free stock voice)
   voice:

@@ -241,6 +241,17 @@ def drop_stale(st, state_dir, today):
     return date, base
 
 
+def keep_prices(st, state_dir, last_day):
+    """Saturday: note Thursday's prices when Thursday was never made, or on Sunday the stocks that don't trade would be
+    counted with Thursday's move (untraded())"""
+    f = state_dir / "last_prices.json"
+    old = json.loads(f.read_text()) if f.exists() else {}
+    if (old.get("date") or "") < last_day:
+        rows = {s["symbol"]: [s.get(k) for k in ("close", "volume", "open", "high", "low")] for s in st}
+        f.write_text(json.dumps({"date": last_day, "rows": rows, "prev_date": old.get("date") or "", "prev": old.get("rows") or {}},
+                                separators=(",", ":")))
+
+
 def correct(D, state_dir):
     """numbers checked against the exchange by hand: state/corrections/<date>.json, {"breadth": .., "value_traded": ..,
     "stocks": {ticker: {"change": .., "change_abs": ..}}, "egx30_closes": {date: close}, "keep_news": true}"""
@@ -447,7 +458,7 @@ def build_weekly(cfg, state_dir: Path, force=False):
     hist = json.loads(hist_file.read_text()) if hist_file.exists() else {"EGX30": []}
     st = stocks("en")
     closes = _safe(truth.yahoo_closes, [s["name"] for s in st] + list(truth.CALENDAR), "1mo") or {}
-    closes = truth.with_ours(closes, state_dir / "closes.json")
+    yahoo, closes = closes, truth.with_ours(closes, state_dir / "closes.json")
     # the week that ended: its Sunday, and its last session (Thursday, or the day before when Thursday was a holiday)
     sun = now - dt.timedelta(days=(now.weekday() + 1) % 7 or 7)
     week_start, week_end = sun.strftime("%Y-%m-%d"), (sun + dt.timedelta(days=4)).strftime("%Y-%m-%d")
@@ -456,6 +467,8 @@ def build_weekly(cfg, state_dir: Path, force=False):
     if not inside:
         raise NoNewSession("The exchange was closed all week.")
     last_day = inside[-1]
+    closes = truth.fill_last(closes, yahoo, st, last_day)
+    keep_prices(st, state_dir, last_day)
     have = {r["date"] for r in hist["EGX30"]}
     if last_day not in have:
         hist["EGX30"].append({"date": last_day, "close": idx["EGX30"]["close"], "source": TV})
