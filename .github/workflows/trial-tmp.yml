@@ -1,0 +1,58 @@
+name: free trial tmp
+on: {push: {branches: [claude/project-thread-6q44wp]}}
+permissions: {contents: read}
+jobs:
+  week:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: bash .github/scripts/setup.sh
+      - run: python -u v2/make.py --stage data --weekly --force
+      - run: |
+          python - <<'P'
+          import json,glob
+          D=json.load(open(glob.glob("videos/*/data.json")[0]))
+          print(D["session_date"],D["week_start"],D["indices"]["EGX30"],D["breadth"],D["week_days"]); print(D["checks"])
+          for k in ("gainers","losers","most_traded"): print(k,[(s["name"],s["close"],round(s["change"],2)) for s in D[k]])
+          P
+      - uses: actions/upload-artifact@v4
+        with: {name: wk, path: videos}
+  silent:
+    needs: week
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {lang: [en, ar], part: [review, shorts]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: bash .github/scripts/setup.sh
+      - uses: actions/download-artifact@v4
+        with: {name: wk, path: videos}
+      - run: |
+          D=$(ls -d videos/20*)
+          if [ ${{ matrix.part }} = shorts ]; then python -u v2/shorts2.py $D/data.json $D $D/shorts2 --lang ${{ matrix.lang }} --silent
+          else python -u v2/make.py --stage build --data $D/data.json --lang ${{ matrix.lang }} --part review --silent ${{ matrix.lang == 'en' && '--extras' || '' }}; fi
+          mv $D day
+      - uses: actions/upload-artifact@v4
+        with: {name: "s_${{ matrix.lang }}_${{ matrix.part }}", path: day}
+  pack:
+    needs: silent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: bash .github/scripts/setup.sh
+      - uses: actions/download-artifact@v4
+        with: {pattern: "s_*", merge-multiple: true, path: out}
+      - run: python -u v2/guard.py pack out
+  explainer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: bash .github/scripts/setup.sh
+      - run: python -u v2/opening.py out --explainer --force --silent && python -u v2/guard.py pack out
